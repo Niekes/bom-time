@@ -4,22 +4,29 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 
-vi.mock("@/app/dashboard/sign-out-button", () => ({
-  SignOutButton: () => <button type="button" aria-label="sign-out" />,
-}));
+const { pathname } = vi.hoisted(() => ({ pathname: { current: "/dashboard" } }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 
 const { default: DashboardLayout, metadata } = await import("@/app/dashboard/layout");
 
-const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
-
 describe("DashboardLayout", () => {
-  it("renders the page under a header with home, profile and sign-out, hidden from search engines", () => {
+  it("renders the page with a navigation to Start, Music and Profile, hidden from search engines", () => {
     render(<DashboardLayout>page</DashboardLayout>, { wrapper: IntlWrapper });
 
-    expect(href("Start")).toBe("/dashboard");
-    expect(href("Profil")).toBe("/dashboard/profile");
-    expect(screen.getByRole("button", { name: "sign-out" })).toBeTruthy();
-    expect(screen.getByText("page")).toBeTruthy();
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/dashboard",
+      "/music",
+      "/dashboard/profile",
+    ]);
+    expect(screen.getByRole("main").textContent).toBe("page");
     expect(metadata.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("marks the destination the user is in, Music for all its pages", () => {
+    pathname.current = "/music/history";
+    render(<DashboardLayout>page</DashboardLayout>, { wrapper: IntlWrapper });
+
+    expect(screen.getByRole("link", { name: "Musik" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Start" }).getAttribute("aria-current")).toBeNull();
   });
 });
