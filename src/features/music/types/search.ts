@@ -20,7 +20,17 @@ export type SearchChannel = {
   thumbnail: string | null;
 };
 
-export type SearchItem = SearchVideo | SearchChannel;
+/** A Playlist in search results; thumbnail is its first video's on the stream proxy, if known. */
+export type SearchPlaylist = {
+  type: "playlist";
+  playlistId: string;
+  title: string;
+  author: string;
+  videoCount: number;
+  thumbnail: string | null;
+};
+
+export type SearchItem = SearchVideo | SearchChannel | SearchPlaylist;
 
 /** One page of results, and the page that follows it, if any. */
 export type SearchPage = { items: SearchItem[]; next: number | null };

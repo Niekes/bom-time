@@ -4,16 +4,21 @@ import { getTranslations } from "next-intl/server";
 import { AppPage } from "@/components/app-page";
 import { ROUTES } from "@/const/routes";
 import { SearchPanel } from "@/features/music/components/search-panel";
-import { youtubeVideoId } from "@/features/music/utils/links";
+import { youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
+import { watchPath } from "@/features/music/utils/paths";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
 const SearchPage = async ({ searchParams }: Props) => {
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
-  // A pasted YouTube link opens the video instead of searching for it
+  // A pasted YouTube link opens the video (with its playlist following) or the playlist
   const videoId = youtubeVideoId(query);
-  if (videoId) redirect(`${ROUTES.musicWatch}/${videoId}`);
+  const playlistId = youtubePlaylistId(query);
+  const link = videoId
+    ? watchPath(videoId, playlistId)
+    : playlistId && `${ROUTES.musicPlaylist}/${playlistId}`;
+  if (link) redirect(link);
 
   const t = await getTranslations();
   if (!query) {

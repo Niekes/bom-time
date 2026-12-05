@@ -6,7 +6,8 @@ const mocks = await vi.hoisted(async () => (await import("@/lib/db/test-db")).cr
 
 vi.mock("@/lib/db/drizzle", () => ({ db: mocks.chain }));
 
-const { addToWatchLater, listWatchLater, removeFromWatchLater } = await import("./watch-later");
+const { addToWatchLater, listUnwatched, listWatchLater, removeFromWatchLater } =
+  await import("./watch-later");
 
 const ID = "dQw4w9WgXcQ";
 const SNAPSHOT = {
@@ -44,5 +45,30 @@ describe("Watch Later", () => {
 
     expect(methods()).toEqual(["delete", "where"]);
     expect(whereOf()).toMatchObject({ params: ["u1", ID] });
+  });
+});
+
+describe("Watch Later: unwatched", () => {
+  it("leaves out the videos the user watched to 95% or more", async () => {
+    mocks.results.push(
+      [
+        { videoId: ID, ...SNAPSHOT },
+        { videoId: "watched0000", ...SNAPSHOT },
+        { videoId: "started0000", ...SNAPSHOT },
+      ],
+      [
+        { videoId: "watched0000", position: 210, duration: 212 },
+        { videoId: "started0000", position: 20, duration: 212 },
+      ],
+    );
+
+    expect((await listUnwatched("u1")).map((entry) => entry.videoId)).toEqual([ID, "started0000"]);
+  });
+
+  it("asks nothing more for an empty list", async () => {
+    mocks.results.push([]);
+
+    expect(await listUnwatched("u1")).toEqual([]);
+    expect(methods()).toEqual(["select", "from", "where", "orderBy", "limit"]);
   });
 });

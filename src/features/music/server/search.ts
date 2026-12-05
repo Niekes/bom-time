@@ -1,9 +1,11 @@
 import { z } from "zod";
 
-import { ROUTES } from "@/const/routes";
+import { playlistIdParam } from "@/features/music/api/saved-playlist-input";
 import { MAX_SEARCH_PAGE } from "@/features/music/api/search-input";
 import { avatarOf, invidious } from "@/features/music/server/invidious";
 import type { SearchItem, SearchPage } from "@/features/music/types/search";
+import { VIDEO_ID } from "@/features/music/utils/links";
+import { videoThumbnail } from "@/features/music/utils/paths";
 
 const resultSchema = z.discriminatedUnion("type", [
   z.object({
@@ -23,9 +25,20 @@ const resultSchema = z.discriminatedUnion("type", [
     subCount: z.number(),
     authorThumbnails: z.array(z.object({ url: z.string(), width: z.number() })),
   }),
+  z.object({
+    type: z.literal("playlist"),
+    playlistId: playlistIdParam,
+    title: z.string(),
+    author: z.string(),
+    videoCount: z.number(),
+    playlistThumbnail: z.string(),
+  }),
 ]);
 
-// Playlists, live streams and anything else the page does not show are dropped
+// i.ytimg.com/vi/<video id>/…: the playlist's cover is one of its videos
+const COVER = new RegExp(`/vi/(${VIDEO_ID})/`);
+
+// Mixes, live streams and anything else the page does not show are dropped
 export const toItem = (raw: unknown): SearchItem[] => {
   const parsed = resultSchema.safeParse(raw);
   if (!parsed.success) return [];
@@ -42,10 +55,25 @@ export const toItem = (raw: unknown): SearchItem[] => {
       },
     ];
   }
+  if (result.type === "playlist") {
+    const { playlistId, title, author, videoCount, playlistThumbnail } = result;
+    const cover = COVER.exec(playlistThumbnail)?.[1];
+    const thumbnail = cover ? videoThumbnail(cover) : null;
+    return [{ type: "playlist", playlistId, title, author, videoCount, thumbnail }];
+  }
   if (result.liveNow || result.isUpcoming) return [];
   const { videoId, title, author, lengthSeconds, published } = result;
-  const thumbnail = `${ROUTES.musicStream}/vi/${videoId}/mqdefault.jpg`;
-  return [{ type: "video", videoId, title, author, lengthSeconds, published, thumbnail }];
+  return [
+    {
+      type: "video",
+      videoId,
+      title,
+      author,
+      lengthSeconds,
+      published,
+      thumbnail: videoThumbnail(videoId),
+    },
+  ];
 };
 
 const CHANNELS_SHOWN = 3;

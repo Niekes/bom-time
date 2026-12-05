@@ -22,6 +22,22 @@ export const youtubeVideoId = (link: string) => {
   return id && VIDEO_ID_ONLY.test(id) ? id : null;
 };
 
+/**
+ * A YouTube playlist id. YouTube's mixes (RD…) are suggestions that never end, so they are not
+ * playlists here; Watch Later (WL) is too short to match.
+ */
+export const PLAYLIST_ID_ONLY = /^(?!RD)[\w-]{10,64}$/;
+
+/** The playlist id of a YouTube link (a playlist, or a video in one), or null for anything else. */
+export const youtubePlaylistId = (link: string) => {
+  const url = URL.canParse(link) ? new URL(link) : null;
+  const id =
+    url && (url.hostname === "youtu.be" || YOUTUBE_HOSTS.has(url.hostname))
+      ? url.searchParams.get("list")
+      : null;
+  return id && PLAYLIST_ID_ONLY.test(id) ? id : null;
+};
+
 // Up to the next space; punctuation that usually ends a sentence is not part of the link
 const LINK = /https?:\/\/\S+?(?=[.,;:!?)]*(?:\s|$))/g;
 

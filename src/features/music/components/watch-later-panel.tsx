@@ -6,8 +6,9 @@ import { AppButton } from "@/components/app-button";
 import { ROUTES } from "@/const/routes";
 import { useSetWatchLater, useWatchLater } from "@/features/music/api/use-watch-later";
 import { VideoCard } from "@/features/music/components/search-results";
+import { WATCH_LATER_LIST } from "@/features/music/utils/paths";
 
-/** The user's Watch Later list, newest saved first, each video removable. */
+/** The user's Watch Later list, newest saved first, each video removable; playing one plays on down the list. */
 export const WatchLaterPanel = () => {
   const t = useTranslations();
   const list = useWatchLater();
@@ -28,6 +29,7 @@ export const WatchLaterPanel = () => {
               thumbnail: `${ROUTES.musicStream}/vi/${entry.videoId}/mqdefault.jpg`,
             }}
             detail={entry.author}
+            list={WATCH_LATER_LIST}
           />
           <AppButton
             variant="ghost"

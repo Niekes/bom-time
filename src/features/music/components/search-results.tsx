@@ -5,20 +5,23 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { ROUTES } from "@/const/routes";
-import type { SearchChannel, SearchVideo } from "@/features/music/types/search";
+import type { SearchChannel, SearchPlaylist, SearchVideo } from "@/features/music/types/search";
 import { formatDuration } from "@/features/music/utils/duration";
+import { watchPath } from "@/features/music/utils/paths";
 
 type VideoCardProps = {
   video: SearchVideo;
   /** The line under the title; channel and upload date by default */
   detail?: string;
+  /** The list the video plays from, with Autoplay */
+  list?: string;
 };
 
-export const VideoCard = ({ video, detail }: VideoCardProps) => {
+export const VideoCard = ({ video, detail, list }: VideoCardProps) => {
   const t = useTranslations();
   const format = useFormatter();
   return (
-    <Link href={`${ROUTES.musicWatch}/${video.videoId}`} className="group grid gap-2">
+    <Link href={watchPath(video.videoId, list)} className="group grid gap-2">
       <div className="relative aspect-video overflow-hidden rounded-md bg-muted">
         {/* unoptimized: Next's optimizer would fetch the proxy without the session cookie */}
         <Image
@@ -68,6 +71,33 @@ export const ChannelCard = ({ channel }: { channel: SearchChannel }) => {
         <span className="text-sm text-muted-foreground">
           {t("music.subscribers", { count: channel.subCount })}
         </span>
+      </span>
+    </Link>
+  );
+};
+
+export const PlaylistCard = ({ playlist }: { playlist: SearchPlaylist }) => {
+  const t = useTranslations();
+  return (
+    <Link href={`${ROUTES.musicPlaylist}/${playlist.playlistId}`} className="group grid gap-2">
+      <div className="relative aspect-video overflow-hidden rounded-md bg-muted">
+        {playlist.thumbnail && (
+          <Image
+            src={playlist.thumbnail}
+            alt=""
+            fill
+            unoptimized
+            sizes="(min-width: 640px) 33vw, 100vw"
+            className="object-cover"
+          />
+        )}
+        <span className="absolute right-1 bottom-2 rounded bg-black/80 px-1 text-xs text-white">
+          {t("music.playlistVideos", { count: playlist.videoCount })}
+        </span>
+      </div>
+      <span className="line-clamp-2 font-medium group-hover:underline">{playlist.title}</span>
+      <span className="text-sm text-muted-foreground">
+        {[t("music.playlist"), playlist.author].join(" · ")}
       </span>
     </Link>
   );

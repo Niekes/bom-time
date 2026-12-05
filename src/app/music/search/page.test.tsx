@@ -39,6 +39,16 @@ describe("SearchPage", () => {
     await expect(page(link)).rejects.toThrow("NEXT_REDIRECT /music/watch/dQw4w9WgXcQ");
   });
 
+  it("opens a pasted playlist link, or the video in it with the playlist following", async () => {
+    const list = "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17";
+    await expect(page(`https://www.youtube.com/playlist?list=${list}`)).rejects.toThrow(
+      `NEXT_REDIRECT /music/playlist/${list}`,
+    );
+    await expect(page(`https://youtu.be/dQw4w9WgXcQ?list=${list}`)).rejects.toThrow(
+      `NEXT_REDIRECT /music/watch/dQw4w9WgXcQ?list=${list}`,
+    );
+  });
+
   it.each([undefined, "   ", ["a", "b"]])("asks for a query when there is none (%j)", async (q) => {
     await page(q);
 

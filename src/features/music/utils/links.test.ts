@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { splitLinks, youtubeVideoId } from "@/features/music/utils/links";
+import { splitLinks, youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
 
 describe("youtubeVideoId", () => {
   it.each([
@@ -26,6 +26,29 @@ describe("youtubeVideoId", () => {
     "not a url",
   ])("finds no video in %s", (url) => {
     expect(youtubeVideoId(url)).toBeNull();
+  });
+});
+
+describe("youtubePlaylistId", () => {
+  const PLAYLIST = "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17";
+
+  it.each([
+    `https://www.youtube.com/playlist?list=${PLAYLIST}`,
+    `https://music.youtube.com/playlist?list=${PLAYLIST}&si=abc`,
+    `https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=${PLAYLIST}&index=3`,
+    `https://youtu.be/dQw4w9WgXcQ?list=${PLAYLIST}`,
+  ])("finds the playlist in %s", (link) => {
+    expect(youtubePlaylistId(link)).toBe(PLAYLIST);
+  });
+
+  it.each([
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ",
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    `https://example.com/playlist?list=${PLAYLIST}`,
+    "https://www.youtube.com/playlist?list=PL/../x",
+    "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17",
+  ])("finds none in %s: a mix, no list, another site, a bad id or no link", (link) => {
+    expect(youtubePlaylistId(link)).toBeNull();
   });
 });
 

@@ -11,6 +11,9 @@ export const ROUTES = {
   musicHistory: "/music/history",
   musicSubscriptions: "/music/subscriptions",
   musicWatchLater: "/music/watch-later",
+  musicPlaylists: "/music/playlists",
+  // + /<playlist id>
+  musicPlaylist: "/music/playlist",
   // The authenticated proxy to Invidious (ADR 0006)
   musicStream: "/api/music/stream",
   musicSearchApi: "/api/music/search",
@@ -23,4 +26,6 @@ export const ROUTES = {
   musicFeedApi: "/api/music/feed",
   // + /<video id> to add or remove
   musicWatchLaterApi: "/api/music/watch-later",
+  // + /<playlist id> to save or remove
+  musicPlaylistsApi: "/api/music/playlists",
 } as const;
