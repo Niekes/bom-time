@@ -3,10 +3,11 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import Page from "@/app/dashboard/{{kebabCase name}}/page";
+import { IntlWrapper } from "@/lib/i18n/test-intl";
 
 describe("{{pascalCase name}}Page", () => {
   it("frames the {{lowerCase name}} panel under its title", () => {
-    render(<Page />);
+    render(<Page />, { wrapper: IntlWrapper });
 
     expect(screen.getByRole("heading", { name: "{{titleCase name}}" })).toBeTruthy();
   });

@@ -1,10 +1,15 @@
+import { useTranslations } from "next-intl";
+
 import { AppPage } from "@/components/app-page";
 import { {{pascalCase name}}Panel } from "@/features/{{kebabCase name}}/components/{{kebabCase name}}-panel";
 
-const {{pascalCase name}}Page = () => (
-  <AppPage title="{{titleCase name}}">
-    <{{pascalCase name}}Panel />
-  </AppPage>
-);
+const {{pascalCase name}}Page = () => {
+  const t = useTranslations();
+  return (
+    <AppPage title={t("{{camelCase name}}.title")}>
+      <{{pascalCase name}}Panel />
+    </AppPage>
+  );
+};
 
 export default {{pascalCase name}}Page;

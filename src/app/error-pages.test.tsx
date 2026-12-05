@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import ErrorPage from "@/app/error";
 import GlobalError from "@/app/global-error";
 import NotFoundPage from "@/app/not-found";
+import { IntlWrapper } from "@/lib/i18n/test-intl";
 
 describe("error pages", () => {
   it.each([
@@ -12,16 +13,23 @@ describe("error pages", () => {
     ["global-error", GlobalError],
   ])("%s retries on click", (_name, Page) => {
     const retry = vi.fn<() => void>();
-    render(<Page retry={retry} />);
+    render(<Page retry={retry} />, { wrapper: IntlWrapper });
 
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
 
     expect(retry).toHaveBeenCalledOnce();
   });
 
-  it("not-found links home", () => {
-    render(<NotFoundPage />);
+  it("global-error brings its own messages and title", () => {
+    render(<GlobalError retry={() => undefined} />);
 
-    expect(screen.getByRole("link").getAttribute("href")).toBe("/");
+    expect(screen.getByRole("heading").textContent).toBe("Etwas ist schiefgelaufen");
+    expect(document.title).toBe("Etwas ist schiefgelaufen");
+  });
+
+  it("not-found links home", () => {
+    render(<NotFoundPage />, { wrapper: IntlWrapper });
+
+    expect(screen.getByRole("link", { name: "Zur Startseite" }).getAttribute("href")).toBe("/");
   });
 });

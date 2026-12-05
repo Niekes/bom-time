@@ -13,9 +13,17 @@ const { auth } = await import("./auth");
 const { authClient } = await import("./auth-client");
 
 describe("auth", () => {
-  it("signs in with email and password and loads the admin plugin", () => {
-    expect(auth.options.emailAndPassword).toEqual({ enabled: true });
+  it("signs in with email and password, without sign-up, and loads the admin plugin", () => {
+    expect(auth.options.emailAndPassword).toEqual({ enabled: true, disableSignUp: true });
     expect(auth.options.plugins.map((plugin) => plugin.id)).toEqual(["admin", "next-cookies"]);
+  });
+
+  it("stores a locale per user that only the locale route sets", () => {
+    expect(auth.options.user.additionalFields.locale).toEqual({
+      type: "string",
+      defaultValue: "de",
+      input: false,
+    });
   });
 
   it("keeps rate-limit counters in the database so all replicas share them", () => {

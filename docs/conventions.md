@@ -3,6 +3,7 @@
 - **Path alias**: `@/*` → `./src/*`. Pages and routes import only through it.
 - **Auth**: Better Auth (`src/lib/auth.ts`, client in `src/lib/auth-client.ts`),
   email and password plus the admin plugin (roles `member` and `admin`).
+  Sign-up is off: `pnpm db:seed` creates the two accounts from `SEED_*` env vars.
   `getUser()` from `src/lib/db/queries.ts` resolves the session on the server.
   Admin route handlers wrap themselves in `withAdmin` from
   `src/lib/auth/middleware.ts`; every other handler opens with
@@ -22,8 +23,14 @@
   try/catch.
 - **Data mutations**: API route → TanStack Query `useMutation` →
   `queryClient.invalidateQueries({ queryKey })` on success.
-- **Query keys**: define and consume every key through the `queryKeys` store in
-  `src/lib/query-keys.ts`. Never write key arrays by hand.
+- **Query keys**: the first query adds a `queryKeys` store in
+  `src/lib/query-keys.ts` (`@lukemorales/query-key-factory`); define and
+  consume every key through it. Never write key arrays by hand.
+- **Text**: every user-visible string is a message in `src/lib/i18n/messages/`
+  (`de.ts` first, then `pt.ts`), rendered with `useTranslations()` or, in an
+  async Server Component, `getTranslations()`. Lint bans letters in JSX text
+  and in `alt`, `title`, `label`, `placeholder` and `aria-*` literals.
+  Component tests render with `IntlWrapper` from `src/lib/i18n/test-intl.tsx`.
 - **Server Components** import queries from the feature's `server/` (or
   `src/lib/db/queries.ts` for shared ones) directly.
 - **Client Components** use the feature's hooks from `api/` or `hooks/`, and

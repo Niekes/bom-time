@@ -1,5 +1,6 @@
 export const ROUTES = {
   home: "/",
   signIn: "/sign-in",
-  notes: "/dashboard/notes",
+  dashboard: "/dashboard",
+  profile: "/dashboard/profile",
 } as const;

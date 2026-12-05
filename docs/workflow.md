@@ -29,14 +29,12 @@ npx skills@latest add <owner/repo> -s <skill> -a codex -a claude-code -y
 npx skills@latest update -p
 ```
 
-The one first-party skill, `setup-project`, is not vendored: it lives
-directly in `.claude/skills/` and is edited like any other file. It extends
-`/setup-matt-pocock-skills`, whose output is already committed: issues live
+`/setup-matt-pocock-skills` has run and its output is committed: issues live
 in GitHub Issues ([docs/agents/issue-tracker.md](agents/issue-tracker.md)),
 and the domain docs are single-context ([docs/agents/domain.md](agents/domain.md)).
 Run `/setup-matt-pocock-skills` again only to switch trackers.
-`/to-spec` and `/to-tickets` apply the `ready-for-agent` label;
-`/setup-project` creates it once in a repo made from this template.
+`/to-spec` and `/to-tickets` apply the `ready-for-agent` label; create it once
+with `gh label create ready-for-agent --description "Ready for an agent to implement"`.
 
 ## Flow
 
@@ -76,7 +74,7 @@ Recurring audits (`/security-audit`, `/ponytail-audit`, `/ponytail-debt`,
 Conventional Commits:
 
 ```
-fix(notes): reject empty note text
+fix(profile): keep the language when saving fails
 feat(auth): add passkey sign-in
 
 Body explains what and why, wrapped at 72 chars.

@@ -105,18 +105,25 @@ the diagram and sync tests run under `pnpm test`.
 - Hooks that are not tied to a feature → `src/lib/hooks/`
 - Constant → `src/const/`
 
-## The notes example
+## The profile example
 
-One feature that crosses every zone, as a pattern to copy and then delete:
+One feature that crosses every zone, as a pattern to copy:
 
-| Layer          | File                                            |
-| -------------- | ----------------------------------------------- |
-| Schema         | `src/lib/db/schema/notes.ts`                    |
-| Queries        | `src/features/notes/server/notes.ts`            |
-| Input contract | `src/features/notes/api/note-input.ts` (zod)    |
-| Client hook    | `src/features/notes/api/use-notes.ts`           |
-| Component      | `src/features/notes/components/notes-panel.tsx` |
-| API route      | `src/app/api/notes/route.ts`                    |
-| Page           | `src/app/dashboard/notes/page.tsx`              |
+| Layer          | File                                                |
+| -------------- | --------------------------------------------------- |
+| Schema         | `src/lib/db/schema/auth.ts` (`user.locale`)         |
+| Queries        | `src/features/profile/server/locale.ts`             |
+| Input contract | `src/features/profile/api/locale-input.ts` (zod)    |
+| Client hook    | `src/features/profile/api/use-set-locale.ts`        |
+| Component      | `src/features/profile/components/profile-panel.tsx` |
+| API route      | `src/app/api/profile/locale/route.ts`               |
+| Page           | `src/app/dashboard/profile/page.tsx`                |
 
 `src/app/api/admin/users/route.ts` shows the admin-only variant (`withAdmin`).
+
+## Languages
+
+`src/lib/i18n/` holds the locales (`config.ts`), the messages and next-intl's
+request config (`request.ts`, wired in `next.config.ts`), which picks the
+locale from the `NEXT_LOCALE` cookie, else from `Accept-Language`.
+`src/proxy.ts` keeps that cookie equal to the signed-in user's stored locale.

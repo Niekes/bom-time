@@ -19,6 +19,8 @@ export const users = pgTable("user", {
   banned: boolean("banned").notNull().default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  // UI language, one of LOCALES in src/lib/i18n/config.ts; mirrored in the locale cookie
+  locale: text("locale").notNull().default("de"),
   ...timestamps,
 });
 

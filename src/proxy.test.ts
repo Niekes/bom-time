@@ -6,7 +6,8 @@ vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mockGetSession } } }))
 
 const { config, proxy } = await import("@/proxy");
 
-const request = (path: string) => new NextRequest(`http://localhost:3000${path}`);
+const request = (path: string, cookie?: string) =>
+  new NextRequest(`http://localhost:3000${path}`, cookie ? { headers: { cookie } } : {});
 
 describe("proxy", () => {
   it("guards only the dashboard", () => {
@@ -14,20 +15,31 @@ describe("proxy", () => {
   });
 
   it("lets a signed-in user through", async () => {
-    mockGetSession.mockResolvedValue({ user: { id: "u1" } });
+    mockGetSession.mockResolvedValue({ user: { id: "u1", locale: "de" } });
 
-    const res = await proxy(request("/dashboard/notes"));
+    const res = await proxy(request("/dashboard", "NEXT_LOCALE=de"));
 
     expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.cookies.get("NEXT_LOCALE")).toBeUndefined();
+  });
+
+  it("mirrors the user's stored locale into the cookie for this render and the browser", async () => {
+    mockGetSession.mockResolvedValue({ user: { id: "u1", locale: "pt-PT" } });
+
+    const res = await proxy(request("/dashboard", "NEXT_LOCALE=de"));
+
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.cookies.get("NEXT_LOCALE")?.value).toBe("pt-PT");
+    expect(res.headers.get("x-middleware-request-cookie")).toContain("NEXT_LOCALE=pt-PT");
   });
 
   it("sends a visitor to sign-in and remembers where they were going", async () => {
     mockGetSession.mockResolvedValue(null);
 
-    const res = await proxy(request("/dashboard/notes?x=1"));
+    const res = await proxy(request("/dashboard/profile?x=1"));
     const location = new URL(res.headers.get("location") ?? "");
 
     expect(location.pathname).toBe("/sign-in");
-    expect(location.searchParams.get("next")).toBe("/dashboard/notes?x=1");
+    expect(location.searchParams.get("next")).toBe("/dashboard/profile?x=1");
   });
 });

@@ -1,0 +1,23 @@
+import type { MetadataRoute } from "next";
+
+import { ROUTES } from "@/const/routes";
+
+// Installable on a phone's home screen; no service worker, so no offline mode
+const manifest = (): MetadataRoute.Manifest => ({
+  name: "Bom Time",
+  short_name: "Bom Time",
+  start_url: ROUTES.dashboard,
+  display: "standalone",
+  background_color: "#c2532d",
+  theme_color: "#c2532d",
+  icons: [192, 512].flatMap((size) =>
+    (["any", "maskable"] as const).map((purpose) => ({
+      src: `/icon-${String(size)}.png`,
+      sizes: `${String(size)}x${String(size)}`,
+      type: "image/png",
+      purpose,
+    })),
+  ),
+});
+
+export default manifest;

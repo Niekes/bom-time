@@ -7,7 +7,7 @@ const { db } = await import("./drizzle");
 
 describe("db", () => {
   it("exposes the schema tables to relational queries", () => {
-    expect(Object.keys(db.query)).toEqual(expect.arrayContaining(["users", "notes"]));
+    expect(Object.keys(db.query)).toEqual(expect.arrayContaining(["users", "sessions"]));
   });
 
   it("connects to the configured database", () => {

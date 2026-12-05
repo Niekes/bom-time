@@ -1,3 +1,15 @@
+// German is the source; replace the pt-PT copy with a real translation before committing
+const messageActions = [
+  ["de", "export const de = {"],
+  ["pt", "export const pt: Messages = {"],
+].map(([file, pattern]) => ({
+  type: "append",
+  path: `src/lib/i18n/messages/${file}.ts`,
+  pattern,
+  template:
+    '  {{camelCase name}}: { title: "{{titleCase name}}", intro: "{{titleCase name}}: TODO" },',
+}));
+
 const plopfile = (plop) => {
   plop.setGenerator("component", {
     description: "app-* wrapper component in src/components",
@@ -52,6 +64,7 @@ const plopfile = (plop) => {
         path: "src/features/{{kebabCase name}}/components/{{kebabCase name}}-panel.test.tsx",
         templateFile: "plop-templates/feature/panel.test.hbs",
       },
+      ...messageActions,
     ],
   });
 };

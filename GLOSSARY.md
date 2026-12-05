@@ -7,10 +7,13 @@ as they are resolved (the `domain-modeling` skill does this during
 
 ## Language
 
-**Note**:
-A short piece of text a user writes for themselves. Only its author can see it.
-_Avoid_: memo, entry
-
 **User**:
-Someone who has signed up. A user is a member or an admin; admins can see all users.
-_Avoid_: account (that is a sign-in method of a user), customer
+One of the two people who use Bom Time. The owner is the admin, the other
+user is a member. Nobody can sign up; both accounts are created up front.
+_Avoid_: account (that is a sign-in method of a user), customer, member (for users in general)
+
+**Language**:
+The language a user sees the app in: German or European Portuguese. Each user
+picks their own; before sign-in the browser's language decides. Only the app's
+own text is translated, never what users write.
+_Avoid_: locale (in conversation; fine in code), translation

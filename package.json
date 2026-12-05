@@ -1,5 +1,5 @@
 {
-  "name": "next-js-ai-template",
+  "name": "bom-time",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -14,6 +14,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:setup": "drizzle-kit generate && drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx scripts/seed.ts",
     "gen": "plop",
     "arch:diagram": "tsx scripts/arch-diagram.ts",
     "size:scan": "tsx scripts/find-large-functions.ts",
@@ -26,7 +27,6 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
-    "@lukemorales/query-key-factory": "^1.3.4",
     "@tanstack/react-query": "^5.108.4",
     "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
@@ -34,6 +34,7 @@
     "dotenv": "^18.0.9",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",
+    "next-intl": "4.16.3",
     "postgres": "^4.1.0",
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
