@@ -7,7 +7,7 @@ import * as schema from "./index";
 const tables = Object.values(schema) as PgTable[];
 
 describe("schema", () => {
-  it("defines the Better Auth tables", () => {
+  it("defines the Better Auth tables and Music's progress", () => {
     expect(tables.map((table) => getTableConfig(table).name)).toEqual([
       "user",
       "session",
@@ -15,6 +15,7 @@ describe("schema", () => {
       "verification",
       "rate_limit",
       "passkey",
+      "progress",
     ]);
   });
 
@@ -25,7 +26,7 @@ describe("schema", () => {
       ),
     );
 
-    expect(targets).toEqual(["user", "user", "user"]);
+    expect(targets).toEqual(["user", "user", "user", "user"]);
   });
 
   it("stamps updated_at with the current time on update", () => {
@@ -35,7 +36,7 @@ describe("schema", () => {
       ),
     );
 
-    expect(stamps).toHaveLength(4);
+    expect(stamps).toHaveLength(5);
     expect(stamps.every((stamp) => stamp instanceof Date)).toBe(true);
   });
 });

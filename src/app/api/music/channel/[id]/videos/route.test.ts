@@ -4,6 +4,14 @@ import type { ChannelVideosPage } from "@/features/music/types/channel";
 
 const { mockGetUser } = vi.hoisted(() => ({ mockGetUser: vi.fn<() => Promise<unknown>>() }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
+// Marks every video half seen, for the user it is called with
+vi.mock("@/features/music/server/progress", () => ({
+  withProgress: (userId: string, page: { items: object[] }) =>
+    Promise.resolve({
+      ...page,
+      items: page.items.map((item) => ({ ...item, progress: userId === "u1" ? 0.5 : 0 })),
+    }),
+}));
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
 // Set before the route loads, so the real env module reads it
@@ -50,7 +58,7 @@ describe("GET /api/music/channel/[id]/videos", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("returns a page of videos with the token for the next one", async () => {
+  it("returns a page of videos with the user's progress and the token for the next one", async () => {
     fetchMock.mockResolvedValue(Response.json({ videos: [VIDEO], continuation: "next-1" }));
 
     const res = await videos(ID, `?${new URLSearchParams({ continuation: TOKEN })}`);
@@ -60,7 +68,7 @@ describe("GET /api/music/channel/[id]/videos", () => {
     );
     const page = (await res.json()) as ChannelVideosPage;
     expect(page.next).toBe("next-1");
-    expect(page.items.map((item) => item.videoId)).toEqual(["4uPCwfHYAlk"]);
+    expect(page.items.map((item) => [item.videoId, item.progress])).toEqual([["4uPCwfHYAlk", 0.5]]);
   });
 
   it("answers 502 when Invidious fails", async () => {

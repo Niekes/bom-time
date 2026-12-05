@@ -6,6 +6,9 @@ const { mockGetSession } = vi.hoisted(() => ({ mockGetSession: vi.fn<() => Promi
 // One level below getUser, so the real session check runs
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mockGetSession } } }));
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
+vi.mock("@/features/music/server/progress", () => ({
+  withProgress: (_userId: string, page: unknown) => Promise.resolve(page),
+}));
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
 // Set before the route loads, so the real env module reads it

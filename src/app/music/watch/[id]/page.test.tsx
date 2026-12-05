@@ -16,7 +16,7 @@ vi.mock("@/features/music/server/invidious", () => ({ getVideo: mockGetVideo }))
 vi.mock("next/navigation", () => ({ notFound: mockNotFound }));
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
 vi.mock("@/features/music/components/music-player", () => ({
-  MusicPlayer: ({ videoId }: { videoId: string }) => <div data-testid={videoId} />,
+  MusicPlayer: ({ video }: { video: { videoId: string } }) => <div data-testid={video.videoId} />,
 }));
 
 const { default: WatchPage } = await import("@/app/music/watch/[id]/page");

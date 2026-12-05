@@ -15,7 +15,7 @@ export const WatchPanel = ({ video, segments }: Props) => {
   const format = useFormatter();
   return (
     <>
-      <MusicPlayer videoId={video.videoId} captions={video.captions} segments={segments} />
+      <MusicPlayer video={video} segments={segments} />
       <p className="mt-3 text-sm text-muted-foreground">
         <Link
           href={`${ROUTES.musicChannel}/${video.authorId}`}

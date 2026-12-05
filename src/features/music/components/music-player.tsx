@@ -6,10 +6,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
+import { fetchSavedProgress } from "@/features/music/api/saved-progress";
 import { SkipNotice } from "@/features/music/components/skip-notice";
+import { useSaveProgress } from "@/features/music/hooks/use-save-progress";
 import { useSkipSegments } from "@/features/music/hooks/use-skip-segments";
 import type { SkipSegment } from "@/features/music/types/skip";
-import type { Caption } from "@/features/music/types/video";
+import type { Caption, Video } from "@/features/music/types/video";
+import { resumeAt } from "@/features/music/utils/progress";
 
 const captionUrl = (videoId: string, caption: Caption) =>
   `${ROUTES.musicStream}/companion/api/v1/captions/${videoId}?${new URLSearchParams({ label: caption.label })}`;
@@ -40,11 +43,11 @@ const createPlayer = (
 const loadVideo = async (
   player: InstanceType<Shaka["Player"]>,
   video: HTMLVideoElement,
-  videoId: string,
-  captions: Caption[],
+  { videoId, captions }: Video,
+  startAt: number,
 ) => {
   await player.attach(video);
-  await player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`);
+  await player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, startAt);
   // A caption that fails to load leaves the video playing without it
   await Promise.allSettled(
     captions.map((caption) =>
@@ -60,30 +63,36 @@ const loadVideo = async (
   );
 };
 
-type Props = { videoId: string; captions: Caption[]; segments: SkipSegment[] };
+type Props = { video: Video; segments: SkipSegment[] };
 
 /**
  * Plays a video through the stream proxy with shaka-player. The <track>s serve the
  * browser's own fullscreen player (iOS); shaka's menu gets the same captions.
  */
-export const MusicPlayer = ({ videoId, captions, segments }: Props) => {
+export const MusicPlayer = ({ video: meta, segments }: Props) => {
+  const { videoId, captions, title, author, authorId } = meta;
   const t = useTranslations();
   const locale = useLocale();
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   const { skipped, hold } = useSkipSegments(video, segments);
+  useSaveProgress(video, videoId, { title, author, authorId });
 
   useEffect(() => {
     let destroy: (() => Promise<unknown>) | undefined;
     let cancelled = false;
     const start = async () => {
-      // shaka touches window on import, so it loads in the browser only
-      const { default: shaka } = await import("shaka-player/dist/shaka-player.ui");
+      const [{ default: shaka }, saved] = await Promise.all([
+        // shaka touches window on import, so it loads in the browser only
+        import("shaka-player/dist/shaka-player.ui"),
+        // Without the saved position the video starts at 0
+        fetchSavedProgress(videoId),
+      ]);
       if (cancelled || !container.current || !video.current) return;
       const { player, ui } = createPlayer(shaka, container.current, video.current, locale);
       destroy = () => ui.destroy();
-      await loadVideo(player, video.current, videoId, captions);
+      await loadVideo(player, video.current, meta, resumeAt(saved));
     };
     start().catch(() => {
       if (!cancelled) setFailed(true);
@@ -92,7 +101,7 @@ export const MusicPlayer = ({ videoId, captions, segments }: Props) => {
       cancelled = true;
       void destroy?.();
     };
-  }, [videoId, captions, locale]);
+  }, [meta, videoId, locale]);
 
   const [first, ...rest] = captions;
   if (failed) return <p role="alert">{t("music.playbackFailed")}</p>;
