@@ -135,7 +135,7 @@ Three tools, one kind of rule each ([ADR 0002](adr/0002-security-gates-without-s
   and `"use server"` (a Server Action is a public POST endpoint that
   `route-auth.test.ts` cannot see; write an API route instead).
 - **Project invariants**: architecture tests. `route-auth.test.ts` fails on any
-  API route handler that is neither wrapped in `withAdmin*` nor opens with
+  API route handler that is neither wrapped in `withUser` or `withAdmin*` nor opens with
   `const user = await getUser(); if (!user) return ...`.
   `security-wiring.test.ts` pins the gate wiring, the approval prompts, the
   lint ignore list, the agent shell hook, the action SHA pins and read-only

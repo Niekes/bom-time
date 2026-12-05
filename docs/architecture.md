@@ -121,7 +121,8 @@ One feature that crosses every zone, as a pattern to copy:
 | API route      | `src/app/api/profile/locale/route.ts`               |
 | Page           | `src/app/dashboard/profile/page.tsx`                |
 
-`src/app/api/admin/users/route.ts` shows the admin-only variant (`withAdmin`).
+`src/app/api/admin/users/route.ts` shows the admin-only variant (`withAdmin`);
+`src/app/api/music/search/route.ts` the signed-in one (`withUser`).
 
 ## Languages
 

@@ -6,8 +6,8 @@ import ts from "typescript-api";
 import { describe, expect, it } from "vite-plus/test";
 
 // Every route handler in src/app (Next.js serves route.ts from any folder) checks auth
-// before it does anything else. A handler passes when it is wrapped in a withAdmin*
-// helper from @/lib/auth/middleware, or when its body opens with
+// before it does anything else. A handler passes when it is wrapped in withUser or a
+// withAdmin* helper from @/lib/auth/middleware, or when its body opens with
 // `const user = await getUser(); if (!user) return ...` with getUser from
 // @/lib/db/queries. Any other app file may read data only under the proxy-guarded
 // dashboard/ and music/. Anything else fails here, so a route or page that reads data without an
@@ -39,10 +39,10 @@ const parse = (code: string) => ts.createSourceFile("route.ts", code, ts.ScriptT
 const importsFrom = (code: string, name: string, module: string) =>
   new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from "${module}"`).test(code);
 
-const isAdminWrapper = (init: ts.Expression, code: string) => {
+const isAuthWrapper = (init: ts.Expression, code: string) => {
   if (!ts.isCallExpression(init)) return false;
   const name = init.expression.getText();
-  return /^withAdmin\w*$/.test(name) && importsFrom(code, name, "@/lib/auth/middleware");
+  return /^(withUser|withAdmin\w*)$/.test(name) && importsFrom(code, name, "@/lib/auth/middleware");
 };
 
 // Matched on each statement's own source text: the first two statements of the body
@@ -92,7 +92,7 @@ const unguardedIn = (code: string): string[] =>
   parse(code)
     .statements.flatMap(exportsOf)
     .filter(({ name }) => METHODS.has(name) || name === "*")
-    .filter(({ init }) => !init || !(isAdminWrapper(init, code) || checksUserFirst(init, code)))
+    .filter(({ init }) => !init || !(isAuthWrapper(init, code) || checksUserFirst(init, code)))
     .map(({ name }) => name);
 
 // Static, dynamic and require imports of the database or a feature's server/, by @/ or relative
@@ -118,6 +118,12 @@ describe("route auth: accepted shapes", () => {
     expect(
       unguardedIn(`${WRAPPER_IMPORT}\nexport const GET = withAdminBody(schema, async () => ok());`),
     ).toEqual([]);
+  });
+
+  it("accepts the withUser wrapper from the auth module, not a local look-alike", () => {
+    const route = "export const GET = withUser(async () => ok());";
+    expect(unguardedIn(`import { withUser } from "@/lib/auth/middleware";\n${route}`)).toEqual([]);
+    expect(unguardedIn(`const withUser = (h) => h;\n${route}`)).toEqual(["GET"]);
   });
 
   it("accepts an early getUser check, with or without braces or a line break", () => {

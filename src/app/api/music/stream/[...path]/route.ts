@@ -1,12 +1,7 @@
-import { NextResponse } from "next/server";
-
 import { streamFromInvidious } from "@/features/music/server/invidious";
-import { getUser } from "@/lib/db/queries";
+import { withUser } from "@/lib/auth/middleware";
 
-export const GET = async (request: Request, ctx: { params: Promise<{ path: string[] }> }) => {
-  const user = await getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const { path } = await ctx.params;
-  return streamFromInvidious(path.join("/"), request);
-};
+export const GET = withUser(
+  async (request: Request, ctx: { params: Promise<{ path: string[] }> }) =>
+    streamFromInvidious((await ctx.params).path.join("/"), request),
+);

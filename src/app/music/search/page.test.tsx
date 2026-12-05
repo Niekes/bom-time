@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { germanTranslations } from "@/lib/i18n/test-translations";
+
+const { mockRedirect } = vi.hoisted(() => ({
+  mockRedirect: vi.fn<(url: string) => never>((url) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  }),
+}));
+vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
+vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
+vi.mock("@/features/music/components/search-panel", () => ({
+  SearchPanel: ({ query }: { query: string }) => <div data-testid="results">{query}</div>,
+}));
+
+const { default: SearchPage } = await import("@/app/music/search/page");
+
+const page = async (q?: string | string[]) =>
+  render(await SearchPage({ searchParams: Promise.resolve(q === undefined ? {} : { q }) }));
+
+afterEach(cleanup);
+
+describe("SearchPage", () => {
+  it("shows the results for a query", async () => {
+    await page("  fado  ");
+
+    expect(screen.getByRole("heading").textContent).toBe("Ergebnisse für „fado“");
+    expect(screen.getByTestId("results").textContent).toBe("fado");
+  });
+
+  it.each([
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42",
+    "https://youtu.be/dQw4w9WgXcQ",
+    "https://youtube.com/shorts/dQw4w9WgXcQ",
+    "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+  ])("opens the video for a pasted link: %s", async (link) => {
+    await expect(page(link)).rejects.toThrow("NEXT_REDIRECT /music/watch/dQw4w9WgXcQ");
+  });
+
+  it.each([undefined, "   ", ["a", "b"]])("asks for a query when there is none (%j)", async (q) => {
+    await page(q);
+
+    expect(screen.getByText(/Gib einen Suchbegriff ein/)).toBeTruthy();
+    expect(screen.queryByTestId("results")).toBeNull();
+  });
+});

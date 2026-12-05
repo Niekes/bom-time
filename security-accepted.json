@@ -16,5 +16,11 @@
       "count": 1,
       "reason": "The one fetch to Invidious: the host is INVIDIOUS_URL from the environment and every path is built from fixed prefixes and checked video ids (the stream proxy allows only the manifest, companion/videoplayback and companion captions), so a browser cannot pick the destination"
     }
+  },
+  "src/app/music/search/page.tsx": {
+    "nextjs-open-redirect": {
+      "count": 1,
+      "reason": "A pasted YouTube link opens /music/watch/<id>: the path prefix is fixed and the id must match exactly 11 of [A-Za-z0-9_-] (youtubeVideoId), so the target stays on this site"
+    }
   }
 }

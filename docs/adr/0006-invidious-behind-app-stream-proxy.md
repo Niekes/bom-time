@@ -22,6 +22,9 @@ video.
   through.
 - Captions come through the same route from the companion's caption endpoint;
   Invidious's own one got YouTube's bot-check page instead of WebVTT.
+- Thumbnails come through it too (`vi/<id>/mqdefault.jpg`, and channel avatars
+  under `ggpht/`, which Invidious serves for YouTube's image host), so search
+  results load no image from Google.
 - SponsorBlock is called from the server too, with the hash-prefix endpoint, so
   neither the browser nor SponsorBlock learns which video is watched.
 

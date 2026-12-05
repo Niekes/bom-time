@@ -7,7 +7,7 @@ import { env } from "@/lib/env";
 
 // The one way to Invidious: the host is INVIDIOUS_URL from the environment, and every caller
 // builds the path from fixed prefixes and checked ids, so a browser cannot pick the destination
-const invidious = (pathAndQuery: string, init: RequestInit) =>
+export const invidious = (pathAndQuery: string, init: RequestInit) =>
   fetch(`${env.INVIDIOUS_URL}/${pathAndQuery}`, init);
 
 const videoSchema = z.object({
@@ -57,15 +57,27 @@ const MANIFEST = new RegExp(`^api/manifest/dash/id/${VIDEO_ID}$`);
 // Video byte ranges and caption tracks, with the browser's query (signed stream params, caption
 // label). Captions come from the companion: Invidious's own endpoint gets YouTube's bot check.
 const PASSTHROUGH = new RegExp(`^companion/(videoplayback|api/v1/captions/${VIDEO_ID})$`);
-const PASSED_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges"];
+/** A path on YouTube's image host (yt3.ggpht.com), which Invidious serves under /ggpht. */
+export const GGPHT_PATH = "(?:ytc/)?[\\w=-]+";
+// Thumbnails: a video's, and a channel's avatar (search results)
+const IMAGE = new RegExp(`^(vi/${VIDEO_ID}/mqdefault\\.jpg|ggpht/${GGPHT_PATH})$`);
+const PASSED_HEADERS = [
+  "content-type",
+  "content-length",
+  "content-range",
+  "accept-ranges",
+  "cache-control",
+];
 
 /**
- * Forwards a DASH manifest, a video byte range or a caption track to Invidious and streams the answer
+ * Forwards a DASH manifest, a video byte range, a caption track or a thumbnail to Invidious and streams the answer
  * back (ADR 0006). Any other path is 404, so the browser reaches nothing else.
  */
 export const streamFromInvidious = async (path: string, request: Request) => {
   const isManifest = MANIFEST.test(path);
-  if (!isManifest && !PASSTHROUGH.test(path)) return new Response(null, { status: 404 });
+  if (!isManifest && !PASSTHROUGH.test(path) && !IMAGE.test(path)) {
+    return new Response(null, { status: 404 });
+  }
 
   const search = isManifest ? "?local=true" : new URL(request.url).search;
   const range = request.headers.get("range");
