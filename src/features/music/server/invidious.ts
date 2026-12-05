@@ -29,6 +29,7 @@ const videoSchema = z.object({
   author: z.string(),
   authorId: z.string(),
   authorThumbnails: thumbnailsSchema.transform(avatarOf),
+  lengthSeconds: z.number(),
   published: z.number(),
   viewCount: z.number(),
   captions: z

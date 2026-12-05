@@ -7,7 +7,7 @@ import * as schema from "./index";
 const tables = Object.values(schema) as PgTable[];
 
 describe("schema", () => {
-  it("defines the Better Auth tables and Music's progress and subscriptions", () => {
+  it("defines the Better Auth tables and Music's progress, subscriptions and Watch Later", () => {
     expect(tables.map((table) => getTableConfig(table).name)).toEqual([
       "user",
       "session",
@@ -17,6 +17,7 @@ describe("schema", () => {
       "passkey",
       "progress",
       "subscription",
+      "watch_later",
     ]);
   });
 
@@ -27,7 +28,7 @@ describe("schema", () => {
       ),
     );
 
-    expect(targets).toEqual(["user", "user", "user", "user", "user"]);
+    expect(targets).toEqual(["user", "user", "user", "user", "user", "user"]);
   });
 
   it("skips every Skip Segment kind for a user who chose none yet", () => {

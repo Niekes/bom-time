@@ -1,4 +1,4 @@
-import { index, pgTable, primaryKey, real, text, timestamp } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, primaryKey, real, text, timestamp } from "drizzle-orm/pg-core";
 
 import { users } from "./auth";
 
@@ -43,4 +43,21 @@ export const subscriptions = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.channelId] })],
+);
+
+/** A user's Watch Later list (glossary), with a snapshot so the list needs no Invidious call. */
+export const watchLater = pgTable(
+  "watch_later",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    videoId: text("video_id").notNull(),
+    title: text("title").notNull(),
+    author: text("author").notNull(),
+    authorId: text("author_id").notNull(),
+    lengthSeconds: integer("length_seconds").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.videoId] })],
 );

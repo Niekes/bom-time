@@ -56,6 +56,7 @@ const meta = (captions: Caption[] = []): Video => ({
   author: "Rick Astley",
   authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
   authorThumbnail: null,
+  lengthSeconds: 212,
   published: 0,
   viewCount: 0,
   captions,

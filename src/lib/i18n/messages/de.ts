@@ -16,6 +16,7 @@ export const de = {
     toSignIn: "Schon registriert? Anmelden",
   },
   nav: {
+    watchLater: "Später ansehen",
     history: "Verlauf",
     subscriptions: "Abonnements",
     home: "Start",
@@ -81,6 +82,12 @@ export const de = {
       "Hier erscheinen die neuen Videos der Kanäle, die du abonnierst. Such einen Kanal und tippe auf „Abonnieren“, auf seiner Seite oder unter einem seiner Videos.",
     feedEmpty: "Deine Kanäle haben in den letzten {days} Tagen keine Videos hochgeladen.",
     audioOnly: "Nur Audio",
+    watchLater: "Später ansehen",
+    savedForLater: "Gemerkt",
+    watchLaterTitle: "Später ansehen",
+    watchLaterFailed: "Die Liste konnte nicht geladen werden. Lade die Seite neu.",
+    watchLaterEmpty: "Hier erscheinen die Videos, die du dir für später merkst.",
+    removeFromWatchLater: "„{title}“ aus „Später ansehen“ entfernen",
     kinds: {
       sponsor: "Sponsor",
       selfpromo: "Eigenwerbung",

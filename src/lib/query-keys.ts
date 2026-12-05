@@ -8,5 +8,6 @@ export const queryKeys = createQueryKeyStore({
     history: null,
     subscriptions: null,
     feed: null,
+    watchLater: null,
   },
 });

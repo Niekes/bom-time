@@ -27,6 +27,11 @@ vi.mock("@/features/music/components/music-player", () => ({
   MusicPlayer: ({ video }: { video: { videoId: string } }) => <div data-testid={video.videoId} />,
 }));
 
+vi.mock("@/features/music/components/watch-later-button", () => ({
+  WatchLaterButton: ({ video }: { video: { videoId: string } }) => (
+    <div data-testid="watch-later">{video.videoId}</div>
+  ),
+}));
 vi.mock("@/features/music/components/subscribe-button", () => ({
   SubscribeButton: ({ channel }: { channel: { name: string } }) => (
     <div data-testid="subscribe">{channel.name}</div>
@@ -49,6 +54,7 @@ describe("WatchPage", () => {
         author: "Rick Astley",
         authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
         authorThumbnail: null,
+        lengthSeconds: 212,
         published: 1256342400,
         viewCount: 1843938111,
         captions: [],
@@ -69,6 +75,7 @@ describe("WatchPage", () => {
     );
     expect(screen.getByText("The official video")).toBeTruthy();
     expect(screen.getByTestId("subscribe").textContent).toBe("Rick Astley");
+    expect(screen.getByTestId("watch-later").textContent).toBe("dQw4w9WgXcQ");
   });
 
   it("explains a video that cannot be played", async () => {
