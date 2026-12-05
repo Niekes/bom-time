@@ -1,4 +1,4 @@
-// German is the source; replace the pt-PT copy with a real translation before committing
+// German is the source; replace the pt-BR copy with a real translation before committing
 const messageActions = [
   ["de", "export const de = {"],
   ["pt", "export const pt: Messages = {"],

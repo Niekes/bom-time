@@ -14,6 +14,7 @@ describe("schema", () => {
       "account",
       "verification",
       "rate_limit",
+      "passkey",
     ]);
   });
 
@@ -24,7 +25,7 @@ describe("schema", () => {
       ),
     );
 
-    expect(targets).toEqual(["user", "user"]);
+    expect(targets).toEqual(["user", "user", "user"]);
   });
 
   it("stamps updated_at with the current time on update", () => {

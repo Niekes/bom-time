@@ -393,7 +393,7 @@ export default defineConfig({
         },
       },
       {
-        // App UI is translated (de, pt-PT): no hard-coded user-visible text in JSX
+        // App UI is translated (de, pt-BR): no hard-coded user-visible text in JSX
         files: ["src/**/*.tsx"],
         rules: {
           "local/no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX, ...HARD_CODED_TEXT],

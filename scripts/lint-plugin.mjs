@@ -43,7 +43,7 @@ export const RESTRICTED_SYNTAX = [
   },
 ];
 
-// UI text lives in src/lib/i18n/messages (de, pt-PT); only text with a letter counts, so
+// UI text lives in src/lib/i18n/messages (de, pt-BR); only text with a letter counts, so
 // punctuation and whitespace between elements stay allowed
 const TEXT_MESSAGE = "Put user-visible text in src/lib/i18n/messages and render it with t(…).";
 const HAS_LETTER = "/\\p{L}/u";

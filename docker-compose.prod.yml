@@ -13,26 +13,20 @@ services:
       INVIDIOUS_URL: http://invidious:3000
       SPONSORBLOCK_URL: ${SPONSORBLOCK_URL:-https://sponsor.ajay.app}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
       # The standalone server binds to $HOSTNAME, which Docker sets to the container id
       HOSTNAME: 0.0.0.0
     depends_on:
       migrate:
         condition: service_completed_successfully
 
-  # One-shot: migrations, then the accounts while SEED_* is set (the seed never changes an existing account)
+  # One-shot: migrations before the app starts
   migrate:
     build:
       context: .
       target: builder
-    environment:
-      <<: *app-env
-      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-}
-      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
-      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
-      SEED_MEMBER_NAME: ${SEED_MEMBER_NAME:-}
-      SEED_MEMBER_EMAIL: ${SEED_MEMBER_EMAIL:-}
-      SEED_MEMBER_PASSWORD: ${SEED_MEMBER_PASSWORD:-}
-    command: sh -c 'pnpm db:migrate && if [ -n "$$SEED_ADMIN_EMAIL" ]; then pnpm db:seed; fi'
+    environment: *app-env
+    command: pnpm db:migrate
     depends_on:
       app-db:
         condition: service_healthy

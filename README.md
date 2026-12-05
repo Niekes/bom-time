@@ -1,7 +1,7 @@
 <h1 align="center">Bom Time</h1>
 
 <p align="center">
-  <strong>A private app for two, in German and European Portuguese.</strong>
+  <strong>A private app for two, in German and Brazilian Portuguese.</strong>
 </p>
 
 <p align="center">
@@ -12,14 +12,15 @@
 </p>
 
 Bom Time is a small, installable web app for its owner and their wife. Today it
-does three things: sign in, greet you by name in your language, and let you
-switch that language (German or European Portuguese) on your profile. Each
-person's language is stored with their account, so it follows them to every
-device. Nobody can sign up; a seed script creates the two accounts.
+does three things: sign in with a passkey, greet you by name in your language,
+and let you switch that language (German or Brazilian Portuguese) and manage
+your passkeys on your profile. Each person's language is stored with their
+account, so it follows them to every device. Sign-up is closed unless
+`SIGNUP_ENABLED=true`; the first person to sign up becomes the admin.
 
 **Stack**: Next.js 16 (App Router) · React 19 · TypeScript (strict) ·
 next-intl · Tailwind 4 + shadcn · TanStack Query · zod · Drizzle + Postgres ·
-Better Auth (email + password, admin role) · Vite+ (Oxlint, Oxfmt, Vitest) ·
+Better Auth (passkeys, admin role) · Vite+ (Oxlint, Oxfmt, Vitest) ·
 Fallow. It started from
 [next-js-ai-template](https://github.com/Niekes/next-js-ai-template) and keeps
 its architecture, guardrails and conventions.
@@ -30,11 +31,9 @@ its architecture, guardrails and conventions.
 make setup    # install, create .env with a secret, start Postgres, migrate
 ```
 
-Then fill in the `SEED_*` variables in `.env` (names, emails and initial
-passwords of the two accounts; see `.env.example`) and run:
+Set `SIGNUP_ENABLED=true` in `.env` until both of you have signed up, then:
 
 ```bash
-make db-seed  # create the two accounts (existing ones are left alone)
 make start    # Postgres + dev server; Ctrl+C stops the server
 make stop     # stop Postgres and Invidious (data is kept)
 make          # list every target (test, lint, verify, db-studio, db-reset …)
@@ -45,21 +44,21 @@ Without `make` (e.g. on Windows):
 ```bash
 pnpm install
 docker compose up -d --wait          # Postgres on :54322
-cp .env.example .env                 # set BETTER_AUTH_SECRET (openssl rand -base64 32) and SEED_*
+cp .env.example .env                 # set BETTER_AUTH_SECRET (openssl rand -base64 32)
 pnpm db:migrate
-pnpm db:seed
 pnpm dev
 ```
 
 Music needs an Invidious: `make invidious` (or `docker compose --profile invidious up -d --wait`)
 starts one with its companion on `127.0.0.1:3100`, which `.env.example` already points at.
 
-Open <http://localhost:3000> and sign in with one of the seeded accounts. On a
+Open <http://localhost:3000/sign-up> and sign up with a passkey (Chrome
+DevTools' WebAuthn panel can emulate one if you need it). On a
 phone, "Add to Home Screen" installs it as an app (there is no offline mode).
 
 ## Languages
 
-German (`de`) is the source language and European Portuguese (`pt-PT`) the
+German (`de`) is the source language and Brazilian Portuguese (`pt-BR`) the
 second; URLs carry no language prefix. Messages are TypeScript files in
 `src/lib/i18n/messages/`: `pt.ts` is typed from `de.ts`, so a missing or extra
 key fails `pnpm typecheck`, and so does a mistyped `t("…")` key. A lint rule
@@ -135,10 +134,11 @@ flowchart TD
 
 `docker-compose.prod.yml` is the whole production stack, deployed on Dokploy as
 one Compose service with its Compose path set to `docker-compose.prod.yml`
-(the default `docker-compose.yml` is the local dev database): the app, its Postgres, a one-shot `migrate` (migrations,
-then the accounts while `SEED_*` is set), and Invidious with its companion and
-its own Postgres. Give only `app` a domain (port 3000); no service publishes a
-port, so Invidious stays internal ([ADR 0006](docs/adr/0006-invidious-behind-app-stream-proxy.md)).
+(the default `docker-compose.yml` is the local dev database): the app, its Postgres, a one-shot `migrate`,
+and Invidious with its companion and its own Postgres. Give only `app` a domain (port 3000);
+no service publishes a port, so Invidious stays internal ([ADR 0006](docs/adr/0006-invidious-behind-app-stream-proxy.md)).
+To create the accounts, deploy once with `SIGNUP_ENABLED=true`, both sign up at `/sign-up`,
+then redeploy without it ([ADR 0007](docs/adr/0007-passkey-only-auth.md)).
 
 Set these in Dokploy's environment:
 
@@ -149,7 +149,7 @@ Set these in Dokploy's environment:
 | `APP_DB_PASSWORD`, `INVIDIOUS_DB_PASSWORD`       | `openssl rand -hex 24` (hex: they go into a URL and YAML)  |
 | `INVIDIOUS_COMPANION_KEY`                        | exactly 16 letters or digits: `openssl rand -hex 8`        |
 | `INVIDIOUS_HMAC_KEY`                             | `openssl rand -hex 20`                                     |
-| `SEED_*`                                         | as in `.env.example`, for the first deploy; remove after   |
+| `SIGNUP_ENABLED`                                 | `true` for the first deploy only (see above)               |
 | `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional) | see `.env.example`                                         |
 | `COMPANION_PROXY` (optional)                     | a proxy URL for YouTube requests, if YouTube blocks the IP |
 

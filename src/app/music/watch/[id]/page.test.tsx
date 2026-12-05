@@ -3,7 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { VideoResult } from "@/features/music/server/invidious";
-import { germanTranslations, IntlWrapper } from "@/lib/i18n/test-intl";
+import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { germanTranslations } from "@/lib/i18n/test-translations";
 
 const { mockGetVideo, mockNotFound } = vi.hoisted(() => ({
   mockGetVideo: vi.fn<(id: string) => Promise<VideoResult>>(),

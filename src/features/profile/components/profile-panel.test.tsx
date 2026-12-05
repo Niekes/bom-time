@@ -33,11 +33,11 @@ describe("ProfilePanel", () => {
     expect(screen.getByRole("group", { name: "Sprache" })).toBeTruthy();
     expect(button("Deutsch").getAttribute("aria-pressed")).toBe("true");
     expect(button("Português").getAttribute("aria-pressed")).toBe("false");
-    expect(button("Português").lang).toBe("pt-PT");
+    expect(button("Português").lang).toBe("pt-BR");
   });
 
   it("saves the chosen language and re-renders the page in it", async () => {
-    fetchMock.mockResolvedValue(Response.json({ locale: "pt-PT" }));
+    fetchMock.mockResolvedValue(Response.json({ locale: "pt-BR" }));
     render(<ProfilePanel />, { wrapper });
 
     fireEvent.click(button("Português"));
@@ -47,7 +47,7 @@ describe("ProfilePanel", () => {
     });
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/profile/locale",
-      expect.objectContaining({ method: "PUT", body: JSON.stringify({ locale: "pt-PT" }) }),
+      expect.objectContaining({ method: "PUT", body: JSON.stringify({ locale: "pt-BR" }) }),
     );
   });
 

@@ -13,9 +13,18 @@ const { auth } = await import("./auth");
 const { authClient } = await import("./auth-client");
 
 describe("auth", () => {
-  it("signs in with email and password, without sign-up, and loads the admin plugin", () => {
-    expect(auth.options.emailAndPassword).toEqual({ enabled: true, disableSignUp: true });
-    expect(auth.options.plugins.map((plugin) => plugin.id)).toEqual(["admin", "next-cookies"]);
+  it("signs in only with verified, discoverable passkeys and loads the admin plugin", () => {
+    expect("emailAndPassword" in auth.options).toBe(false);
+    expect(auth.options.disabledPaths).toEqual(["/passkey/delete-passkey"]);
+    expect(auth.options.plugins[1].options?.authenticatorSelection).toEqual({
+      residentKey: "required",
+      userVerification: "required",
+    });
+    expect(auth.options.plugins.map((plugin) => plugin.id)).toEqual([
+      "admin",
+      "passkey",
+      "next-cookies",
+    ]);
   });
 
   it("stores a locale per user that only the locale route sets", () => {
@@ -47,7 +56,8 @@ describe("auth", () => {
     expect(fresh.auth.options.advanced.ipAddress.trustedProxies).toEqual([]);
   });
 
-  it("gives the client the admin plugin's actions", () => {
+  it("gives the client the admin and passkey plugins' actions", () => {
     expect(typeof authClient.admin.listUsers).toBe("function");
+    expect(typeof authClient.signIn.passkey).toBe("function");
   });
 });

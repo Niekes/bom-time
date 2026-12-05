@@ -8,6 +8,8 @@ const envSchema = z.object({
   INVIDIOUS_URL: z.url(),
   SPONSORBLOCK_URL: z.url().default("https://sponsor.ajay.app"),
   TRUSTED_PROXIES: z.string().optional(),
+  // Sign-up is closed unless this is "true" (ADR 0007)
+  SIGNUP_ENABLED: z.stringbool().default(false),
 });
 
 type Env = z.infer<typeof envSchema>;
