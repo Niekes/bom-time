@@ -5,10 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 
-const { push, signOut } = vi.hoisted(() => ({
+const { push, signOut, stop } = vi.hoisted(() => ({
   push: vi.fn<(path: string) => void>(),
   signOut: vi.fn<() => Promise<unknown>>(),
+  stop: vi.fn<() => void>(),
 }));
+vi.mock("@/features/music/components/playing", () => ({ usePlaying: () => ({ stop }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/auth-client", () => ({ authClient: { signOut } }));
 
@@ -33,7 +35,7 @@ beforeEach(() => {
 });
 
 describe("SignOutButton", () => {
-  it("signs out, drops the cached data and goes to sign-in", async () => {
+  it("signs out, drops the cached data, stops Playing and goes to sign-in", async () => {
     signOut.mockResolvedValue({ data: { success: true }, error: null });
 
     const queryClient = clickSignOutWithCachedData();
@@ -43,6 +45,7 @@ describe("SignOutButton", () => {
     });
     expect(signOut).toHaveBeenCalledOnce();
     expect(queryClient.getQueryData(["private"])).toBeUndefined();
+    expect(stop).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -57,6 +60,7 @@ describe("SignOutButton", () => {
       "Abmelden fehlgeschlagen. Du bist noch angemeldet.",
     );
     expect(push).not.toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
     expect(queryClient.getQueryData(["private"])).toHaveLength(1);
   });
 });

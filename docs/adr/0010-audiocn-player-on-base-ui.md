@@ -6,7 +6,7 @@
 ## Context
 
 **Music** gets a Spotify-like layout: **Playing** keeps playing while the
-user moves around `/music`, with a mini bar on every page and a full view
+user moves around the app, with a mini bar on every page and a full view
 behind it. The owner wants the player built from audiocn
 (https://www.audiocn.dev), a shadcn-style registry of audio components. Its
 components are built on Base UI (`@base-ui/react`), while every other shadcn

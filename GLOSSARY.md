@@ -91,9 +91,9 @@ Playlists**, **Watch Later** and history. Each user has their own.
 _Avoid_: collection, my music, favourites
 
 **Playing**:
-The one video a user is currently playing in **Music**. It keeps playing while
-the user moves around **Music** and only stops when the user stops it or picks
-another video.
+The one video a user is currently playing from **Music**. It keeps playing on
+every page of the app and only stops when the user stops it, picks another
+video or signs out.
 _Avoid_: now playing (that is the phone's own display), current track, player, queue
 
 **Autoplay**:

@@ -138,8 +138,39 @@ describe("PlayingProvider: loading", () => {
     click("channel");
     expect(session.last?.actions.open).toBe(false);
   });
+});
 
-  it("is only available inside Music", () => {
+describe("PlayingProvider: stopping", () => {
+  it("stops, ignoring an answer still on its way", async () => {
+    fetchPlaying.mockResolvedValueOnce(playing("aaaaaaaaaaa"));
+    const { result } = renderHook(usePlaying, { wrapper: PlayingProvider });
+    act(() => {
+      result.current.play("aaaaaaaaaaa", null, true);
+    });
+    await screen.findByTestId("session");
+
+    let answer: (data: PlayingData) => void = () => undefined;
+    fetchPlaying.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    act(() => {
+      result.current.play("bbbbbbbbbbb", null);
+      result.current.stop();
+    });
+    await act(async () => {
+      answer(playing("bbbbbbbbbbb"));
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByTestId("session")).toBeNull();
+    expect(result.current.open).toBe(false);
+  });
+});
+
+describe("usePlaying", () => {
+  it("is only available inside its provider", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect(() => renderHook(usePlaying)).toThrow(/PlayingProvider/);

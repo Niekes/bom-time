@@ -18,10 +18,10 @@ import { watchTarget } from "@/features/music/utils/paths";
 
 const PlayingContext = createContext<Playing | null>(null);
 
-/** Playing (glossary) for components inside Music. */
+/** Playing (glossary), for any component on a page. */
 export const usePlaying = () => {
   const context = useContext(PlayingContext);
-  if (!context) throw new Error("usePlaying needs the PlayingProvider of the Music layout");
+  if (!context) throw new Error("usePlaying needs the PlayingProvider of the root layout");
   return context;
 };
 
@@ -40,7 +40,12 @@ const usePlayingState = () => {
         if (request === latest.current) setData(next);
       });
   }, []);
-  const value = useMemo(() => ({ play, open, setOpen }), [play, open]);
+  const stop = useCallback(() => {
+    latest.current += 1;
+    setData(null);
+    setOpen(false);
+  }, []);
+  const value = useMemo(() => ({ play, stop, open, setOpen }), [play, stop, open]);
   return { data, value };
 };
 
@@ -48,7 +53,7 @@ const modified = (event: MouseEvent) =>
   event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 /**
- * A tap on a watch page link anywhere in Music plays that video as Playing and stays on the
+ * A tap on a watch page link anywhere plays that video as Playing and stays on the
  * page; any other link closes the full view. A link opened in a new tab works as before.
  */
 const usePlayFromLinks = ({ play, setOpen }: Playing) => {
@@ -72,8 +77,8 @@ const usePlayFromLinks = ({ play, setOpen }: Playing) => {
 };
 
 /**
- * Playing for all of Music: one video that keeps playing while the user moves between Music
- * pages, with the mini bar at the bottom and the full view behind it.
+ * Playing for the whole app: one video that keeps playing while the user moves between pages,
+ * with the mini bar at the bottom and the full view behind it.
  */
 export const PlayingProvider = ({ children }: { children: ReactNode }) => {
   const { data, value } = usePlayingState();

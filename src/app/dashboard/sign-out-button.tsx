@@ -7,12 +7,14 @@ import { useState } from "react";
 
 import { AppButton } from "@/components/app-button";
 import { ROUTES } from "@/const/routes";
+import { usePlaying } from "@/features/music/components/playing";
 import { authClient } from "@/lib/auth-client";
 
 export const SignOutButton = () => {
   const t = useTranslations();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { stop } = usePlaying();
   const [failed, setFailed] = useState(false);
   const signOut = async () => {
     setFailed(false);
@@ -24,6 +26,8 @@ export const SignOutButton = () => {
     }
     // cache keys are not per user, so the next user on this browser must not see this one's data
     queryClient.clear();
+    // Nor hear what this one was playing
+    stop();
     router.push(ROUTES.signIn);
   };
   return (
