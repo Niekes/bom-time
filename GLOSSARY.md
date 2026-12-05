@@ -30,6 +30,12 @@ picks their own; before sign-in the browser's language decides, and a new
 own text is translated, never what users write.
 _Avoid_: locale (in conversation; fine in code), translation
 
+**Update**:
+A newer version of Bom Time that is ready to take over from the one running.
+It replaces the running app without asking whenever that interrupts no one;
+while a user is busy, the app offers it with a button instead.
+_Avoid_: refresh, upgrade, release, new version
+
 **Music**:
 The part of Bom Time for watching YouTube videos without YouTube's ads, with
 skip segments jumped over. Despite the name it plays any video, not only music.

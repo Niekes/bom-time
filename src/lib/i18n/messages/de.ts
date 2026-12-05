@@ -60,6 +60,7 @@ export const de = {
     notFound: "Seite nicht gefunden",
     toStart: "Zur Startseite",
   },
+  update: { apply: "Aktualisieren" },
 };
 
 export type Messages = typeof de;
