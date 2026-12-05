@@ -6,13 +6,21 @@ import type { VideoResult } from "@/features/music/server/invidious";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 import { germanTranslations } from "@/lib/i18n/test-translations";
 
-const { mockGetVideo, mockNotFound } = vi.hoisted(() => ({
+const { mockGetVideo, mockGetSkipSegments, mockGetUser, mockNotFound } = vi.hoisted(() => ({
+  mockGetUser: vi.fn<() => Promise<unknown>>(() =>
+    Promise.resolve({ id: "u1", skipCategories: ["sponsor"] }),
+  ),
+  mockGetSkipSegments: vi.fn<(id: string, chosen: readonly string[]) => Promise<never[]>>(() =>
+    Promise.resolve([]),
+  ),
   mockGetVideo: vi.fn<(id: string) => Promise<VideoResult>>(),
   mockNotFound: vi.fn<() => never>(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
 }));
 vi.mock("@/features/music/server/invidious", () => ({ getVideo: mockGetVideo }));
+vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
+vi.mock("@/features/music/server/sponsorblock", () => ({ getSkipSegments: mockGetSkipSegments }));
 vi.mock("next/navigation", () => ({ notFound: mockNotFound }));
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
 vi.mock("@/features/music/components/music-player", () => ({
@@ -56,6 +64,8 @@ describe("WatchPage", () => {
     await page("dQw4w9WgXcQ");
 
     expect(mockGetVideo).toHaveBeenCalledWith("dQw4w9WgXcQ");
+    // Only the Skip Segment kinds the user chose in their profile
+    expect(mockGetSkipSegments).toHaveBeenCalledWith("dQw4w9WgXcQ", ["sponsor"]);
     expect(screen.getByRole("heading").textContent).toBe("Never Gonna Give You Up");
     expect(screen.getByTestId("dQw4w9WgXcQ")).toBeTruthy();
     const channel = screen.getByRole("link", { name: "Rick Astley" });
@@ -70,10 +80,13 @@ describe("WatchPage", () => {
 
   it("explains a video that cannot be played", async () => {
     mockGetVideo.mockResolvedValue({ ok: false, reason: "unavailable" });
+    // Without a session (the proxy sends visitors away first) nothing is skipped
+    mockGetUser.mockResolvedValueOnce(null);
 
     await page("dQw4w9WgXcQ");
 
     expect(screen.getByRole("alert").textContent).toMatch(/lässt sich nicht abspielen/);
+    expect(mockGetSkipSegments).toHaveBeenLastCalledWith("dQw4w9WgXcQ", []);
   });
 
   it("blames Invidious or YouTube, not the user's connection, when the backend is down", async () => {

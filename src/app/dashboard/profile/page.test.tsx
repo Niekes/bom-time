@@ -3,6 +3,16 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
+import { germanTranslations } from "@/lib/i18n/test-translations";
+
+vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
+const { mockGetUser } = vi.hoisted(() => ({ mockGetUser: vi.fn<() => Promise<unknown>>() }));
+vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
+vi.mock("@/features/profile/components/skip-categories-list", () => ({
+  SkipCategoriesList: ({ initial }: { initial: string[] }) => (
+    <div data-testid="skip">{initial.join(",")}</div>
+  ),
+}));
 
 vi.mock("@/features/profile/components/profile-panel", () => ({
   ProfilePanel: () => <fieldset />,
@@ -15,11 +25,20 @@ vi.mock("@/features/profile/components/passkey-list", () => ({
 const { default: ProfilePage } = await import("@/app/dashboard/profile/page");
 
 describe("ProfilePage", () => {
-  it("frames the profile panel and the passkeys under its title", () => {
-    render(<ProfilePage />, { wrapper: IntlWrapper });
+  it("frames the profile panel, the user's Skip Segment kinds and the passkeys", async () => {
+    mockGetUser.mockResolvedValue({ id: "u1", skipCategories: ["intro"] });
+    render(await ProfilePage(), { wrapper: IntlWrapper });
 
     expect(screen.getByRole("heading").textContent).toBe("Profil");
     expect(screen.getByRole("group")).toBeTruthy();
     expect(screen.getByRole("region", { name: "passkeys" })).toBeTruthy();
+    expect(screen.getByTestId("skip").textContent).toBe("intro");
+  });
+
+  it("shows no kinds without a session (the proxy sends visitors away first)", async () => {
+    mockGetUser.mockResolvedValue(null);
+    render(await ProfilePage(), { wrapper: IntlWrapper });
+
+    expect(screen.getByTestId("skip").textContent).toBe("");
   });
 });

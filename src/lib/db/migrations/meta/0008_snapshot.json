@@ -1,5 +1,5 @@
 {
-  "id": "0ab1e0c2-b5d1-480d-a472-35e9badcf21b",
+  "id": "cf57a7bf-a82d-4542-b925-87087d05fd8d",
   "prevId": "6b53ba79-43b0-44d4-a225-946d5748a255",
   "version": "7",
   "dialect": "postgresql",
@@ -432,6 +432,13 @@
           "notNull": true,
           "default": "'de'"
         },
+        "skip_categories": {
+          "name": "skip_categories",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"sponsor\",\"selfpromo\",\"interaction\",\"intro\",\"outro\"}'"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -678,84 +685,6 @@
           "columns": [
             "user_id",
             "channel_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.watch_later": {
-      "name": "watch_later",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "video_id": {
-          "name": "video_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "author": {
-          "name": "author",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "author_id": {
-          "name": "author_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "length_seconds": {
-          "name": "length_seconds",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "watch_later_user_id_user_id_fk": {
-          "name": "watch_later_user_id_user_id_fk",
-          "tableFrom": "watch_later",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "watch_later_user_id_video_id_pk": {
-          "name": "watch_later_user_id_video_id_pk",
-          "columns": [
-            "user_id",
-            "video_id"
           ]
         }
       },

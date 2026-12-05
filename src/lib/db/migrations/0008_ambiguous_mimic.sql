@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "skip_categories" text[] DEFAULT '{"sponsor","selfpromo","interaction","intro","outro"}' NOT NULL;

@@ -31,6 +31,17 @@ describe("schema", () => {
     expect(targets).toEqual(["user", "user", "user", "user", "user", "user"]);
   });
 
+  it("skips every Skip Segment kind for a user who chose none yet", () => {
+    expect(schema.users.skipCategories.default).toEqual([
+      "sponsor",
+      "selfpromo",
+      "interaction",
+      "intro",
+      "outro",
+    ]);
+    expect(schema.users.skipCategories.notNull).toBe(true);
+  });
+
   it("stamps updated_at with the current time on update", () => {
     const stamps = tables.flatMap((table) =>
       Object.values(getTableColumns(table)).flatMap((column) =>
