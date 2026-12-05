@@ -16,6 +16,9 @@ export const de = {
     toSignIn: "Schon registriert? Anmelden",
   },
   nav: {
+    main: "Hauptnavigation",
+    musicSections: "Musik-Bereiche",
+    feed: "Feed",
     watchLater: "Später ansehen",
     history: "Verlauf",
     subscriptions: "Abonnements",

@@ -22,10 +22,14 @@ vi.mock("@/features/profile/components/passkey-list", () => ({
   PasskeyList: () => <section aria-label="passkeys" />,
 }));
 
+vi.mock("@/app/dashboard/sign-out-button", () => ({
+  SignOutButton: () => <button type="button" aria-label="sign-out" />,
+}));
+
 const { default: ProfilePage } = await import("@/app/dashboard/profile/page");
 
 describe("ProfilePage", () => {
-  it("frames the profile panel, the user's Skip Segment kinds and the passkeys", async () => {
+  it("frames the profile panel, the user's Skip Segment kinds, the passkeys and sign-out", async () => {
     mockGetUser.mockResolvedValue({ id: "u1", skipCategories: ["intro"] });
     render(await ProfilePage(), { wrapper: IntlWrapper });
 
@@ -33,6 +37,7 @@ describe("ProfilePage", () => {
     expect(screen.getByRole("group")).toBeTruthy();
     expect(screen.getByRole("region", { name: "passkeys" })).toBeTruthy();
     expect(screen.getByTestId("skip").textContent).toBe("intro");
+    expect(screen.getByRole("button", { name: "sign-out" })).toBeTruthy();
   });
 
   it("shows no kinds without a session (the proxy sends visitors away first)", async () => {

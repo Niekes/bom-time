@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { SignOutButton } from "@/app/dashboard/sign-out-button";
 import { AppPage } from "@/components/app-page";
 import { PasskeyList } from "@/features/profile/components/passkey-list";
 import { ProfilePanel } from "@/features/profile/components/profile-panel";
@@ -13,6 +14,7 @@ const ProfilePage = async () => {
       <ProfilePanel />
       <SkipCategoriesList initial={user?.skipCategories ?? []} />
       <PasskeyList />
+      <SignOutButton />
     </AppPage>
   );
 };

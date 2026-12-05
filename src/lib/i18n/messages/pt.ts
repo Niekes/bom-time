@@ -18,6 +18,9 @@ export const pt: Messages = {
     toSignIn: "Já tem cadastro? Entrar",
   },
   nav: {
+    main: "Navegação principal",
+    musicSections: "Seções de música",
+    feed: "Feed",
     watchLater: "Assistir mais tarde",
     history: "Histórico",
     subscriptions: "Inscrições",
