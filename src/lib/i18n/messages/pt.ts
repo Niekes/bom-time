@@ -54,6 +54,15 @@ export const pt: Messages = {
     noResults: "Nenhum resultado para esta pesquisa.",
     loadMore: "Carregar mais",
     subscribers: "{count, plural, one {# inscrito} other {# inscritos}}",
+    skipped: "Pulado: {kind}",
+    jumpBack: "Voltar",
+    kinds: {
+      sponsor: "Patrocínio",
+      selfpromo: "Autopromoção",
+      interaction: "Lembrete de interação",
+      intro: "Introdução",
+      outro: "Encerramento",
+    },
   },
   errors: {
     title: "Algo deu errado",

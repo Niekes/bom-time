@@ -53,6 +53,15 @@ export const de = {
     noResults: "Keine Ergebnisse für diese Suche.",
     loadMore: "Mehr laden",
     subscribers: "{count, plural, one {# Abonnent} other {# Abonnenten}}",
+    skipped: "{kind} übersprungen",
+    jumpBack: "Zurückspringen",
+    kinds: {
+      sponsor: "Sponsor",
+      selfpromo: "Eigenwerbung",
+      interaction: "Interaktionserinnerung",
+      intro: "Intro",
+      outro: "Outro",
+    },
   },
   errors: {
     title: "Etwas ist schiefgelaufen",

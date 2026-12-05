@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MusicPlayer } from "@/features/music/components/music-player";
@@ -54,7 +54,9 @@ afterEach(() => {
 
 describe("MusicPlayer", () => {
   it("plays the proxied manifest in the user's language, with every caption", async () => {
-    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={CAPTIONS} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={CAPTIONS} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
 
     await waitFor(() => {
       expect(shaka.player.addTextTrackAsync).toHaveBeenCalledTimes(2);
@@ -82,7 +84,9 @@ describe("MusicPlayer", () => {
   });
 
   it("leaves the caption track empty when the video has none", async () => {
-    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
 
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalled();
@@ -93,7 +97,7 @@ describe("MusicPlayer", () => {
 
 describe("MusicPlayer: lifecycle", () => {
   it("tears the player down when the page leaves", async () => {
-    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
@@ -106,7 +110,7 @@ describe("MusicPlayer: lifecycle", () => {
   });
 
   it("does not start a player once the page has left", async () => {
-    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     unmount();
@@ -118,7 +122,9 @@ describe("MusicPlayer: lifecycle", () => {
   it("keeps playing when a caption track fails", async () => {
     shaka.player.addTextTrackAsync.mockRejectedValueOnce(new Error("bad caption"));
 
-    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={CAPTIONS} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={CAPTIONS} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
 
     await waitFor(() => {
       expect(shaka.player.addTextTrackAsync).toHaveBeenCalledTimes(2);
@@ -132,7 +138,9 @@ describe("MusicPlayer: failures", () => {
   it("says so when playback fails", async () => {
     shaka.player.load.mockRejectedValueOnce(new Error("shaka error 1001"));
 
-    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
 
     expect((await screen.findByRole("alert")).textContent).toMatch(/Wiedergabe ist fehlgeschlagen/);
   });
@@ -140,7 +148,7 @@ describe("MusicPlayer: failures", () => {
   it("stays quiet about a failure after the page has left", async () => {
     let fail: (error: Error) => void = () => undefined;
     shaka.player.load.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
-    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
@@ -152,5 +160,78 @@ describe("MusicPlayer: failures", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+const SPONSOR = { id: "a", category: "sponsor", start: 1, end: 26 } as const;
+
+// jsdom does not play media, so the test sets the playback position itself
+const playAt = (video: HTMLVideoElement, time: number) => {
+  video.currentTime = time;
+  fireEvent.timeUpdate(video);
+};
+
+const OUTRO = { id: "b", category: "outro", start: 100, end: 120 } as const;
+
+const renderWithSegments = () => {
+  render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[SPONSOR, OUTRO]} />, {
+    wrapper: IntlWrapper,
+  });
+  const video = document.querySelector("video");
+  if (!video) throw new Error("no video");
+  Object.defineProperty(video, "currentTime", { value: 0, writable: true });
+  return video;
+};
+const jumpBackButton = () => screen.getByRole("button", { name: "Zurückspringen" });
+
+describe("MusicPlayer: skip segments", () => {
+  it("skips a segment, says so, and jumps back to watch it after all", async () => {
+    const video = renderWithSegments();
+
+    playAt(video, 5);
+
+    expect(video.currentTime).toBe(26);
+    expect((await screen.findByRole("status")).textContent).toMatch(/Sponsor übersprungen/);
+
+    fireEvent.click(jumpBackButton());
+    playAt(video, 5);
+
+    expect(video.currentTime).toBe(5);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("MusicPlayer: skip notice timing", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("hides the notice after a few seconds, but not while focus is on it", async () => {
+    vi.useFakeTimers();
+    const video = renderWithSegments();
+    playAt(video, 5);
+
+    jumpBackButton().focus();
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(screen.getByRole("status")).toBeTruthy();
+
+    jumpBackButton().blur();
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("still hides later notices after a keyboard jump back", async () => {
+    vi.useFakeTimers();
+    const video = renderWithSegments();
+    playAt(video, 5);
+    jumpBackButton().focus();
+    fireEvent.click(jumpBackButton());
+
+    playAt(video, 105);
+    expect(screen.getByRole("status").textContent).toMatch(/Outro übersprungen/);
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });
