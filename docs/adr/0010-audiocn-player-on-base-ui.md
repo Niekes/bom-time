@@ -5,7 +5,7 @@
 
 ## Context
 
-**Music** gets a Spotify-like layout: **Now Playing** keeps playing while the
+**Music** gets a Spotify-like layout: **Playing** keeps playing while the
 user moves around `/music`, with a mini bar on every page and a full view
 behind it. The owner wants the player built from audiocn
 (https://www.audiocn.dev), a shadcn-style registry of audio components. Its
@@ -17,7 +17,7 @@ component here uses Radix (`radix-ui`).
 - Add the `@audiocn` registry to `components.json` and install only
   `audio-player` with `pnpm dlx shadcn add`. The list a video plays from stays
   our own (`PlaylistVideos`), so `track-list` is not installed.
-- audiocn's player plays an `<audio>` it creates itself, but Now Playing plays
+- audiocn's player plays an `<audio>` it creates itself, but Playing plays
   a `<video>` through shaka-player. `useMediaController` adapts that element to
   audiocn's controller, and the player always takes it from outside.
 - As installed, audiocn fails this repo's gates (`exactOptionalPropertyTypes`,

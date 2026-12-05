@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { NowPlayingSession } from "@/features/music/components/now-playing-session";
-import type { NowPlayingData } from "@/features/music/types/now-playing";
+import { PlayingSession } from "@/features/music/components/playing-session";
+import type { PlayingData } from "@/features/music/types/playing";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { Video } from "@/features/music/types/video";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
@@ -63,8 +63,8 @@ const WL: PlaybackList = {
 
 const play = vi.fn<(videoId: string, list: string | null) => void>();
 const setOpen = vi.fn<(open: boolean) => void>();
-const session = (data: NowPlayingData, open = false) =>
-  render(<NowPlayingSession data={data} nowPlaying={{ play, open, setOpen }} />, {
+const session = (data: PlayingData, open = false) =>
+  render(<PlayingSession data={data} actions={{ play, open, setOpen }} />, {
     wrapper: IntlWrapper,
   });
 
@@ -87,7 +87,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("NowPlayingSession", () => {
+describe("PlayingSession", () => {
   it("shows the video in the mini bar, which opens the full view", () => {
     session({ ok: true, video: VIDEO, segments: [], list: null });
 
@@ -129,9 +129,9 @@ describe("NowPlayingSession", () => {
   it("goes on once to the next video in place of one YouTube refuses", () => {
     const { rerender } = session({ ok: false, reason: "unavailable", videoId: "b", list: WL });
     rerender(
-      <NowPlayingSession
+      <PlayingSession
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
-        nowPlaying={{ play, open: false, setOpen }}
+        actions={{ play, open: false, setOpen }}
       />,
     );
 
@@ -147,7 +147,7 @@ describe("NowPlayingSession", () => {
   });
 });
 
-describe("NowPlayingSession: full view", () => {
+describe("PlayingSession: full view", () => {
   it("closes the full view, which keeps the video playing behind the mini bar", () => {
     session({ ok: true, video: VIDEO, segments: [], list: null }, true);
 
@@ -156,7 +156,7 @@ describe("NowPlayingSession: full view", () => {
   });
 });
 
-describe("NowPlayingSession: Shuffle", () => {
+describe("PlayingSession: Shuffle", () => {
   it("shuffles a Playlist by default, and plays it in order once Shuffle is off", () => {
     // Shuffle from "a" over a, b, c, d then plays a, c, d, b
     vi.spyOn(Math, "random").mockReturnValue(0);
@@ -199,7 +199,7 @@ describe("NowPlayingSession: Shuffle", () => {
   });
 });
 
-describe("NowPlayingSession: playing", () => {
+describe("PlayingSession: playing", () => {
   it("shows pause and how far the video is while it plays", () => {
     const element = document.createElement("video");
     for (const [key, value] of Object.entries({ paused: false, readyState: 4, duration: 200 })) {
@@ -223,14 +223,16 @@ describe("NowPlayingSession: playing", () => {
     fireEvent(dialog, new Event("close"));
     expect(setOpen).toHaveBeenCalledWith(false);
     rerender(
-      <NowPlayingSession
+      <PlayingSession
         data={{ ok: true, video: VIDEO, segments: [], list: null }}
-        nowPlaying={{ play, open: false, setOpen }}
+        actions={{ play, open: false, setOpen }}
       />,
     );
     expect(dialog.open).toBe(false);
   });
+});
 
+describe("PlayingSession: keys", () => {
   it("answers the player's keys: play, seek, volume, mute", () => {
     const element = document.createElement("video");
     Object.defineProperty(element, "duration", { value: 200 });

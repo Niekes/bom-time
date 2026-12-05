@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
+import { videoIdParam } from "@/features/music/api/progress-input";
 import { WatchPanel } from "@/features/music/components/watch-panel";
-import { VIDEO_ID_ONLY } from "@/features/music/utils/links";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -10,7 +10,7 @@ type Props = {
 
 const WatchPage = async ({ params, searchParams }: Props) => {
   const [{ id }, { list }] = await Promise.all([params, searchParams]);
-  if (!VIDEO_ID_ONLY.test(id)) notFound();
+  if (!videoIdParam.safeParse(id).success) notFound();
   return <WatchPanel videoId={id} list={typeof list === "string" ? list : null} />;
 };
 

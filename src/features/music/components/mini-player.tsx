@@ -34,7 +34,7 @@ export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen 
     <AppAudioPlayer
       player={controller}
       onNext={onNext}
-      aria-label={t("music.nowPlaying")}
+      aria-label={t("music.playing")}
       // Above the app's icon bar on phones, at the bottom of the window on larger screens
       className="fixed inset-x-0 bottom-[calc(3rem+env(safe-area-inset-bottom,0px))] z-10 flex-nowrap gap-2 border-t bg-background px-3 py-2 md:bottom-0"
     >

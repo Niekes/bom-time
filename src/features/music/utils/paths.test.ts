@@ -18,6 +18,6 @@ describe("watchTarget", () => {
 
   it("is null for any other page", () => {
     expect(watchTarget(at("/music/channel/UCuAXFkgsw1L7xaCfnd5JJOw"))).toBeNull();
-    expect(watchTarget(at("/music/watch/short"))).toBeNull();
+    expect(watchTarget(at("/music/watch/a/b"))).toBeNull();
   });
 });

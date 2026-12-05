@@ -21,7 +21,7 @@ const page = async (id: string, list?: string | string[]) =>
   );
 
 describe("WatchPage", () => {
-  it("opens the video as Now Playing, from the list the link names", async () => {
+  it("opens the video as Playing, from the list the link names", async () => {
     await page("dQw4w9WgXcQ", "WL");
     await page("dQw4w9WgXcQ");
     // ?list= given twice is no list

@@ -206,7 +206,9 @@ const useAroundPlayback = (
   onElement: Props["onElement"],
 ) => {
   useSaveProgress(video, videoId, { title, author, authorId });
-  usePlaybackControls(video, { title, artist: author, artwork: videoThumbnail(videoId) }, onSkip);
+  // Larger for Now Playing, though YouTube pads it to 4:3 with black bars
+  const artwork = videoThumbnail(videoId, "hqdefault");
+  usePlaybackControls(video, { title, artist: author, artwork }, onSkip);
   useEffect(() => {
     onElement?.(video.current);
     return () => onElement?.(null);

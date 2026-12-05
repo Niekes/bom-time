@@ -62,7 +62,9 @@ describe("useMediaController", () => {
     expect(result.current.buffered).toBe(30);
     expect(result.current.duration).toBe(0);
   });
+});
 
+describe("useMediaController: events", () => {
   it("reads the element again on its events", () => {
     const element = video();
     const { result } = renderHook(() => useMediaController(element));

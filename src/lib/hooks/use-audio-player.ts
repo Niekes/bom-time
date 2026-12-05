@@ -1,7 +1,7 @@
 import type { FrameSource } from "@/lib/audio/types";
 
 // Patched for Bom Time: only audiocn's controller types. The player is always driven from outside
-// (useMediaController over the Now Playing <video>), so audiocn's own <audio> hook is gone.
+// (useMediaController over the Playing <video>), so audiocn's own <audio> hook is gone.
 
 export type AudioPlayerStatus =
   | "idle"

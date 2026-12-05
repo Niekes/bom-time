@@ -8,7 +8,7 @@ import type { Playlist } from "@/features/music/types/playlist";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const { play } = vi.hoisted(() => ({ play: vi.fn<(videoId: string, list: string) => void>() }));
-vi.mock("@/features/music/components/now-playing", () => ({ useNowPlaying: () => ({ play }) }));
+vi.mock("@/features/music/components/playing", () => ({ usePlaying: () => ({ play }) }));
 vi.mock("@/features/music/components/save-playlist-button", () => ({
   SavePlaylistButton: ({ playlist }: { playlist: { title: string } }) => (
     <div data-testid="save">{playlist.title}</div>

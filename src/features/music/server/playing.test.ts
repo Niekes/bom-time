@@ -15,7 +15,7 @@ vi.mock("@/features/music/server/invidious", () => ({ getVideo: mockGetVideo }))
 vi.mock("@/features/music/server/sponsorblock", () => ({ getSkipSegments: mockGetSkipSegments }));
 vi.mock("@/features/music/server/playback-list", () => ({ getPlaybackList: mockGetList }));
 
-const { getNowPlaying } = await import("@/features/music/server/now-playing");
+const { getPlaying } = await import("@/features/music/server/playing");
 
 const USER = { id: "u1", skipCategories: ["sponsor"] };
 const LIST = { id: "WL", title: null, videos: [], shuffles: false };
@@ -25,12 +25,12 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("getNowPlaying", () => {
+describe("getPlaying", () => {
   it("brings the video with the Skip Segment kinds the user chose, and its list", async () => {
     mockGetVideo.mockResolvedValue({ ok: true, video: VIDEO } as VideoResult);
     mockGetList.mockResolvedValueOnce(LIST);
 
-    const data = await getNowPlaying("dQw4w9WgXcQ", "WL", USER);
+    const data = await getPlaying("dQw4w9WgXcQ", "WL", USER);
 
     expect(mockGetSkipSegments).toHaveBeenCalledWith("dQw4w9WgXcQ", ["sponsor"]);
     expect(mockGetList).toHaveBeenCalledWith("WL", "u1");
@@ -46,7 +46,7 @@ describe("getNowPlaying", () => {
     mockGetVideo.mockResolvedValue({ ok: false, reason: "unavailable" });
     mockGetList.mockResolvedValueOnce(LIST);
 
-    expect(await getNowPlaying("dQw4w9WgXcQ", "WL", USER)).toEqual({
+    expect(await getPlaying("dQw4w9WgXcQ", "WL", USER)).toEqual({
       ok: false,
       reason: "unavailable",
       videoId: "dQw4w9WgXcQ",
@@ -57,7 +57,7 @@ describe("getNowPlaying", () => {
   it("plays a video alone without a list", async () => {
     mockGetVideo.mockResolvedValue({ ok: true, video: VIDEO } as VideoResult);
 
-    await getNowPlaying("dQw4w9WgXcQ", null, USER);
+    await getPlaying("dQw4w9WgXcQ", null, USER);
 
     expect(mockGetList).toHaveBeenCalledWith(undefined, "u1");
   });

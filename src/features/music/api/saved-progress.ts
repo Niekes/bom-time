@@ -2,7 +2,7 @@ import { ROUTES } from "@/const/routes";
 import type { DownloadKind } from "@/features/music/api/download-input";
 import type { ProgressInput } from "@/features/music/api/progress-input";
 import type { DownloadInfo } from "@/features/music/types/download";
-import type { NowPlayingData } from "@/features/music/types/now-playing";
+import type { PlayingData } from "@/features/music/types/playing";
 import type { HistoryEntry } from "@/features/music/types/progress";
 import type { Saved } from "@/features/music/utils/progress";
 import { fetchJson } from "@/lib/fetch-json";
@@ -37,8 +37,8 @@ export const fetchDownloads = (videoId: string) =>
 export const startDownload = (videoId: string, kind: DownloadKind) =>
   fetchJson(`${ROUTES.musicDownloadApi}/${videoId}/${kind}`, { method: "PUT" });
 
-/** What Now Playing needs to play the video, from the list (a Playlist id or WL) if any. */
-export const fetchNowPlaying = (videoId: string, list: string | null) =>
-  fetchJson<NowPlayingData>(
-    `${ROUTES.musicNowPlayingApi}/${videoId}${list ? `?${new URLSearchParams({ list })}` : ""}`,
+/** What Playing needs to play the video, from the list (a Playlist id or WL) if any. */
+export const fetchPlaying = (videoId: string, list: string | null) =>
+  fetchJson<PlayingData>(
+    `${ROUTES.musicPlayingApi}/${videoId}${list ? `?${new URLSearchParams({ list })}` : ""}`,
   );

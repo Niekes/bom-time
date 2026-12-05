@@ -9,7 +9,7 @@ type Track = { title: string; artist: string; artwork: string };
 /**
  * Shows the video on the lock screen and in the system's media controls, with play, pause
  * and seeking, so Audio-only mode can be run without unlocking the phone. Playing from a list
- * adds next and previous; previous on the first video goes back to its start.
+ * swaps the 10-second skips for next and previous; previous on the first video goes back to its start.
  */
 export const useMediaSession = (
   video: RefObject<HTMLVideoElement | null>,
@@ -20,11 +20,16 @@ export const useMediaSession = (
     const element = video.current;
     if (!element || !("mediaSession" in navigator)) return;
     const session = navigator.mediaSession;
-    session.metadata = new MediaMetadata({
-      title,
-      artist,
-      artwork: [{ src: artwork, sizes: "320x180", type: "image/jpeg" }],
-    });
+    // iOS drops the metadata when shaka (re)loads the stream, so every start of playback sets it again
+    const show = () => {
+      session.metadata = new MediaMetadata({
+        title,
+        artist,
+        artwork: [{ src: artwork, sizes: "480x360", type: "image/jpeg" }],
+      });
+    };
+    show();
+    element.addEventListener("playing", show);
     // The system's skip buttons; -1 goes back
     const seek = (direction: number) => (details: MediaSessionActionDetails) => {
       const step = direction * (details.seekOffset ?? SEEK_STEP);
@@ -38,11 +43,11 @@ export const useMediaSession = (
           element.pause();
         },
       ],
-      ["seekbackward", seek(-1)],
-      ["seekforward", seek(1)],
       ["seekto", (details) => (element.currentTime = details.seekTime ?? element.currentTime)],
     ];
-    if (onSkip) {
+    // iOS shows ±10s buttons instead of next/previous while seek handlers exist, so a list gets only the track buttons
+    if (!onSkip) handlers.push(["seekbackward", seek(-1)], ["seekforward", seek(1)]);
+    else {
       handlers.push(
         ["nexttrack", () => onSkip(1)],
         [
@@ -55,6 +60,7 @@ export const useMediaSession = (
     }
     for (const [action, handler] of handlers) session.setActionHandler(action, handler);
     return () => {
+      element.removeEventListener("playing", show);
       session.metadata = null;
       for (const [action] of handlers) session.setActionHandler(action, null);
     };

@@ -25,8 +25,8 @@ export const ROUTES = {
   // + /<channel id> to subscribe or unsubscribe
   musicSubscriptionsApi: "/api/music/subscriptions",
   musicFeedApi: "/api/music/feed",
-  // + /<video id>?list=<list id>: what Now Playing needs to play the video
-  musicNowPlayingApi: "/api/music/now-playing",
+  // + /<video id>?list=<list id>: what Playing needs to play the video
+  musicPlayingApi: "/api/music/playing",
   // + /<video id> to add or remove
   musicWatchLaterApi: "/api/music/watch-later",
   // + /<playlist id> to save or remove

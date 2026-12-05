@@ -526,6 +526,9 @@ describe("MusicPlayer: lock screen", () => {
     expect(session.metadata).toMatchObject({
       init: { title: "Never Gonna Give You Up", artist: "Rick Astley" },
     });
+    session.metadata = null;
+    fireEvent(video, new Event("playing"));
+    expect(session.metadata).toMatchObject({ init: { title: "Never Gonna Give You Up" } });
     handlers.get("seekforward")?.({ action: "seekforward" });
     expect(video.currentTime).toBe(40);
     handlers.get("seekbackward")?.({ action: "seekbackward", seekOffset: 50 });
@@ -542,6 +545,16 @@ describe("MusicPlayer: lock screen", () => {
     unmount();
     expect(session.metadata).toBeNull();
     expect(handlers.get("play")).toBeNull();
+  });
+});
+
+describe("MusicPlayer: lock screen in a list", () => {
+  it("drops the 10-second skips when playing from a list, so iOS shows next and previous", () => {
+    const { handlers } = fakeMediaSession();
+    render(<MusicPlayer video={meta()} segments={[]} onSkip={() => true} />, {
+      wrapper: IntlWrapper,
+    });
+    expect(handlers.has("seekforward") || handlers.has("seekbackward")).toBe(false);
   });
 
   it("adds next and previous when playing from a list; previous on the first video restarts it", () => {

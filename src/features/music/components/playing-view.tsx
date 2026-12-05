@@ -70,10 +70,10 @@ const PlayerControls = ({ controller, onSkip }: Pick<Props, "controller" | "onSk
 };
 
 /**
- * The full Now Playing view: the picture, title and channel, the controls, the list it plays
+ * The full Playing view: the picture, title and channel, the controls, the list it plays
  * from, then Watch Later, Download and the description.
  */
-export const NowPlayingView = ({
+export const PlayingView = ({
   video,
   segments,
   list,

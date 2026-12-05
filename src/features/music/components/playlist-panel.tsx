@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { AppButton } from "@/components/app-button";
-import { useNowPlaying } from "@/features/music/components/now-playing";
+import { usePlaying } from "@/features/music/components/playing";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { SavePlaylistButton } from "@/features/music/components/save-playlist-button";
 import { isShuffled, restartList } from "@/features/music/hooks/use-play-queue";
@@ -21,7 +21,7 @@ type Props = {
  */
 export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
   const t = useTranslations();
-  const nowPlaying = useNowPlaying();
+  const actions = usePlaying();
   const { playlistId, title, author, videoCount, videos } = playlist;
   const list = { id: playlistId, title, videos, shuffles: true };
   const play = () => {
@@ -29,7 +29,7 @@ export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
     const first = videos[index];
     if (!first) return;
     restartList(playlistId);
-    nowPlaying.play(first.videoId, playlistId);
+    actions.play(first.videoId, playlistId);
   };
   return (
     <div className="grid gap-4">

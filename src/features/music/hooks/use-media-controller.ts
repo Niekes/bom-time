@@ -101,7 +101,7 @@ const readingsOf = (element: HTMLMediaElement | null): Readings => {
 };
 
 /**
- * audiocn's player controller over a media element someone else plays (shaka on the Now Playing
+ * audiocn's player controller over a media element someone else plays (shaka on the Playing
  * <video>): audiocn's own useAudioPlayer always plays an <audio> it creates itself.
  */
 export const useMediaController = (element: HTMLMediaElement | null): AudioPlayerController => {

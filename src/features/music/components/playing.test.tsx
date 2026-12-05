@@ -3,27 +3,27 @@ import { act, cleanup, render, renderHook, screen } from "@testing-library/react
 import Link from "next/link";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { NowPlayingProvider, useNowPlaying } from "@/features/music/components/now-playing";
-import type { NowPlaying, NowPlayingData } from "@/features/music/types/now-playing";
+import { PlayingProvider, usePlaying } from "@/features/music/components/playing";
+import type { Playing, PlayingData } from "@/features/music/types/playing";
 
-const { fetchNowPlaying, session } = vi.hoisted(() => ({
-  fetchNowPlaying: vi.fn<(videoId: string, list: string | null) => Promise<NowPlayingData>>(),
-  session: { last: null as { data: NowPlayingData; nowPlaying: NowPlaying } | null },
+const { fetchPlaying, session } = vi.hoisted(() => ({
+  fetchPlaying: vi.fn<(videoId: string, list: string | null) => Promise<PlayingData>>(),
+  session: { last: null as { data: PlayingData; actions: Playing } | null },
 }));
-vi.mock("@/features/music/api/saved-progress", () => ({ fetchNowPlaying }));
-vi.mock("@/features/music/components/now-playing-session", () => ({
-  NowPlayingSession: (props: { data: NowPlayingData; nowPlaying: NowPlaying }) => {
+vi.mock("@/features/music/api/saved-progress", () => ({ fetchPlaying }));
+vi.mock("@/features/music/components/playing-session", () => ({
+  PlayingSession: (props: { data: PlayingData; actions: Playing }) => {
     session.last = props;
     return <div data-testid="session">{props.data.ok ? props.data.video.title : "failed"}</div>;
   },
 }));
 
-const playing = (videoId: string): NowPlayingData =>
+const playing = (videoId: string): PlayingData =>
   ({ ok: true, video: { videoId, title: videoId }, segments: [], list: null }) as never;
 
 const renderMusic = () =>
   render(
-    <NowPlayingProvider>
+    <PlayingProvider>
       <Link href="/music/watch/aaaaaaaaaaa?list=WL">watch</Link>
       <Link href="/music/channel/UCuAXFkgsw1L7xaCfnd5JJOw">channel</Link>
       <Link href="/music/watch/aaaaaaaaaaa" target="_blank">
@@ -31,7 +31,7 @@ const renderMusic = () =>
       </Link>
       <a href="https://example.com/music/watch/aaaaaaaaaaa">elsewhere</a>
       <span>text</span>
-    </NowPlayingProvider>,
+    </PlayingProvider>,
   );
 
 const click = (name: string, init: MouseEventInit = {}) => {
@@ -44,19 +44,19 @@ const click = (name: string, init: MouseEventInit = {}) => {
 
 afterEach(() => {
   cleanup();
-  fetchNowPlaying.mockReset();
+  fetchPlaying.mockReset();
   session.last = null;
 });
 
-describe("NowPlayingProvider", () => {
+describe("PlayingProvider", () => {
   it("plays a tapped video link in place, without leaving the page", async () => {
-    fetchNowPlaying.mockResolvedValue(playing("aaaaaaaaaaa"));
+    fetchPlaying.mockResolvedValue(playing("aaaaaaaaaaa"));
     renderMusic();
 
     const event = click("watch");
 
     expect(event.defaultPrevented).toBe(true);
-    expect(fetchNowPlaying).toHaveBeenCalledWith("aaaaaaaaaaa", "WL");
+    expect(fetchPlaying).toHaveBeenCalledWith("aaaaaaaaaaa", "WL");
     expect((await screen.findByTestId("session")).textContent).toBe("aaaaaaaaaaa");
   });
 
@@ -70,7 +70,7 @@ describe("NowPlayingProvider", () => {
     renderMusic();
 
     expect(click("watch", init).defaultPrevented).toBe(false);
-    expect(fetchNowPlaying).not.toHaveBeenCalled();
+    expect(fetchPlaying).not.toHaveBeenCalled();
   });
 
   it("leaves other clicks alone: a new-tab link, another site, plain text", () => {
@@ -82,12 +82,12 @@ describe("NowPlayingProvider", () => {
     act(() => {
       document.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    expect(fetchNowPlaying).not.toHaveBeenCalled();
+    expect(fetchPlaying).not.toHaveBeenCalled();
   });
 
   it("opens the full view when asked to, with the video's list", async () => {
-    fetchNowPlaying.mockResolvedValue({ ...playing("aaaaaaaaaaa"), list: { id: "WL" } } as never);
-    const { result } = renderHook(useNowPlaying, { wrapper: NowPlayingProvider });
+    fetchPlaying.mockResolvedValue({ ...playing("aaaaaaaaaaa"), list: { id: "WL" } } as never);
+    const { result } = renderHook(usePlaying, { wrapper: PlayingProvider });
 
     act(() => {
       result.current.play("aaaaaaaaaaa", "WL", true);
@@ -98,17 +98,17 @@ describe("NowPlayingProvider", () => {
   });
 });
 
-describe("NowPlayingProvider: loading", () => {
+describe("PlayingProvider: loading", () => {
   it("plays only the last video asked for, whichever answer comes first", async () => {
-    let answerFirst: (data: NowPlayingData) => void = () => undefined;
-    fetchNowPlaying
+    let answerFirst: (data: PlayingData) => void = () => undefined;
+    fetchPlaying
       .mockReturnValueOnce(
         new Promise((resolve) => {
           answerFirst = resolve;
         }),
       )
       .mockResolvedValueOnce(playing("bbbbbbbbbbb"));
-    const { result } = renderHook(useNowPlaying, { wrapper: NowPlayingProvider });
+    const { result } = renderHook(usePlaying, { wrapper: PlayingProvider });
 
     act(() => {
       result.current.play("aaaaaaaaaaa", null);
@@ -124,7 +124,7 @@ describe("NowPlayingProvider: loading", () => {
   });
 
   it("explains a video it cannot load, and closes the full view on any other link", async () => {
-    fetchNowPlaying.mockRejectedValue(new Error("offline"));
+    fetchPlaying.mockRejectedValue(new Error("offline"));
     renderMusic();
 
     click("watch");
@@ -132,16 +132,16 @@ describe("NowPlayingProvider: loading", () => {
     expect(session.last?.data).toMatchObject({ ok: false, reason: "upstream" });
 
     act(() => {
-      session.last?.nowPlaying.setOpen(true);
+      session.last?.actions.setOpen(true);
     });
-    expect(session.last?.nowPlaying.open).toBe(true);
+    expect(session.last?.actions.open).toBe(true);
     click("channel");
-    expect(session.last?.nowPlaying.open).toBe(false);
+    expect(session.last?.actions.open).toBe(false);
   });
 
   it("is only available inside Music", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    expect(() => renderHook(useNowPlaying)).toThrow(/NowPlayingProvider/);
+    expect(() => renderHook(usePlaying)).toThrow(/PlayingProvider/);
   });
 });
