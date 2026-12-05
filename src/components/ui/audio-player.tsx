@@ -365,6 +365,57 @@ export interface AudioPlayerSeekProps extends Omit<
   largeStep?: number;
 }
 
+// Patched for Bom Time: the track and thumb, split out of AudioPlayerSeek, which fallow found too long
+const SeekControl = ({
+  bufferedPercent,
+  duration,
+  largeStep,
+  player,
+  step,
+  value,
+}: {
+  bufferedPercent: number;
+  duration: number;
+  largeStep: number;
+  player: AudioPlayerController;
+  step: number;
+  value: number;
+}) => (
+  <SliderPrimitive.Control className="relative flex h-4 w-full items-center px-1.5 before:absolute before:inset-x-0 before:-inset-y-1.5 pointer-coarse:before:-inset-y-3">
+    <SliderPrimitive.Track
+      className="bg-input/90 relative h-1 w-full grow rounded-full"
+      data-slot="audio-player-seek-track"
+    >
+      <div
+        className="bg-muted-foreground/25 absolute inset-y-0 left-0 w-(--buffered) rounded-full"
+        data-slot="audio-player-seek-buffered"
+        style={{ "--buffered": `${bufferedPercent}%` } as CSSProperties}
+      />
+      <SliderPrimitive.Indicator
+        className="bg-primary rounded-full"
+        data-slot="audio-player-seek-range"
+      />
+      <SliderPrimitive.Thumb
+        aria-label="Seek"
+        className="bg-background ring-foreground/15 hover:ring-ring/30 focus-visible:ring-ring/40 block size-3 shrink-0 rounded-full shadow-sm ring-1 outline-hidden transition-[box-shadow] hover:ring-4 focus-visible:ring-4"
+        data-slot="audio-player-seek-thumb"
+        getAriaValueText={() =>
+          `${formatTime(value)} of ${formatTime(duration)}`
+        }
+        onKeyDown={(event) => {
+          const amount = event.shiftKey ? largeStep : step;
+          if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+            event.preventDefault();
+            player.seek(
+              value + (event.key === "ArrowRight" ? amount : -amount)
+            );
+          }
+        }}
+      />
+    </SliderPrimitive.Track>
+  </SliderPrimitive.Control>
+);
+
 export const AudioPlayerSeek = ({
   step = SEEK_STEP,
   largeStep = SEEK_LARGE_STEP,
@@ -407,39 +458,14 @@ export const AudioPlayerSeek = ({
       value={clamp(value, 0, Math.max(duration, 0.001))}
       {...props}
     >
-      <SliderPrimitive.Control className="relative flex h-4 w-full items-center px-1.5 before:absolute before:inset-x-0 before:-inset-y-1.5 pointer-coarse:before:-inset-y-3">
-        <SliderPrimitive.Track
-          className="bg-input/90 relative h-1 w-full grow rounded-full"
-          data-slot="audio-player-seek-track"
-        >
-          <div
-            className="bg-muted-foreground/25 absolute inset-y-0 left-0 w-(--buffered) rounded-full"
-            data-slot="audio-player-seek-buffered"
-            style={{ "--buffered": `${bufferedPercent}%` } as CSSProperties}
-          />
-          <SliderPrimitive.Indicator
-            className="bg-primary rounded-full"
-            data-slot="audio-player-seek-range"
-          />
-          <SliderPrimitive.Thumb
-            aria-label="Seek"
-            className="bg-background ring-foreground/15 hover:ring-ring/30 focus-visible:ring-ring/40 block size-3 shrink-0 rounded-full shadow-sm ring-1 outline-hidden transition-[box-shadow] hover:ring-4 focus-visible:ring-4"
-            data-slot="audio-player-seek-thumb"
-            getAriaValueText={() =>
-              `${formatTime(value)} of ${formatTime(duration)}`
-            }
-            onKeyDown={(event) => {
-              const amount = event.shiftKey ? largeStep : step;
-              if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-                event.preventDefault();
-                player.seek(
-                  value + (event.key === "ArrowRight" ? amount : -amount)
-                );
-              }
-            }}
-          />
-        </SliderPrimitive.Track>
-      </SliderPrimitive.Control>
+      <SeekControl
+        bufferedPercent={bufferedPercent}
+        duration={duration}
+        largeStep={largeStep}
+        player={player}
+        step={step}
+        value={value}
+      />
     </SliderPrimitive.Root>
   );
 };
