@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 // Renders <meta name="color-scheme"> so the canvas is themed before CSS loads.
-export const viewport: Viewport = { colorScheme: "light dark", themeColor: "#c2532d" };
+export const viewport: Viewport = { colorScheme: "light dark", themeColor: "#6366f1" };
 
 // The build ID is read here, on the server: set by `pnpm build`, never a secret (docs/adr/0008).
 // The provider inherits the locale and messages from src/lib/i18n/request.ts
