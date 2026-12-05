@@ -8,7 +8,7 @@ Postgres, next-intl, TanStack Query, shadcn on Tailwind 4.
 
 `pnpm` is the package manager. Run `make setup` (install, `.env` with a
 generated `BETTER_AUTH_SECRET`, Postgres, migrations), then `make start`;
-`make stop` stops Postgres and `make` lists every target. The `Makefile` only
+`make stop` stops Postgres and Invidious, and `make` lists every target. The `Makefile` only
 wraps the pnpm scripts and `docker compose`; without `make`, run those directly.
 
 Non-standard scripts: `pnpm db:generate|migrate|setup|seed|studio`,

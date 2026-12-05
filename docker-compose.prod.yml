@@ -1,0 +1,112 @@
+# Production stack, deployed by Dokploy as one Compose service (README "Deploy").
+# Only `app` gets a domain (Dokploy attaches it to its Traefik network). No service
+# publishes a port, so Invidious, its companion and both databases stay unreachable
+# from outside (ADR 0006). Values come from the env Dokploy writes next to this file.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment: &app-env
+      POSTGRES_URL: postgres://bomtime:${APP_DB_PASSWORD:?}@app-db:5432/bomtime
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?}
+      INVIDIOUS_URL: http://invidious:3000
+      SPONSORBLOCK_URL: ${SPONSORBLOCK_URL:-https://sponsor.ajay.app}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # The standalone server binds to $HOSTNAME, which Docker sets to the container id
+      HOSTNAME: 0.0.0.0
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # One-shot: migrations, then the accounts while SEED_* is set (the seed never changes an existing account)
+  migrate:
+    build:
+      context: .
+      target: builder
+    environment:
+      <<: *app-env
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_MEMBER_NAME: ${SEED_MEMBER_NAME:-}
+      SEED_MEMBER_EMAIL: ${SEED_MEMBER_EMAIL:-}
+      SEED_MEMBER_PASSWORD: ${SEED_MEMBER_PASSWORD:-}
+    command: sh -c 'pnpm db:migrate && if [ -n "$$SEED_ADMIN_EMAIL" ]; then pnpm db:seed; fi'
+    depends_on:
+      app-db:
+        condition: service_healthy
+
+  app-db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bomtime
+      POSTGRES_USER: bomtime
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?}
+    volumes:
+      - app_db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "bomtime", "-d", "bomtime"]
+      interval: 2s
+      retries: 30
+
+  # Setup per https://docs.invidious.io/installation/ (Docker). Pinned: bump the tags
+  # deliberately when YouTube breaks playback.
+  invidious:
+    image: quay.io/invidious/invidious:2026.12.04-6660fd4
+    restart: unless-stopped
+    environment:
+      INVIDIOUS_CONFIG: |
+        db:
+          dbname: invidious
+          user: invidious
+          password: ${INVIDIOUS_DB_PASSWORD:?}
+          host: invidious-db
+          port: 5432
+        check_tables: true
+        invidious_companion:
+          - private_url: "http://companion:8282/companion"
+        invidious_companion_key: "${INVIDIOUS_COMPANION_KEY:?}"
+        hmac_key: "${INVIDIOUS_HMAC_KEY:?}"
+    healthcheck:
+      test: wget -nv --tries=1 --spider http://127.0.0.1:3000/api/v1/stats || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 2
+    depends_on:
+      invidious-db:
+        condition: service_healthy
+
+  companion:
+    image: quay.io/invidious/invidious-companion:2026.11.27-2476628
+    restart: unless-stopped
+    environment:
+      # Same 16 characters as invidious_companion_key
+      SERVER_SECRET_KEY: ${INVIDIOUS_COMPANION_KEY:?}
+      # Optional proxy for YouTube requests, for when YouTube blocks this server's IP
+      PROXY: ${COMPANION_PROXY:-}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - companion_cache:/var/tmp/youtubei.js:rw
+
+  invidious-db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: invidious
+      POSTGRES_USER: invidious
+      POSTGRES_PASSWORD: ${INVIDIOUS_DB_PASSWORD:?}
+    volumes:
+      - invidious_db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "invidious", "-d", "invidious"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  app_db:
+  invidious_db:
+  companion_cache:
