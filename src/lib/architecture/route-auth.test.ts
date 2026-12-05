@@ -10,13 +10,13 @@ import { describe, expect, it } from "vite-plus/test";
 // helper from @/lib/auth/middleware, or when its body opens with
 // `const user = await getUser(); if (!user) return ...` with getUser from
 // @/lib/db/queries. Any other app file may read data only under the proxy-guarded
-// dashboard/. Anything else fails here, so a route or page that reads data without an
+// dashboard/ and music/. Anything else fails here, so a route or page that reads data without an
 // auth check cannot land unnoticed.
 
 const ROOT = path.resolve(__dirname, "../../..");
 const APP = path.join(ROOT, "src/app");
-// src/proxy.ts requires a session for every page under it
-const DASHBOARD = "src/app/dashboard/";
+// src/proxy.ts requires a session for every page under these
+const GUARDED = ["src/app/dashboard/", "src/app/music/"];
 // every method Next.js routes to a handler export
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 // better-auth's own handler is the sign-in endpoint, so it is public by design
@@ -105,7 +105,9 @@ const publicDataReaders = () =>
   appFiles()
     .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && !/\.test\.[cm]?[jt]sx?$/.test(file))
     // route handlers have their own check below, wherever they live
-    .filter((file) => !isRouteFile(path.basename(file)) && !file.startsWith(DASHBOARD))
+    .filter(
+      (file) => !isRouteFile(path.basename(file)) && !GUARDED.some((dir) => file.startsWith(dir)),
+    )
     .filter((file) => importsData(readFileSync(path.join(ROOT, file), "utf8")));
 
 const WRAPPER_IMPORT = 'import { withAdmin, withAdminBody } from "@/lib/auth/middleware";';
@@ -224,7 +226,7 @@ describe("route auth: repo routes", () => {
     expect(unguarded).toEqual([]);
   });
 
-  it("reads data only behind an auth check: in route handlers or proxy-guarded dashboard/ files", () => {
+  it("reads data only behind an auth check: in route handlers or proxy-guarded dashboard/ and music/ files", () => {
     expect(publicDataReaders()).toEqual([]);
   });
 });

@@ -83,12 +83,14 @@ the diagram and sync tests run under `pnpm test`.
   and query hooks), `components/`, `hooks/`, `server/` (database queries,
   imported only by server code: route handlers, Server Components and other
   `server/` files), `types/`,
-  `utils/`. No `index.ts` barrels; import files directly. A feature's
-  main component is `components/<name>-panel.tsx`, which its page frames.
-  `src/lib/architecture/features.test.ts` enforces all three rules.
+  `utils/`. No `index.ts` barrels; import files directly.
+  `src/lib/architecture/features.test.ts` enforces both rules. A feature's
+  main component is `components/<name>-panel.tsx`, which its page frames; a
+  feature with several pages has one panel per page instead, named after the
+  page (`music/components/watch-panel.tsx`).
 - Page → `src/app/`, thin: it frames feature components (pages under
-  `src/app/dashboard/` require a session, see `src/proxy.ts`). Apart from route
-  handlers and files under `src/app/dashboard/`, no file in `src/app` may import
+  `src/app/dashboard/` and `src/app/music/` require a session, see `src/proxy.ts`).
+  Apart from route handlers and files under those two folders, no file in `src/app` may import
   `@/lib/db` or a feature's `server/` (`route-auth.test.ts`); a public page
   shows the user through `authClient.useSession()` instead
 - API route → `src/app/api/`, thin: every handler starts with an auth check

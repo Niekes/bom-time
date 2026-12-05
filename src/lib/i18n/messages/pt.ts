@@ -13,6 +13,7 @@ export const pt: Messages = {
   nav: {
     home: "Início",
     profile: "Perfil",
+    music: "Música",
     signOut: "Terminar sessão",
     signOutFailed: "Não foi possível terminar a sessão. Continuas com a sessão iniciada.",
   },
@@ -21,6 +22,14 @@ export const pt: Messages = {
     title: "Perfil",
     language: "Idioma",
     saveFailed: "Não foi possível guardar o idioma.",
+  },
+  music: {
+    title: "Música",
+    views: "{count, plural, one {# visualização} other {# visualizações}}",
+    playbackFailed: "A reprodução falhou. Recarrega a página para tentar novamente.",
+    unavailable: "Não é possível reproduzir este vídeo: foi removido, é privado ou está bloqueado.",
+    upstream:
+      "O Invidious ou o YouTube não está acessível de momento. Não é da tua ligação; tenta novamente mais tarde.",
   },
   errors: {
     title: "Algo correu mal",

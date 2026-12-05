@@ -3,6 +3,12 @@
 @import "shadcn/tailwind.css";
 
 @theme inline {
+  /* Tailwind's default stack names Roboto, which shaka-player declares as a web font on
+     fonts.gstatic.com, so a glyph the system font lacks (an emoji) made the browser ask Google.
+     Android's system-ui is Roboto anyway. */
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -85,4 +91,9 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* shaka-player's controls default to Roboto from fonts.gstatic.com */
+.shaka-video-container {
+  --shaka-font-family: var(--font-sans);
 }

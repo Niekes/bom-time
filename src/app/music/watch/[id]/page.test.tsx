@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import type { VideoResult } from "@/features/music/server/invidious";
+import { germanTranslations, IntlWrapper } from "@/lib/i18n/test-intl";
+
+const { mockGetVideo, mockNotFound } = vi.hoisted(() => ({
+  mockGetVideo: vi.fn<(id: string) => Promise<VideoResult>>(),
+  mockNotFound: vi.fn<() => never>(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+}));
+vi.mock("@/features/music/server/invidious", () => ({ getVideo: mockGetVideo }));
+vi.mock("next/navigation", () => ({ notFound: mockNotFound }));
+vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
+vi.mock("@/features/music/components/music-player", () => ({
+  MusicPlayer: ({ videoId }: { videoId: string }) => <div data-testid={videoId} />,
+}));
+
+const { default: WatchPage } = await import("@/app/music/watch/[id]/page");
+
+const page = async (id: string) =>
+  render(await WatchPage({ params: Promise.resolve({ id }) }), { wrapper: IntlWrapper });
+
+describe("WatchPage", () => {
+  it("plays the video under its title, with channel, date, views and description", async () => {
+    mockGetVideo.mockResolvedValue({
+      ok: true,
+      video: {
+        videoId: "dQw4w9WgXcQ",
+        title: "Never Gonna Give You Up",
+        description: "The official video",
+        author: "Rick Astley",
+        published: 1256342400,
+        viewCount: 1843938111,
+        captions: [],
+      },
+    });
+
+    await page("dQw4w9WgXcQ");
+
+    expect(mockGetVideo).toHaveBeenCalledWith("dQw4w9WgXcQ");
+    expect(screen.getByRole("heading").textContent).toBe("Never Gonna Give You Up");
+    expect(screen.getByTestId("dQw4w9WgXcQ")).toBeTruthy();
+    expect(screen.getByText("Rick Astley · 24.10.2009 · 1.843.938.111 Aufrufe")).toBeTruthy();
+    expect(screen.getByText("The official video")).toBeTruthy();
+  });
+
+  it("explains a video that cannot be played", async () => {
+    mockGetVideo.mockResolvedValue({ ok: false, reason: "unavailable" });
+
+    await page("dQw4w9WgXcQ");
+
+    expect(screen.getByRole("alert").textContent).toMatch(/lässt sich nicht abspielen/);
+  });
+
+  it("blames Invidious or YouTube, not the user's connection, when the backend is down", async () => {
+    mockGetVideo.mockResolvedValue({ ok: false, reason: "upstream" });
+
+    await page("dQw4w9WgXcQ");
+
+    expect(screen.getByRole("alert").textContent).toMatch(/nicht erreichbar/);
+  });
+
+  it("is a 404 for an id that cannot be a video", async () => {
+    mockGetVideo.mockResolvedValue({ ok: false, reason: "notFound" });
+
+    await expect(page("nope")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});

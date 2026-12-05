@@ -20,6 +20,8 @@ video.
   video bytes or captions goes to one authenticated app route that forwards it
   to Invidious with `local=true` and streams the answer back, passing `Range`
   through.
+- Captions come through the same route from the companion's caption endpoint;
+  Invidious's own one got YouTube's bot-check page instead of WebVTT.
 - SponsorBlock is called from the server too, with the hash-prefix endpoint, so
   neither the browser nor SponsorBlock learns which video is watched.
 

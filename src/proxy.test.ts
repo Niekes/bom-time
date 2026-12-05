@@ -10,8 +10,8 @@ const request = (path: string, cookie?: string) =>
   new NextRequest(`http://localhost:3000${path}`, cookie ? { headers: { cookie } } : {});
 
 describe("proxy", () => {
-  it("guards only the dashboard", () => {
-    expect(config.matcher).toEqual(["/dashboard/:path*"]);
+  it("guards only the dashboard and Music", () => {
+    expect(config.matcher).toEqual(["/dashboard/:path*", "/music/:path*"]);
   });
 
   it("lets a signed-in user through", async () => {
