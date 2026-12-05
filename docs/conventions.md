@@ -50,7 +50,8 @@
 - **CSRF / trusted origins**: configure via Better Auth, not hand-rolled checks.
 - **Environment**: every variable is declared in the zod schema in
   `src/lib/env.ts` and in `.env.example`; read `env`, never `process.env`.
-  Exceptions: `NODE_ENV` (set by Next.js, read as in `env.ts`), and scripts in
+  Exceptions: `NODE_ENV` (set by Next.js, read as in `env.ts`), `NEXT_DEPLOYMENT_ID`
+  (set by `pnpm build`, read in the root layout and `/api/version`; [ADR 0008](adr/0008-updates-without-a-service-worker.md)), and scripts in
   `scripts/` that the app never runs, which validate their own variables.
 - **Import ordering**: enforced by `simple-import-sort`. `vp check --fix` fixes it.
 - **Function style**: `const` arrow functions only, never `function`

@@ -53,4 +53,5 @@ export const pt: Messages = {
     notFound: "Página não encontrada",
     toStart: "Ir para o início",
   },
+  update: { apply: "Atualizar" },
 };

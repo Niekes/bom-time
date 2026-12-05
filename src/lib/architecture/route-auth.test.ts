@@ -19,8 +19,9 @@ const APP = path.join(ROOT, "src/app");
 const GUARDED = ["src/app/dashboard/", "src/app/music/"];
 // every method Next.js routes to a handler export
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
-// better-auth's own handler is the sign-in endpoint, so it is public by design
-const PUBLIC_ROUTES = ["src/app/api/auth/[...all]/route.ts"];
+// better-auth's own handler is the sign-in endpoint, so it is public by design; the build ID
+// is too, so the sign-in page can notice an Update (docs/adr/0008)
+const PUBLIC_ROUTES = ["src/app/api/auth/[...all]/route.ts", "src/app/api/version/route.ts"];
 
 // Next.js serves every extension in its default pageExtensions
 const isRouteFile = (name: string) => /^route\.[jt]sx?$/.test(name);
