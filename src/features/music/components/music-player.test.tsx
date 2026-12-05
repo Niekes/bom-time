@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MusicPlayer } from "@/features/music/components/music-player";
-import { IntlWrapper } from "@/lib/i18n/test-intl";
+import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const { shaka } = vi.hoisted(() => {
   const player = {

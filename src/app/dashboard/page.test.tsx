@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { germanTranslations } from "@/lib/i18n/test-intl";
+import { germanTranslations } from "@/lib/i18n/test-translations";
 
 const { mockGetUser } = vi.hoisted(() => ({ mockGetUser: vi.fn<() => Promise<unknown>>() }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));

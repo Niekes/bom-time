@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const { mockGetUser } = vi.hoisted(() => ({ mockGetUser: vi.fn<() => Promise<unknown>>() }));
-vi.mock("@/lib/db/queries", () => ({
-  getUser: mockGetUser,
+vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
+vi.mock("@/lib/db/users", () => ({
   listUsers: () => Promise.resolve([{ id: "u1", email: "a@example.com" }]),
 }));
 

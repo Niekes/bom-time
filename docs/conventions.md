@@ -34,7 +34,10 @@
   in string children (also inside `?:`, `&&`, `??`) and in `alt`, `title`,
   `label`, `placeholder` and the text-bearing `aria-*` literals. String props
   of other names are not checked, so pass them through `t()` by hand.
-  Component tests render with `IntlWrapper` from `src/lib/i18n/test-intl.tsx`.
+  Component tests render with `IntlWrapper` from `src/lib/i18n/test-intl.tsx`
+  (music has its own copy, so the shared one stays under Fallow's fan-in limit);
+  server component tests mock `getTranslations` with `germanTranslations` from
+  `src/lib/i18n/test-translations.ts`.
 - **Server Components** import queries from the feature's `server/` (or
   `src/lib/db/queries.ts` for shared ones) directly.
 - **Client Components** use the feature's hooks from `api/` or `hooks/`, and
