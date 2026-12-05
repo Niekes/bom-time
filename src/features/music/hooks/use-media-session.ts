@@ -20,11 +20,16 @@ export const useMediaSession = (
     const element = video.current;
     if (!element || !("mediaSession" in navigator)) return;
     const session = navigator.mediaSession;
-    session.metadata = new MediaMetadata({
-      title,
-      artist,
-      artwork: [{ src: artwork, sizes: "320x180", type: "image/jpeg" }],
-    });
+    // iOS drops the metadata when shaka (re)loads the stream, so every start of playback sets it again
+    const show = () => {
+      session.metadata = new MediaMetadata({
+        title,
+        artist,
+        artwork: [{ src: artwork, sizes: "480x360", type: "image/jpeg" }],
+      });
+    };
+    show();
+    element.addEventListener("playing", show);
     // The system's skip buttons; -1 goes back
     const seek = (direction: number) => (details: MediaSessionActionDetails) => {
       const step = direction * (details.seekOffset ?? SEEK_STEP);
@@ -55,6 +60,7 @@ export const useMediaSession = (
     }
     for (const [action, handler] of handlers) session.setActionHandler(action, handler);
     return () => {
+      element.removeEventListener("playing", show);
       session.metadata = null;
       for (const [action] of handlers) session.setActionHandler(action, null);
     };

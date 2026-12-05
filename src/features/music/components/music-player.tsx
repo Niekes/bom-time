@@ -186,7 +186,9 @@ export const MusicPlayer = ({ video: meta, segments, onSkip }: Props) => {
   const { skipped, hold } = useSkipSegments(video, segments);
   useSaveProgress(video, videoId, { title, author, authorId });
   const thumbnail = videoThumbnail(videoId);
-  usePlaybackControls(video, { title, artist: author, artwork: thumbnail }, onSkip);
+  // Larger for Now Playing, though YouTube pads it to 4:3 with black bars
+  const artwork = videoThumbnail(videoId, "hqdefault");
+  usePlaybackControls(video, { title, artist: author, artwork }, onSkip);
 
   const [audioOnly, switchAudioOnly] = useAudioOnly(player, video, meta, setFailed);
 

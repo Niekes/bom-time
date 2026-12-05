@@ -1,8 +1,8 @@
 import { ROUTES } from "@/const/routes";
 
-/** A video's thumbnail on the stream proxy (ADR 0006). */
-export const videoThumbnail = (videoId: string) =>
-  `${ROUTES.musicStream}/vi/${videoId}/mqdefault.jpg`;
+/** A video's thumbnail on the stream proxy (ADR 0006): 320x180, or 480x360 with black bars. */
+export const videoThumbnail = (videoId: string, size: "mqdefault" | "hqdefault" = "mqdefault") =>
+  `${ROUTES.musicStream}/vi/${videoId}/${size}.jpg`;
 
 /** The list id that plays Watch Later, as on YouTube. */
 export const WATCH_LATER_LIST = "WL";
