@@ -6,7 +6,6 @@ import { admin } from "better-auth/plugins";
 import { db } from "@/lib/db/drizzle";
 import { accounts, rateLimits, sessions, users, verifications } from "@/lib/db/schema";
 import { env } from "@/lib/env";
-import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
@@ -26,9 +25,7 @@ export const auth = betterAuth({
   // Accounts come from scripts/seed.ts only
   emailAndPassword: { enabled: true, disableSignUp: true },
   // Set through PUT /api/profile/locale, never by the sign-up or update-user endpoints
-  user: {
-    additionalFields: { locale: { type: "string", defaultValue: DEFAULT_LOCALE, input: false } },
-  },
+  user: { additionalFields: { locale: { type: "string", defaultValue: "de", input: false } } },
   plugins: [admin({ defaultRole: "member" }), nextCookies()],
   // Rate limits key on the client IP from X-Forwarded-For. A header holding a chain of IPs
   // (several proxies, or a client-forged entry) only resolves with the outer proxies trusted
