@@ -4,6 +4,8 @@ const VALID = {
   POSTGRES_URL: "postgres://app@localhost:5432/app",
   BETTER_AUTH_SECRET: "x".repeat(32),
   BETTER_AUTH_URL: "http://localhost:3000",
+  INVIDIOUS_URL: "http://invidious:3000",
+  SPONSORBLOCK_URL: "https://sponsor.example",
 };
 
 const loadEnv = async (vars: Record<string, string | undefined>) => {
@@ -20,6 +22,12 @@ afterEach(() => {
 describe("env", () => {
   it("returns only the parsed variables when the environment is valid", async () => {
     expect(await loadEnv(VALID)).toEqual(VALID);
+  });
+
+  it("defaults SponsorBlock to the public instance", async () => {
+    expect((await loadEnv({ ...VALID, SPONSORBLOCK_URL: undefined })).SPONSORBLOCK_URL).toBe(
+      "https://sponsor.ajay.app",
+    );
   });
 
   it("throws and names the invalid variable when a production server starts", async () => {
@@ -39,6 +47,12 @@ describe("env", () => {
 
     expect(env.BETTER_AUTH_SECRET).toBe("short");
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("refuses to start production without Invidious", async () => {
+    await expect(
+      loadEnv({ ...VALID, INVIDIOUS_URL: undefined, NODE_ENV: "production" }),
+    ).rejects.toThrow("INVIDIOUS_URL");
   });
 
   it("names the invalid variable during next dev, so a missing .env is not a mystery", async () => {
