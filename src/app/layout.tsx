@@ -18,6 +18,8 @@ export const metadata: Metadata = {
       media: `(device-width: ${String(width)}px) and (device-height: ${String(height)}px) and (-webkit-device-pixel-ratio: ${String(ratio)}) and (orientation: portrait)`,
     })),
   },
+  // Next renders only mobile-web-app-capable; iOS shows the startup images only with this one
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 // Renders <meta name="color-scheme"> so the canvas is themed before CSS loads.
