@@ -8,10 +8,11 @@ export const ROUTES = {
   musicWatch: "/music/watch",
   musicSearch: "/music/search",
   musicChannel: "/music/channel",
-  musicHistory: "/music/history",
-  musicSubscriptions: "/music/subscriptions",
-  musicWatchLater: "/music/watch-later",
-  musicPlaylists: "/music/playlists",
+  // The Library opens on the Saved Playlists; its other sections sit below it
+  musicLibrary: "/music/library",
+  musicWatchLater: "/music/library/watch-later",
+  musicSubscriptions: "/music/library/subscriptions",
+  musicHistory: "/music/library/history",
   // + /<playlist id>
   musicPlaylist: "/music/playlist",
   // The authenticated proxy to Invidious (ADR 0006)
@@ -24,6 +25,8 @@ export const ROUTES = {
   // + /<channel id> to subscribe or unsubscribe
   musicSubscriptionsApi: "/api/music/subscriptions",
   musicFeedApi: "/api/music/feed",
+  // + /<video id>?list=<list id>: what Now Playing needs to play the video
+  musicNowPlayingApi: "/api/music/now-playing",
   // + /<video id> to add or remove
   musicWatchLaterApi: "/api/music/watch-later",
   // + /<playlist id> to save or remove

@@ -25,6 +25,7 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm test --coverage && pnpm fallow && pnpm fallow:check && pnpm security && pnpm build"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@better-auth/drizzle-adapter": "^1.7.29",
     "@better-auth/passkey": "^1.7.29",
     "@lukemorales/query-key-factory": "^1.3.4",

@@ -10,7 +10,7 @@ vi.mock("@/features/music/components/history-panel", () => ({
   HistoryPanel: () => <div data-testid="history" />,
 }));
 
-const { default: HistoryPage } = await import("@/app/music/history/page");
+const { default: HistoryPage } = await import("@/app/music/library/history/page");
 
 describe("HistoryPage", () => {
   it("frames the user's history under its title", async () => {

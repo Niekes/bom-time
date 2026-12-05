@@ -7,8 +7,8 @@ import { setShuffled } from "@/features/music/hooks/use-play-queue";
 import type { Playlist } from "@/features/music/types/playlist";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn<(url: string) => void>() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const { play } = vi.hoisted(() => ({ play: vi.fn<(videoId: string, list: string) => void>() }));
+vi.mock("@/features/music/components/now-playing", () => ({ useNowPlaying: () => ({ play }) }));
 vi.mock("@/features/music/components/save-playlist-button", () => ({
   SavePlaylistButton: ({ playlist }: { playlist: { title: string } }) => (
     <div data-testid="save">{playlist.title}</div>
@@ -31,7 +31,7 @@ const show = (videoIds: string[], cappedAt: number | null = null) =>
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  push.mockClear();
+  play.mockClear();
 });
 
 describe("PlaylistPanel", () => {
@@ -54,7 +54,7 @@ describe("PlaylistPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Abspielen" }));
 
-    expect(push).toHaveBeenCalledWith(`/music/watch/ccccccccccc?list=${ID}`);
+    expect(play).toHaveBeenCalledWith("ccccccccccc", ID);
   });
 
   it("plays the first video once the user turned Shuffle off", () => {
@@ -63,7 +63,7 @@ describe("PlaylistPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Abspielen" }));
 
-    expect(push).toHaveBeenCalledWith(`/music/watch/aaaaaaaaaaa?list=${ID}`);
+    expect(play).toHaveBeenCalledWith("aaaaaaaaaaa", ID);
     setShuffled(ID, true);
   });
 
@@ -72,7 +72,7 @@ describe("PlaylistPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Abspielen" }));
 
-    expect(push).not.toHaveBeenCalled();
+    expect(play).not.toHaveBeenCalled();
     expect(screen.getByText(/keine Videos, die sich abspielen lassen/)).toBeTruthy();
   });
 });

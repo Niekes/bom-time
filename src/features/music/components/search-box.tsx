@@ -9,7 +9,7 @@ import { AppInput } from "@/components/app-input";
 import { ROUTES } from "@/const/routes";
 import { MAX_QUERY_LENGTH } from "@/features/music/api/search-input";
 
-/** The search box on every Music page; a pasted YouTube link opens that video (see the search page). */
+/** The search box of the Search tab; a pasted YouTube link opens that video (see the search page). */
 export const SearchBox = () => {
   const t = useTranslations();
   const query = useSearchParams().get("q") ?? "";
