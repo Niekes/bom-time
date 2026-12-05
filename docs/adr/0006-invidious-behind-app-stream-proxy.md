@@ -34,3 +34,6 @@ All video bandwidth flows through the Node process, fine for two users. Stream
 URLs are bound to the server's outbound IP, so Invidious, the companion and the
 app must share one host. If YouTube blocks the server's IP, the companion's
 `PROXY` setting is the escape hatch; the app only shows a clear error.
+The escape hatch in use is a home Tailscale exit node (`home-exit` in
+`docker-compose.prod.yml`, README "When YouTube blocks the server"): YouTube
+blocked the first server's datacenter IP; home IPs are rarely blocked.
