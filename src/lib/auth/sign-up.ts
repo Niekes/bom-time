@@ -37,7 +37,7 @@ const parseSignUp = async (ctx: Ctx, context: string | null | undefined) => {
   return parsed.data;
 };
 
-/** Passkey-first sign-up (ADR 0006): a visitor becomes a user by registering a first passkey. */
+/** Passkey-first sign-up (ADR 0007): a visitor becomes a user by registering a first passkey. */
 export const signUpRegistration: Registration = {
   resolveUser: async ({ ctx, context }) => {
     const { name, email } = await parseSignUp(ctx, context);

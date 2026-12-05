@@ -72,7 +72,7 @@ export const rateLimits = pgTable("rate_limit", {
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
-// Better Auth passkey plugin; a user's passkeys are their only way to sign in (ADR 0006)
+// Better Auth passkey plugin; a user's passkeys are their only way to sign in (ADR 0007)
 export const passkeys = pgTable(
   "passkey",
   {

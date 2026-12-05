@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db/drizzle";
 import { passkeys, users } from "@/lib/db/schema";
 
-/** Deletes one of the user's passkeys, but never their last one (ADR 0006). */
+/** Deletes one of the user's passkeys, but never their last one (ADR 0007). */
 export const deletePasskey = (userId: string, passkeyId: string) =>
   db.transaction(async (tx) => {
     // Locks the user's row, so two deletes at once cannot both see a second passkey

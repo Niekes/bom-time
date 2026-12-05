@@ -20,6 +20,7 @@ export const pt: Messages = {
   nav: {
     home: "Início",
     profile: "Perfil",
+    music: "Música",
     signOut: "Sair",
     signOutFailed: "Não foi possível sair. Você continua conectado.",
   },
@@ -36,6 +37,15 @@ export const pt: Messages = {
     deletePasskey: "Excluir {name}",
     lastPasskey: "Você não pode excluir sua última passkey.",
     passkeyFailed: "Não deu certo. Tente de novo.",
+  },
+  music: {
+    title: "Música",
+    views: "{count, plural, one {# visualização} other {# visualizações}}",
+    playbackFailed: "A reprodução falhou. Recarregue a página para tentar de novo.",
+    unavailable:
+      "Não é possível reproduzir este vídeo: ele foi removido, é privado ou está bloqueado.",
+    upstream:
+      "O Invidious ou o YouTube está fora do ar no momento. Não é problema da sua conexão; tente de novo mais tarde.",
   },
   errors: {
     title: "Algo deu errado",

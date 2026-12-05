@@ -5,7 +5,7 @@ import { SignUpForm } from "@/app/sign-up/sign-up-form";
 import { AppPage } from "@/components/app-page";
 import { isSignUpOpen } from "@/lib/auth/sign-up";
 
-// Closed sign-up looks like no sign-up at all (ADR 0006); the server refuses it either way
+// Closed sign-up looks like no sign-up at all (ADR 0007); the server refuses it either way
 const SignUpPage = () => {
   const t = useTranslations();
   if (!isSignUpOpen()) notFound();

@@ -35,7 +35,7 @@ Set `SIGNUP_ENABLED=true` in `.env` until both of you have signed up, then:
 
 ```bash
 make start    # Postgres + dev server; Ctrl+C stops the server
-make stop     # stop Postgres (data is kept)
+make stop     # stop Postgres and Invidious (data is kept)
 make          # list every target (test, lint, verify, db-studio, db-reset …)
 ```
 
@@ -48,6 +48,9 @@ cp .env.example .env                 # set BETTER_AUTH_SECRET (openssl rand -bas
 pnpm db:migrate
 pnpm dev
 ```
+
+Music needs an Invidious: `make invidious` (or `docker compose --profile invidious up -d --wait`)
+starts one with its companion on `127.0.0.1:3100`, which `.env.example` already points at.
 
 Open <http://localhost:3000/sign-up> and sign up with a passkey (Chrome
 DevTools' WebAuthn panel can emulate one if you need it). On a
@@ -129,12 +132,31 @@ flowchart TD
 
 ## Deploy
 
-`Dockerfile` builds a standalone Next.js server. Set `POSTGRES_URL`,
-`BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, and run `pnpm db:migrate` against
-the production database before starting a new version. To create the accounts, start once
-with `SIGNUP_ENABLED=true`, both sign up at `/sign-up`, then restart without it. Hosting is set up separately.
+`docker-compose.prod.yml` is the whole production stack, deployed on Dokploy as
+one Compose service with its Compose path set to `docker-compose.prod.yml`
+(the default `docker-compose.yml` is the local dev database): the app, its Postgres, a one-shot `migrate`,
+and Invidious with its companion and its own Postgres. Give only `app` a domain (port 3000);
+no service publishes a port, so Invidious stays internal ([ADR 0006](docs/adr/0006-invidious-behind-app-stream-proxy.md)).
+To create the accounts, deploy once with `SIGNUP_ENABLED=true`, both sign up at `/sign-up`,
+then redeploy without it ([ADR 0007](docs/adr/0007-passkey-only-auth.md)).
 
-Run it behind a reverse proxy that sets `X-Forwarded-For` (nginx:
+Set these in Dokploy's environment:
+
+| Variable                                         | Value                                                      |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                             | `openssl rand -base64 32`                                  |
+| `BETTER_AUTH_URL`                                | the app's public URL                                       |
+| `APP_DB_PASSWORD`, `INVIDIOUS_DB_PASSWORD`       | `openssl rand -hex 24` (hex: they go into a URL and YAML)  |
+| `INVIDIOUS_COMPANION_KEY`                        | exactly 16 letters or digits: `openssl rand -hex 8`        |
+| `INVIDIOUS_HMAC_KEY`                             | `openssl rand -hex 20`                                     |
+| `SIGNUP_ENABLED`                                 | `true` for the first deploy only (see above)               |
+| `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional) | see `.env.example`                                         |
+| `COMPANION_PROXY` (optional)                     | a proxy URL for YouTube requests, if YouTube blocks the IP |
+
+Invidious and the companion are pinned to dated image tags from quay.io; when
+YouTube breaks playback, bump both in `docker-compose.prod.yml` and `docker-compose.yml`, and redeploy.
+
+Dokploy's Traefik sets `X-Forwarded-For`. Elsewhere, run it behind a reverse proxy that sets it (nginx:
 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`), and keep port
 3000 unreachable from outside. Sign-in is rate-limited per client IP, read from
 that header: a client that reaches the server directly can forge it, and

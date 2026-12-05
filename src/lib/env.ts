@@ -4,8 +4,11 @@ const envSchema = z.object({
   POSTGRES_URL: z.url(),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.url(),
+  // Internal URL; Invidious is never reachable from outside (ADR 0006)
+  INVIDIOUS_URL: z.url(),
+  SPONSORBLOCK_URL: z.url().default("https://sponsor.ajay.app"),
   TRUSTED_PROXIES: z.string().optional(),
-  // Sign-up is closed unless this is "true" (ADR 0006)
+  // Sign-up is closed unless this is "true" (ADR 0007)
   SIGNUP_ENABLED: z.stringbool().default(false),
 });
 

@@ -4,4 +4,8 @@ export const ROUTES = {
   signUp: "/sign-up",
   dashboard: "/dashboard",
   profile: "/dashboard/profile",
+  music: "/music",
+  musicWatch: "/music/watch",
+  // The authenticated proxy to Invidious (ADR 0006)
+  musicStream: "/api/music/stream",
 } as const;

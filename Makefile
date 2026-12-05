@@ -1,7 +1,7 @@
 # Shortcuts for the pnpm scripts and Docker. Every target is a thin wrapper:
 # the real commands live in package.json and docker-compose.yml.
 .DEFAULT_GOAL := help
-.PHONY: help setup start stop db-migrate db-generate db-studio db-reset test lint verify build
+.PHONY: help setup start stop invidious db-migrate db-generate db-studio db-reset test lint verify build
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -19,8 +19,11 @@ start: ## Start Postgres, migrate, run the dev server (Ctrl+C stops it)
 	pnpm db:migrate
 	pnpm dev
 
-stop: ## Stop Postgres (data is kept)
-	docker compose down
+stop: ## Stop Postgres and Invidious (data is kept)
+	docker compose --profile invidious down
+
+invidious: ## Start a local Invidious for Music on 127.0.0.1:3100
+	docker compose --profile invidious up -d --wait
 
 db-migrate: ## Apply migrations
 	pnpm db:migrate
@@ -33,7 +36,7 @@ db-studio: ## Open Drizzle Studio
 
 db-reset: ## Delete all local data (asks first)
 	@printf "Delete all local database data? [y/N] "; read answer; case "$$answer" in [yY]) ;; *) exit 1 ;; esac
-	docker compose down -v
+	docker compose --profile invidious down -v
 
 test: ## Run the tests
 	pnpm test

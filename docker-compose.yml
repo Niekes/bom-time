@@ -16,5 +16,55 @@ services:
       interval: 1s
       retries: 30
 
+  # Local Invidious for Music (`make invidious`), on 127.0.0.1:3100 only. The keys and
+  # password are public dev values, like Postgres above; production uses docker-compose.prod.yml.
+  invidious:
+    profiles: [invidious]
+    image: quay.io/invidious/invidious:2026.12.04-6660fd4
+    # The pinned tag is amd64 only; Docker Desktop emulates it on Apple silicon
+    platform: linux/amd64
+    environment:
+      INVIDIOUS_CONFIG: |
+        db:
+          dbname: invidious
+          user: invidious
+          password: invidious
+          host: invidious-db
+          port: 5432
+        check_tables: true
+        invidious_companion:
+          - private_url: "http://companion:8282/companion"
+        invidious_companion_key: "devcompanionkey1"
+        hmac_key: "dev-hmac-key"
+    ports:
+      - "127.0.0.1:3100:3000"
+    depends_on:
+      invidious-db:
+        condition: service_healthy
+
+  companion:
+    profiles: [invidious]
+    image: quay.io/invidious/invidious-companion:2026.11.27-2476628
+    environment:
+      SERVER_SECRET_KEY: devcompanionkey1
+    volumes:
+      - companion_cache:/var/tmp/youtubei.js:rw
+
+  invidious-db:
+    profiles: [invidious]
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: invidious
+      POSTGRES_USER: invidious
+      POSTGRES_PASSWORD: invidious
+    volumes:
+      - invidious_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "invidious", "-d", "invidious"]
+      interval: 1s
+      retries: 30
+
 volumes:
   postgres_data:
+  invidious_data:
+  companion_cache:

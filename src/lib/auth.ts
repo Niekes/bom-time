@@ -25,7 +25,7 @@ export const auth = betterAuth({
   }),
   // In memory, each replica would count separately; production only (Better Auth default)
   rateLimit: { storage: "database" },
-  // Passkeys are the only sign-in; email and password stays off (ADR 0006). Deleting a passkey
+  // Passkeys are the only sign-in; email and password stays off (ADR 0007). Deleting a passkey
   // goes through /api/profile/passkeys/[id], which keeps the last one atomically
   disabledPaths: ["/passkey/delete-passkey"],
   // Set through PUT /api/profile/locale, never by the sign-up or update-user endpoints

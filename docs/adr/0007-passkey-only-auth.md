@@ -1,4 +1,4 @@
-# 0006 — Passkey-only auth, sign-up behind a switch
+# 0007 — Passkey-only auth, sign-up behind a switch
 
 - Status: accepted
 - Date: 2026-12-05

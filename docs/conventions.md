@@ -4,7 +4,7 @@
 - **Auth**: Better Auth (`src/lib/auth.ts`, client in `src/lib/auth-client.ts`),
   passkeys only plus the admin plugin (roles `member` and `admin`). Sign-up
   is a first passkey registration, open only with `SIGNUP_ENABLED=true`; its
-  server hooks live in `src/lib/auth/sign-up.ts` ([ADR 0006](adr/0006-passkey-only-auth.md)).
+  server hooks live in `src/lib/auth/sign-up.ts` ([ADR 0007](adr/0007-passkey-only-auth.md)).
   `getUser()` from `src/lib/db/queries.ts` resolves the session on the server.
   Admin route handlers wrap themselves in `withAdmin` from
   `src/lib/auth/middleware.ts`; every other handler opens with
