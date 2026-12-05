@@ -6,8 +6,6 @@ import { useRender } from "@base-ui/react/use-render";
 import {
   createContext,
   useContext,
-  useEffect,
-  useEffectEvent,
   useMemo,
   useState,
 } from "react";
@@ -50,10 +48,9 @@ export const useAudioPlayerContext = (): AudioPlayerController =>
   useAudioPlayerPart("useAudioPlayerContext").player;
 
 // Patched for Bom Time: always controlled from outside (the Now Playing <video>), so the
-// internal <audio> mode, its options and the volume control are gone
-export interface AudioPlayerProps extends Omit<ComponentProps<"div">, "onTimeUpdate"> {
+// internal <audio> mode, its options, onTimeUpdate and the volume control are gone
+export interface AudioPlayerProps extends ComponentProps<"div"> {
   player: AudioPlayerController;
-  onTimeUpdate?: ((time: number) => void) | undefined;
   /** Enables the previous button. */
   onPrevious?: (() => void) | undefined;
   /** Enables the next button. */
@@ -76,75 +73,78 @@ const inSliderTarget = (target: HTMLElement) =>
   target.getAttribute("type") === "range" ||
   target.getAttribute("role") === "slider";
 
+// Patched for Bom Time: shortcutFor split by kind of key, which fallow found too complex
+const toggleKey = (target: HTMLElement, player: AudioPlayerController) =>
+  target.tagName === "BUTTON" || isEditable(target) ? null : () => player.toggle();
+
+const arrowKey = (
+  { key, shiftKey }: ShortcutEvent,
+  player: AudioPlayerController
+): (() => void) | undefined => {
+  const seekAmount = shiftKey ? SEEK_LARGE_STEP : SEEK_STEP;
+  const arrows: Record<string, () => void> = {
+    ArrowDown: () => player.setVolume(clamp(player.volume - VOLUME_STEP, 0, 1)),
+    ArrowLeft: () => player.seek(player.currentTime - seekAmount),
+    ArrowRight: () => player.seek(player.currentTime + seekAmount),
+    ArrowUp: () => player.setVolume(clamp(player.volume + VOLUME_STEP, 0, 1)),
+  };
+  return arrows[key];
+};
+
 /** The player action for a key, or null to let the key through. */
 const shortcutFor = (
   event: ShortcutEvent,
   player: AudioPlayerController
 ): (() => void) | null => {
   const target = event.target as HTMLElement;
-  const seekAmount = event.shiftKey ? SEEK_LARGE_STEP : SEEK_STEP;
-  const togglesPlayback = !(target.tagName === "BUTTON" || isEditable(target));
-  const sliderKeys = !inSliderTarget(target);
-  const actions: Record<string, (() => void) | null> = {
-    " ": togglesPlayback ? () => player.toggle() : null,
-    ArrowDown: sliderKeys
-      ? () => player.setVolume(clamp(player.volume - VOLUME_STEP, 0, 1))
-      : null,
-    ArrowLeft: sliderKeys
-      ? () => player.seek(player.currentTime - seekAmount)
-      : null,
-    ArrowRight: sliderKeys
-      ? () => player.seek(player.currentTime + seekAmount)
-      : null,
-    ArrowUp: sliderKeys
-      ? () => player.setVolume(clamp(player.volume + VOLUME_STEP, 0, 1))
-      : null,
+  if (event.key === " " || event.key === "k") {
+    return toggleKey(target, player);
+  }
+  const arrow = arrowKey(event, player);
+  if (arrow) {
+    return inSliderTarget(target) ? null : arrow;
+  }
+  const others: Record<string, () => void> = {
     End: () => player.seek(player.duration),
     Home: () => player.seek(0),
-    k: togglesPlayback ? () => player.toggle() : null,
     m: () => player.setMuted(!player.muted),
   };
-  return actions[event.key] ?? null;
+  return others[event.key] ?? null;
 };
+
+// Patched for Bom Time: split out of PlayerRoot, which fallow found too complex
+const flag = (on: boolean) => (on ? "" : undefined);
+
+const stateAttributes = (player: AudioPlayerController) => ({
+  "data-ended": flag(player.status === "ended"),
+  "data-error": flag(player.status === "error"),
+  "data-loading": flag(player.status === "loading"),
+  "data-muted": flag(player.muted),
+  "data-paused": flag(!player.playing),
+  "data-playing": flag(player.playing),
+});
+
+const ignored = (event: KeyboardEvent<HTMLDivElement>) =>
+  event.defaultPrevented || event.metaKey || event.ctrlKey;
 
 const PlayerRoot = ({
   player,
   onPrevious,
   onNext,
-  onTimeUpdate,
   shortcuts,
   className,
   children,
   onKeyDown,
   ...props
 }: AudioPlayerProps) => {
-  const { currentTime } = player;
   const contextValue = useMemo<AudioPlayerContextValue>(
     () => ({ onNext, onPrevious, player }),
     [onNext, onPrevious, player]
   );
 
-  // Reports time changes, not every render of a parent with an inline
-  // callback.
-  const reportTime = useEffectEvent((time: number) => {
-    onTimeUpdate?.(time);
-  });
-
-  useEffect(() => {
-    reportTime(currentTime);
-  }, [currentTime]);
-
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
-    if (
-      !shortcuts ||
-      event.defaultPrevented ||
-      event.metaKey ||
-      event.ctrlKey
-    ) {
-      return;
-    }
-    const action = shortcutFor(event, player);
+    const action = shortcuts && !ignored(event) ? shortcutFor(event, player) : null;
     if (action) {
       event.preventDefault();
       action();
@@ -158,12 +158,7 @@ const PlayerRoot = ({
           "group/audio-player flex flex-wrap items-center gap-x-3 gap-y-2 outline-none",
           className
         )}
-        data-ended={player.status === "ended" ? "" : undefined}
-        data-error={player.status === "error" ? "" : undefined}
-        data-loading={player.status === "loading" ? "" : undefined}
-        data-muted={player.muted ? "" : undefined}
-        data-paused={player.playing ? undefined : ""}
-        data-playing={player.playing ? "" : undefined}
+        {...stateAttributes(player)}
         data-slot="audio-player"
         onKeyDown={handleKeyDown}
         role="group"
