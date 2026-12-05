@@ -9,7 +9,7 @@ const manifest = (): MetadataRoute.Manifest => ({
   start_url: ROUTES.dashboard,
   display: "standalone",
   background_color: "#c2532d",
-  theme_color: "#c2532d",
+  theme_color: "#6366f1",
   icons: [192, 512].flatMap((size) =>
     (["any", "maskable"] as const).map((purpose) => ({
       src: `/icon-${String(size)}.png`,
