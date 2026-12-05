@@ -8,7 +8,14 @@ import { ROUTES } from "@/const/routes";
 import type { SearchChannel, SearchVideo } from "@/features/music/types/search";
 import { formatDuration } from "@/features/music/utils/duration";
 
-export const VideoCard = ({ video }: { video: SearchVideo }) => {
+type VideoCardProps = {
+  video: SearchVideo;
+  /** The line under the title; channel and upload date by default */
+  detail?: string;
+};
+
+export const VideoCard = ({ video, detail }: VideoCardProps) => {
+  const t = useTranslations();
   const format = useFormatter();
   return (
     <Link href={`${ROUTES.musicWatch}/${video.videoId}`} className="group grid gap-2">
@@ -22,13 +29,23 @@ export const VideoCard = ({ video }: { video: SearchVideo }) => {
           sizes="(min-width: 640px) 33vw, 100vw"
           className="object-cover"
         />
-        <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1 text-xs text-white">
+        <span className="absolute right-1 bottom-2 rounded bg-black/80 px-1 text-xs text-white">
           {formatDuration(video.lengthSeconds)}
         </span>
+        {video.progress !== undefined && (
+          <span className="absolute inset-x-0 bottom-0 h-1 bg-white/40">
+            <span
+              className="block h-full bg-red-600"
+              style={{ width: `${String(video.progress * 100)}%` }}
+            />
+            <span className="sr-only">{t("music.watched", { share: video.progress })}</span>
+          </span>
+        )}
       </div>
       <span className="line-clamp-2 font-medium group-hover:underline">{video.title}</span>
       <span className="text-sm text-muted-foreground">
-        {[video.author, format.relativeTime(new Date(video.published * 1000))].join(" · ")}
+        {detail ??
+          [video.author, format.relativeTime(new Date(video.published * 1000))].join(" · ")}
       </span>
     </Link>
   );

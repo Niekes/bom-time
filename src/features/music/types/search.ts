@@ -7,6 +7,8 @@ export type SearchVideo = {
   lengthSeconds: number;
   published: number;
   thumbnail: string;
+  /** How much the user has seen, 0 to 1, if they started it */
+  progress?: number;
 };
 
 /** A channel in search results; thumbnail is a path on the stream proxy, if it has one. */

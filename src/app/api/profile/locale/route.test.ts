@@ -21,17 +21,17 @@ describe("PUT /api/profile/locale", () => {
   it("rejects a visitor", async () => {
     mockGetUser.mockResolvedValue(null);
 
-    expect((await PUT(put({ locale: "de" }))).status).toBe(401);
+    expect((await PUT(put({ locale: "de" }), {})).status).toBe(401);
     expect(mockSetUserLocale).not.toHaveBeenCalled();
   });
 
   it("rejects an unsupported locale", async () => {
-    expect((await PUT(put({ locale: "pt-PT" }))).status).toBe(400);
+    expect((await PUT(put({ locale: "pt-PT" }), {})).status).toBe(400);
     expect(mockSetUserLocale).not.toHaveBeenCalled();
   });
 
   it("stores the locale and mirrors it into the cookie", async () => {
-    const res = await PUT(put({ locale: "pt-BR" }));
+    const res = await PUT(put({ locale: "pt-BR" }), {});
 
     expect(await res.json()).toEqual({ locale: "pt-BR" });
     expect(mockSetUserLocale).toHaveBeenCalledWith("u1", "pt-BR");

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MusicPlayer } from "@/features/music/components/music-player";
+import type { Caption, Video } from "@/features/music/types/video";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const { shaka } = vi.hoisted(() => {
@@ -42,6 +43,21 @@ vi.mock("shaka-player/dist/shaka-player.ui", () => ({
   },
 }));
 
+// The saved Progress: none, unless a test says otherwise
+const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(null)));
+vi.stubGlobal("fetch", fetchMock);
+
+const meta = (captions: Caption[] = []): Video => ({
+  videoId: "dQw4w9WgXcQ",
+  title: "Never Gonna Give You Up",
+  description: "",
+  author: "Rick Astley",
+  authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
+  published: 0,
+  viewCount: 0,
+  captions,
+});
+
 const CAPTIONS = [
   { label: "English", languageCode: "en" },
   { label: "Deutsch (automatisch erzeugt)", languageCode: "de" },
@@ -54,7 +70,7 @@ afterEach(() => {
 
 describe("MusicPlayer", () => {
   it("plays the proxied manifest in the user's language, with every caption", async () => {
-    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={CAPTIONS} segments={[]} />, {
+    render(<MusicPlayer video={meta(CAPTIONS)} segments={[]} />, {
       wrapper: IntlWrapper,
     });
 
@@ -65,6 +81,7 @@ describe("MusicPlayer", () => {
     expect(shaka.localization.changeLocale).toHaveBeenCalledWith(["de"]);
     expect(shaka.player.load).toHaveBeenCalledWith(
       "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
+      0,
     );
     expect(shaka.player.addTextTrackAsync).toHaveBeenCalledWith(
       "/api/music/stream/companion/api/v1/captions/dQw4w9WgXcQ?label=Deutsch+%28automatisch+erzeugt%29",
@@ -84,7 +101,7 @@ describe("MusicPlayer", () => {
   });
 
   it("leaves the caption track empty when the video has none", async () => {
-    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
+    render(<MusicPlayer video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
 
@@ -97,7 +114,7 @@ describe("MusicPlayer", () => {
 
 describe("MusicPlayer: lifecycle", () => {
   it("tears the player down when the page leaves", async () => {
-    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
@@ -110,7 +127,7 @@ describe("MusicPlayer: lifecycle", () => {
   });
 
   it("does not start a player once the page has left", async () => {
-    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     unmount();
@@ -122,7 +139,7 @@ describe("MusicPlayer: lifecycle", () => {
   it("keeps playing when a caption track fails", async () => {
     shaka.player.addTextTrackAsync.mockRejectedValueOnce(new Error("bad caption"));
 
-    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={CAPTIONS} segments={[]} />, {
+    render(<MusicPlayer video={meta(CAPTIONS)} segments={[]} />, {
       wrapper: IntlWrapper,
     });
 
@@ -138,7 +155,7 @@ describe("MusicPlayer: failures", () => {
   it("says so when playback fails", async () => {
     shaka.player.load.mockRejectedValueOnce(new Error("shaka error 1001"));
 
-    render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
+    render(<MusicPlayer video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
 
@@ -148,7 +165,7 @@ describe("MusicPlayer: failures", () => {
   it("stays quiet about a failure after the page has left", async () => {
     let fail: (error: Error) => void = () => undefined;
     shaka.player.load.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
-    const { unmount } = render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
@@ -174,7 +191,7 @@ const playAt = (video: HTMLVideoElement, time: number) => {
 const OUTRO = { id: "b", category: "outro", start: 100, end: 120 } as const;
 
 const renderWithSegments = () => {
-  render(<MusicPlayer videoId="dQw4w9WgXcQ" captions={[]} segments={[SPONSOR, OUTRO]} />, {
+  render(<MusicPlayer video={meta()} segments={[SPONSOR, OUTRO]} />, {
     wrapper: IntlWrapper,
   });
   const video = document.querySelector("video");
@@ -233,5 +250,116 @@ describe("MusicPlayer: skip notice timing", () => {
     await act(() => vi.advanceTimersByTimeAsync(6000));
 
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+const PROGRESS_URL = "/api/music/progress/dQw4w9WgXcQ";
+const saves = () =>
+  fetchMock.mock.calls
+    .filter(([, init]) => init?.method === "PUT")
+    .map(([url, init]) => [url, JSON.parse(init?.body as string) as unknown]);
+const at = (video: HTMLVideoElement, currentTime: number, duration = 212) => {
+  Object.defineProperty(video, "currentTime", { value: currentTime, writable: true });
+  Object.defineProperty(video, "duration", { value: duration, configurable: true });
+  fireEvent.timeUpdate(video);
+};
+
+describe("MusicPlayer: resume", () => {
+  it("resumes at the saved position", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ position: 61, duration: 212 }));
+
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledWith(
+        "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
+        61,
+      );
+    });
+    expect(fetchMock).toHaveBeenCalledWith(PROGRESS_URL, undefined);
+  });
+
+  it("starts at 0 when the saved position cannot be loaded", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 0);
+    });
+  });
+
+  it("starts over once the video was watched", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ position: 205, duration: 212 }));
+
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 0);
+    });
+  });
+});
+
+describe("MusicPlayer: saving Progress", () => {
+  it("saves every 15 seconds of playback, on pause and on leaving, with the snapshot", () => {
+    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    const video = document.querySelector("video");
+    if (!video) throw new Error("no video");
+
+    at(video, 10);
+    expect(saves()).toEqual([]);
+    at(video, 16);
+    fireEvent.pause(video);
+    at(video, 20);
+    unmount();
+
+    const snapshot = {
+      title: "Never Gonna Give You Up",
+      author: "Rick Astley",
+      authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
+      duration: 212,
+    };
+    expect(saves()).toEqual([
+      [PROGRESS_URL, { position: 16, ...snapshot }],
+      [PROGRESS_URL, { position: 16, ...snapshot }],
+      [PROGRESS_URL, { position: 20, ...snapshot }],
+    ]);
+  });
+});
+
+describe("MusicPlayer: saving Progress, failures", () => {
+  it("keeps playing when a save fails", async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      init?.method === "PUT"
+        ? Promise.reject(new TypeError("offline"))
+        : Promise.resolve(Response.json(null)),
+    );
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    const video = document.querySelector("video");
+    if (!video) throw new Error("no video");
+
+    fireEvent.pause(video);
+    at(video, 16);
+
+    await waitFor(() => {
+      expect(saves()).toHaveLength(1);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json(null)));
+  });
+
+  it("saves nothing before the video's length is known", () => {
+    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    const video = document.querySelector("video");
+    if (!video) throw new Error("no video");
+
+    at(video, 30, Number.NaN);
+    unmount();
+
+    expect(saves()).toEqual([]);
   });
 });

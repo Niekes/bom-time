@@ -5,5 +5,6 @@ export const queryKeys = createQueryKeyStore({
   music: {
     search: (query: string) => [query],
     channelVideos: (channelId: string) => [channelId],
+    history: null,
   },
 });

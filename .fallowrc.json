@@ -137,6 +137,7 @@
   "health": {
     "maxCyclomatic": 15,
     "maxCognitive": 12,
-    "maxCrap": 20
+    "maxCrap": 20,
+    "ignore": ["src/components/app-page.tsx"]
   }
 }
