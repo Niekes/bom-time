@@ -43,6 +43,28 @@ export const RESTRICTED_SYNTAX = [
   },
 ];
 
+// UI text lives in src/lib/i18n/messages (de, pt-PT); only text with a letter counts, so
+// punctuation and whitespace between elements stay allowed
+const TEXT_MESSAGE = "Put user-visible text in src/lib/i18n/messages and render it with t(…).";
+const HAS_LETTER = "/\\p{L}/u";
+export const HARD_CODED_TEXT = [
+  { selector: `JSXText[value=${HAS_LETTER}]`, message: TEXT_MESSAGE },
+  { selector: `JSXExpressionContainer > Literal[value=${HAS_LETTER}]`, message: TEXT_MESSAGE },
+  {
+    // `{failed ? "Error" : …}` or `{message ?? "Error"}` as element children
+    selector: `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal[value=${HAS_LETTER}]`,
+    message: TEXT_MESSAGE,
+  },
+  {
+    selector: `JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=${HAS_LETTER}]`,
+    message: TEXT_MESSAGE,
+  },
+  {
+    selector: `JSXAttribute[name.name=/^(alt|title|label|placeholder|aria-(label|description|roledescription|valuetext|placeholder))$/] > Literal[value=${HAS_LETTER}]`,
+    message: TEXT_MESSAGE,
+  },
+];
+
 const noRestrictedSyntax = defineRule({
   meta: {
     type: "suggestion",

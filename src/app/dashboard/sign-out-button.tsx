@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AppButton } from "@/components/app-button";
@@ -9,6 +10,7 @@ import { ROUTES } from "@/const/routes";
 import { authClient } from "@/lib/auth-client";
 
 export const SignOutButton = () => {
+  const t = useTranslations();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [failed, setFailed] = useState(false);
@@ -22,13 +24,13 @@ export const SignOutButton = () => {
     }
     // cache keys are not per user, so the next user on this browser must not see this one's data
     queryClient.clear();
-    router.push(ROUTES.home);
+    router.push(ROUTES.signIn);
   };
   return (
     <div className="flex items-center gap-3">
       {failed && (
         <p role="alert" className="text-sm text-destructive">
-          Sign-out failed. You are still signed in.
+          {t("nav.signOutFailed")}
         </p>
       )}
       <AppButton
@@ -38,7 +40,7 @@ export const SignOutButton = () => {
           void signOut();
         }}
       >
-        Sign out
+        {t("nav.signOut")}
       </AppButton>
     </div>
   );

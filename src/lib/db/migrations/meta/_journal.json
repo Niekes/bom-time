@@ -15,6 +15,13 @@
       "when": 1795284846820,
       "tag": "0001_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796476498772,
+      "tag": "0002_cool_luminals",
+      "breakpoints": true
     }
   ]
 }

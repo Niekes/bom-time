@@ -1,15 +1,17 @@
-# Next.js AI Template
+# Bom Time
 
-A Next.js 16 App Router starter whose architecture, conventions and security
-rules are enforced by tools, not by prose. Better Auth (email + password,
-admin plugin), Drizzle + Postgres, TanStack Query, shadcn on Tailwind 4.
+A private app for two people (the owner as admin, their wife as member), in
+German and European Portuguese. Built on Next.js 16 App Router with
+architecture, conventions and security rules enforced by tools, not by prose.
+Better Auth (email + password, sign-up disabled, admin plugin), Drizzle +
+Postgres, next-intl, TanStack Query, shadcn on Tailwind 4.
 
 `pnpm` is the package manager. Run `make setup` (install, `.env` with a
 generated `BETTER_AUTH_SECRET`, Postgres, migrations), then `make start`;
 `make stop` stops Postgres and `make` lists every target. The `Makefile` only
 wraps the pnpm scripts and `docker compose`; without `make`, run those directly.
 
-Non-standard scripts: `pnpm db:generate|migrate|setup|studio`,
+Non-standard scripts: `pnpm db:generate|migrate|setup|seed|studio`,
 `pnpm fallow|fallow:check|fallow:full`, `pnpm gen`, `pnpm security`,
 `pnpm verify`, `pnpm arch:diagram`, `pnpm size:scan`. Wrappers: `lint` runs
 `vp check`, `typecheck` runs `tsc --noEmit`.
@@ -26,8 +28,17 @@ shared → features → app): **app** (`src/app/`, thin routing, pages and API
 routes), **features** (`src/features/<name>/`, one zone each, never importing
 each other), **shared** (`src/components/`, `src/lib/`, `src/const/`), and
 **root** (`src/proxy.ts`, page protection; `src/instrumentation.ts`, error
-logging). Tooling lives at the repo root and in `scripts/`. `src/features/notes` with `src/app/api/notes` and
-`src/app/dashboard/notes` is a worked example that crosses every zone.
+logging). Tooling lives at the repo root and in `scripts/`. `src/features/profile` with
+`src/app/api/profile/locale` and `src/app/dashboard/profile` is a worked example
+that crosses every zone.
+
+## Languages
+
+The UI speaks German (`de`, the source) and European Portuguese (`pt-PT`),
+with no URL prefix. Messages live in `src/lib/i18n/messages/`; render text with
+next-intl's `t("…")`, never as literals in JSX (lint fails on them). `tsc`
+fails on a wrong key and on `pt.ts` keys that differ from `de.ts`. Only UI
+text is translated, never user content. Details: [ADR 0005](docs/adr/0005-locale-per-user.md).
 
 ## Protected paths
 
@@ -83,11 +94,6 @@ Vendored in `.agents/skills/` (linked from `.claude/skills/`): `grilling`,
 `to-tickets`, `implement`, `ponytail`, `ponytail-review`, `ponytail-audit`,
 `ponytail-debt`, `modern-web-guidance`. The idea-to-code flow (grill, spec,
 tickets, implement) is in [docs/workflow.md](docs/workflow.md#flow).
-
-First-party, in `.claude/skills/` (not vendored, edit freely):
-`setup-project`, which turns this template into the user's own project
-by following the checklist in its `SKILL.md`; it extends
-`setup-matt-pocock-skills`.
 
 Apply the `ponytail` skill to every code change. Use `modern-web-guidance`
 before writing HTML, CSS or client-side JS.

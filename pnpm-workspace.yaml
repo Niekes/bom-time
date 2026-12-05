@@ -6,6 +6,9 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
+  # Pulled in by next-intl for its message extractor, which this app does not use
+  "@parcel/watcher": false
+  "@swc/core": false
 catalog:
   "@testing-library/react": ^16.3.3
   "@types/react": 19.3.3

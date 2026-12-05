@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 
-import { CLIPBOARD_MESSAGE, RESTRICTED_SYNTAX } from "./scripts/lint-plugin.mjs";
+import { CLIPBOARD_MESSAGE, HARD_CODED_TEXT, RESTRICTED_SYNTAX } from "./scripts/lint-plugin.mjs";
 
 const SHADCN_MESSAGE = "Use app-* wrappers from @/components/app-*";
 const SHADCN_IMPORT_BAN = { name: "@/components/ui", message: SHADCN_MESSAGE };
@@ -393,8 +393,17 @@ export default defineConfig({
         },
       },
       {
+        // App UI is translated (de, pt-PT): no hard-coded user-visible text in JSX
+        files: ["src/**/*.tsx"],
+        rules: {
+          "local/no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX, ...HARD_CODED_TEXT],
+        },
+      },
+      {
         files: ["**/*.test.ts", "**/*.test.tsx"],
         rules: {
+          // Tests may stub components with literal text; repeats the bans the block above extends
+          "local/no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX],
           "vitest/expect-expect": "error",
           "vitest/no-identical-title": "error",
           "vitest/no-commented-out-tests": "error",

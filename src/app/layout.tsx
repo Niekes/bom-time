@@ -1,22 +1,27 @@
 import "@/app/globals.css";
 
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
 
 export const metadata: Metadata = {
-  title: "Next.js AI Template",
-  description: "A Next.js starter with deterministic guardrails for AI coding agents",
+  title: "Bom Time",
+  appleWebApp: { title: "Bom Time" },
 };
 
 // Renders <meta name="color-scheme"> so the canvas is themed before CSS loads.
-export const viewport: Viewport = { colorScheme: "light dark" };
+export const viewport: Viewport = { colorScheme: "light dark", themeColor: "#c2532d" };
 
-const RootLayout = ({ children }: { children: ReactNode }) => (
-  <html lang="en">
+// The provider inherits the locale and messages from src/lib/i18n/request.ts
+const RootLayout = async ({ children }: { children: ReactNode }) => (
+  <html lang={await getLocale()}>
     <body className="flex min-h-dvh flex-col antialiased">
-      <Providers>{children}</Providers>
+      <NextIntlClientProvider>
+        <Providers>{children}</Providers>
+      </NextIntlClientProvider>
     </body>
   </html>
 );

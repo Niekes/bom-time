@@ -1,5 +1,7 @@
 import { bigint, boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
+
 // Columns follow the Better Auth core schema plus its admin plugin
 const timestamps = {
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -19,6 +21,8 @@ export const users = pgTable("user", {
   banned: boolean("banned").notNull().default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  // UI language; only PUT /api/profile/locale writes it (zod-checked), mirrored in the locale cookie
+  locale: text("locale").$type<Locale>().notNull().default(DEFAULT_LOCALE),
   ...timestamps,
 });
 

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { queryKeys } from "@/lib/query-keys";
+import { IntlWrapper } from "@/lib/i18n/test-intl";
 
 const { push, signOut } = vi.hoisted(() => ({
   push: vi.fn<(path: string) => void>(),
@@ -14,15 +14,17 @@ vi.mock("@/lib/auth-client", () => ({ authClient: { signOut } }));
 
 const { SignOutButton } = await import("@/app/dashboard/sign-out-button");
 
-const clickSignOutWithCachedNotes = () => {
+const clickSignOutWithCachedData = () => {
   const queryClient = new QueryClient();
-  queryClient.setQueryData(queryKeys.notes.list.queryKey, [{ id: 1, text: "private" }]);
+  queryClient.setQueryData(["private"], [{ id: 1, text: "private" }]);
   render(
     <QueryClientProvider client={queryClient}>
-      <SignOutButton />
+      <IntlWrapper>
+        <SignOutButton />
+      </IntlWrapper>
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  fireEvent.click(screen.getByRole("button", { name: "Abmelden" }));
   return queryClient;
 };
 
@@ -31,16 +33,16 @@ beforeEach(() => {
 });
 
 describe("SignOutButton", () => {
-  it("signs out, drops the cached data and goes home", async () => {
+  it("signs out, drops the cached data and goes to sign-in", async () => {
     signOut.mockResolvedValue({ data: { success: true }, error: null });
 
-    const queryClient = clickSignOutWithCachedNotes();
+    const queryClient = clickSignOutWithCachedData();
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/");
+      expect(push).toHaveBeenCalledWith("/sign-in");
     });
     expect(signOut).toHaveBeenCalledOnce();
-    expect(queryClient.getQueryData(queryKeys.notes.list.queryKey)).toBeUndefined();
+    expect(queryClient.getQueryData(["private"])).toBeUndefined();
   });
 
   it.each([
@@ -49,12 +51,12 @@ describe("SignOutButton", () => {
   ])("stays put and says so when %s", async (_case, failure) => {
     signOut.mockImplementation(failure);
 
-    const queryClient = clickSignOutWithCachedNotes();
+    const queryClient = clickSignOutWithCachedData();
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Sign-out failed. You are still signed in.",
+      "Abmelden fehlgeschlagen. Du bist noch angemeldet.",
     );
     expect(push).not.toHaveBeenCalled();
-    expect(queryClient.getQueryData(queryKeys.notes.list.queryKey)).toHaveLength(1);
+    expect(queryClient.getQueryData(["private"])).toHaveLength(1);
   });
 });

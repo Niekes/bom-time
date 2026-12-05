@@ -16,13 +16,13 @@ describe("formText", () => {
 
 describe("returnPath", () => {
   it("keeps a same-site path", () => {
-    expect(returnPath("?next=/dashboard/notes?x=1")).toBe("/dashboard/notes?x=1");
+    expect(returnPath("?next=/dashboard/profile?x=1")).toBe("/dashboard/profile?x=1");
   });
 
   it.each(["", "?next=https://evil.example", "?next=//evil.example", "?next=/\\evil.example"])(
-    "falls back to the notes page for %j",
+    "falls back to the home page for %j",
     (search) => {
-      expect(returnPath(search)).toBe("/dashboard/notes");
+      expect(returnPath(search)).toBe("/dashboard");
     },
   );
 });

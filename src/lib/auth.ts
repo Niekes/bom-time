@@ -22,7 +22,10 @@ export const auth = betterAuth({
   }),
   // In memory, each replica would count separately; production only (Better Auth default)
   rateLimit: { storage: "database" },
-  emailAndPassword: { enabled: true },
+  // Accounts come from scripts/seed.ts only
+  emailAndPassword: { enabled: true, disableSignUp: true },
+  // Set through PUT /api/profile/locale, never by the sign-up or update-user endpoints
+  user: { additionalFields: { locale: { type: "string", defaultValue: "de", input: false } } },
   plugins: [admin({ defaultRole: "member" }), nextCookies()],
   // Rate limits key on the client IP from X-Forwarded-For. A header holding a chain of IPs
   // (several proxies, or a client-forged entry) only resolves with the outer proxies trusted

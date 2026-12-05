@@ -1,7 +1,7 @@
 # Shortcuts for the pnpm scripts and Docker. Every target is a thin wrapper:
 # the real commands live in package.json and docker-compose.yml.
 .DEFAULT_GOAL := help
-.PHONY: help setup start stop db-migrate db-generate db-studio db-reset test lint verify build
+.PHONY: help setup start stop db-migrate db-generate db-seed db-studio db-reset test lint verify build
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -27,6 +27,9 @@ db-migrate: ## Apply migrations
 
 db-generate: ## Generate a migration from the schema
 	pnpm db:generate
+
+db-seed: ## Create the two accounts from the SEED_* variables
+	pnpm db:seed
 
 db-studio: ## Open Drizzle Studio
 	pnpm db:studio

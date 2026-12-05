@@ -7,14 +7,13 @@ import * as schema from "./index";
 const tables = Object.values(schema) as PgTable[];
 
 describe("schema", () => {
-  it("defines the Better Auth tables and notes", () => {
+  it("defines the Better Auth tables", () => {
     expect(tables.map((table) => getTableConfig(table).name)).toEqual([
       "user",
       "session",
       "account",
       "verification",
       "rate_limit",
-      "note",
     ]);
   });
 
@@ -25,7 +24,7 @@ describe("schema", () => {
       ),
     );
 
-    expect(targets).toEqual(["user", "user", "user"]);
+    expect(targets).toEqual(["user", "user"]);
   });
 
   it("stamps updated_at with the current time on update", () => {
