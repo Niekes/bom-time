@@ -9,7 +9,7 @@ type Track = { title: string; artist: string; artwork: string };
 /**
  * Shows the video on the lock screen and in the system's media controls, with play, pause
  * and seeking, so Audio-only mode can be run without unlocking the phone. Playing from a list
- * adds next and previous; previous on the first video goes back to its start.
+ * swaps the 10-second skips for next and previous; previous on the first video goes back to its start.
  */
 export const useMediaSession = (
   video: RefObject<HTMLVideoElement | null>,
@@ -43,11 +43,11 @@ export const useMediaSession = (
           element.pause();
         },
       ],
-      ["seekbackward", seek(-1)],
-      ["seekforward", seek(1)],
       ["seekto", (details) => (element.currentTime = details.seekTime ?? element.currentTime)],
     ];
-    if (onSkip) {
+    // iOS shows ±10s buttons instead of next/previous while seek handlers exist, so a list gets only the track buttons
+    if (!onSkip) handlers.push(["seekbackward", seek(-1)], ["seekforward", seek(1)]);
+    else {
       handlers.push(
         ["nexttrack", () => onSkip(1)],
         [
