@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe("WatchLaterPanel", () => {
-  it("lists the videos in the order saved and removes one", async () => {
+  it("lists the videos in the order saved, each playing on down the list, and removes one", async () => {
     fetchMock
       .mockReturnValueOnce(answer([entry("dQw4w9WgXcQ", "Newest"), entry("aaaaaaaaaaa", "Older")]))
       .mockReturnValueOnce(answer({ ok: true }))
@@ -44,8 +44,8 @@ describe("WatchLaterPanel", () => {
     showList();
     const links = await screen.findAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/music/watch/dQw4w9WgXcQ",
-      "/music/watch/aaaaaaaaaaa",
+      "/music/watch/dQw4w9WgXcQ?list=WL",
+      "/music/watch/aaaaaaaaaaa?list=WL",
     ]);
     fireEvent.click(
       screen.getByRole("button", { name: "„Newest“ aus „Später ansehen“ entfernen" }),

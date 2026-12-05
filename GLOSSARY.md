@@ -63,6 +63,27 @@ _Avoid_: background mode, podcast mode
 A user's own list of videos saved to watch later.
 _Avoid_: bookmarks, playlist
 
+**Playlist**:
+A list of videos someone made on YouTube. Bom Time plays it but never
+changes it; it always shows the playlist as it is on YouTube now.
+_Avoid_: list, queue, mix (for playlists in general)
+
+**Saved Playlist**:
+A **Playlist** a user keeps in their own collection to come back to. Each
+user has their own; saving copies nothing, so the videos stay whatever the
+playlist holds on YouTube.
+_Avoid_: favourite, bookmark, library
+
+**Autoplay**:
+Going on to the next video by itself when one ends, but only while playing
+a **Playlist** or **Watch Later**; a single video just stops. It keeps going
+in **Audio-only mode** with the phone locked.
+_Avoid_: up next, continuous play, recommendations
+
+**Shuffle**:
+Playing a **Playlist** in random order. On unless the user turns it off.
+_Avoid_: random mode
+
 **Progress**:
 How far a user got in a video and when they last watched it. Watching resumes
 from it, unless the user saw 95% or more: then the video counts as watched and
@@ -74,3 +95,8 @@ A part of a video that the SponsorBlock community marked as a sponsor,
 self-promotion, interaction reminder, intro or outro, and that is skipped
 automatically. Each user chooses which of these kinds are skipped.
 _Avoid_: ad (that is YouTube's own advertising), sponsor (for all kinds)
+
+**Download**:
+A video saved as a file on a user's device, with picture and sound or with sound only,
+to play outside Bom Time. Bom Time keeps no copy. Either User may download.
+_Avoid_: save (that is Watch Later), offline mode, export

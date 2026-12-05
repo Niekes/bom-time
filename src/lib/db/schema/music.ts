@@ -61,3 +61,18 @@ export const watchLater = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.videoId] })],
 );
+
+/** A Playlist the user saved (glossary: Saved Playlist), with its title and owner then. */
+export const savedPlaylists = pgTable(
+  "saved_playlist",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    playlistId: text("playlist_id").notNull(),
+    title: text("title").notNull(),
+    author: text("author").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.playlistId] })],
+);

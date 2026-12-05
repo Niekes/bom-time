@@ -13,6 +13,7 @@ export const metadata = dashboardMetadata;
 const TABS = [
   { href: ROUTES.music, label: "nav.feed" },
   { href: ROUTES.musicSubscriptions, label: "nav.subscriptions" },
+  { href: ROUTES.musicPlaylists, label: "nav.playlists" },
   { href: ROUTES.musicWatchLater, label: "nav.watchLater" },
   { href: ROUTES.musicHistory, label: "nav.history" },
 ] as const;

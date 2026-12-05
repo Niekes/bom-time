@@ -4,12 +4,24 @@ import { useTranslations } from "next-intl";
 
 import { useSearch } from "@/features/music/api/use-search";
 import { LoadMore } from "@/features/music/components/load-more";
-import { ChannelCard, VideoCard } from "@/features/music/components/search-results";
+import { ChannelCard, PlaylistCard, VideoCard } from "@/features/music/components/search-results";
 import type { SearchItem } from "@/features/music/types/search";
 
-const keyOf = (item: SearchItem) => (item.type === "video" ? item.videoId : item.channelId);
+const keyOf = (item: SearchItem) => {
+  if (item.type === "video") return item.videoId;
+  return item.type === "channel" ? item.channelId : item.playlistId;
+};
 
-/** The results for one query: videos and channels, with "load more". */
+const Card = ({ item }: { item: SearchItem }) => {
+  if (item.type === "video") return <VideoCard video={item} />;
+  return item.type === "channel" ? (
+    <ChannelCard channel={item} />
+  ) : (
+    <PlaylistCard playlist={item} />
+  );
+};
+
+/** The results for one query: videos, channels and playlists, with "load more". */
 export const SearchPanel = ({ query }: { query: string }) => {
   const t = useTranslations();
   const search = useSearch(query);
@@ -26,7 +38,7 @@ export const SearchPanel = ({ query }: { query: string }) => {
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
           <li key={keyOf(item)}>
-            {item.type === "video" ? <VideoCard video={item} /> : <ChannelCard channel={item} />}
+            <Card item={item} />
           </li>
         ))}
       </ul>

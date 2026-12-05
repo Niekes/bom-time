@@ -53,7 +53,9 @@ with `gh label create ready-for-agent --description "Ready for an agent to imple
    Scaffold new code with `pnpm gen component|feature <name>`, and make
    sure `pnpm verify` passes before the commit. Repeat 3 and 4 for each
    unblocked ticket.
-5. **Open a PR** (see [Pull requests](#pull-requests)).
+5. **Open a PR** (see [Pull requests](#pull-requests)). Merged to `main`
+   and green in CI means live: CI's `deploy` job ships it
+   ([README](../README.md#deploy)).
 
 Side skills for when the main flow is not the right fit: `/grilling`
 (stress-test a plan without touching docs), `/prototype` (throwaway answer

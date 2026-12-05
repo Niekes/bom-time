@@ -20,6 +20,7 @@ describe("MusicLayout", () => {
     expect(tabs.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/music",
       "/music/subscriptions",
+      "/music/playlists",
       "/music/watch-later",
       "/music/history",
     ]);
