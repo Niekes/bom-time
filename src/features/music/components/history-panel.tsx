@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { ROUTES } from "@/const/routes";
 import { useHistory, useRemoveFromHistory } from "@/features/music/api/use-history";
 import { VideoCard } from "@/features/music/components/search-results";
+import { VideoGridSkeleton } from "@/features/music/components/skeletons";
 import type { HistoryEntry } from "@/features/music/types/progress";
 import { watchedShare } from "@/features/music/utils/progress";
 
@@ -27,7 +28,7 @@ export const HistoryPanel = () => {
   const history = useHistory();
   const remove = useRemoveFromHistory();
 
-  if (history.isPending) return <p className="text-muted-foreground">{t("music.loading")}</p>;
+  if (history.isPending) return <VideoGridSkeleton />;
   if (!history.data) return <p role="alert">{t("music.historyFailed")}</p>;
   if (history.data.length === 0) return <p>{t("music.historyEmpty")}</p>;
   return (

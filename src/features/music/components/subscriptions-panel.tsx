@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { AppButton } from "@/components/app-button";
 import { ROUTES } from "@/const/routes";
 import { useSetSubscribed, useSubscriptions } from "@/features/music/api/use-subscriptions";
+import { ListSkeleton } from "@/features/music/components/skeletons";
 
 /** The channels the user subscribed to, each with a way to unsubscribe. */
 export const SubscriptionsPanel = () => {
@@ -14,7 +15,7 @@ export const SubscriptionsPanel = () => {
   const subscriptions = useSubscriptions();
   const setSubscribed = useSetSubscribed();
 
-  if (subscriptions.isPending) return <p className="text-muted-foreground">{t("music.loading")}</p>;
+  if (subscriptions.isPending) return <ListSkeleton />;
   if (!subscriptions.data) return <p role="alert">{t("music.subscriptionsFailed")}</p>;
   if (subscriptions.data.length === 0) return <p>{t("music.noSubscriptions")}</p>;
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { ROUTES } from "@/const/routes";
@@ -15,6 +15,12 @@ type VideoCardProps = {
   detail?: string;
   /** The list the video plays from, with Autoplay */
   list?: string;
+};
+
+// The watch page has no loading screen (it would cut off the player when a list skips), so the card shows the wait
+const PendingCover = () => {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="absolute inset-0 animate-pulse bg-background/60" /> : null;
 };
 
 export const VideoCard = ({ video, detail, list }: VideoCardProps) => {
@@ -32,6 +38,7 @@ export const VideoCard = ({ video, detail, list }: VideoCardProps) => {
           sizes="(min-width: 640px) 33vw, 100vw"
           className="object-cover"
         />
+        <PendingCover />
         <span className="absolute right-1 bottom-2 rounded bg-black/80 px-1 text-xs text-white">
           {formatDuration(video.lengthSeconds)}
         </span>
