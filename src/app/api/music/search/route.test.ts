@@ -158,3 +158,44 @@ describe("GET /api/music/search: later pages and failures", () => {
     expect((await search("q=fado")).status).toBe(502);
   });
 });
+
+describe("GET /api/music/search: playlists", () => {
+  it("shows playlists with their first video's thumbnail through the proxy, but no mixes", async () => {
+    const playlist = {
+      type: "playlist",
+      title: "Fado classics",
+      playlistId: "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV",
+      playlistThumbnail: "https://i.ytimg.com/vi/VGgIlLfVEmQ/hq720.jpg?sqp=abc",
+      author: "Someone",
+      authorId: "UC8CgXY0aUdnfMyBFnCUyUtQ",
+      videoCount: 32,
+      videos: [],
+    };
+    upstream({
+      all: [
+        playlist,
+        { ...playlist, playlistId: "PL2xePK_DcKeKgkWmn6Z", playlistThumbnail: "https://x/y.jpg" },
+        { ...playlist, playlistId: "RDVGgIlLfVEmQ" },
+      ],
+    });
+
+    expect((await page("q=fado&page=2")).items).toEqual([
+      {
+        type: "playlist",
+        playlistId: "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV",
+        title: "Fado classics",
+        author: "Someone",
+        videoCount: 32,
+        thumbnail: "/api/music/stream/vi/VGgIlLfVEmQ/mqdefault.jpg",
+      },
+      {
+        type: "playlist",
+        playlistId: "PL2xePK_DcKeKgkWmn6Z",
+        title: "Fado classics",
+        author: "Someone",
+        videoCount: 32,
+        thumbnail: null,
+      },
+    ]);
+  });
+});

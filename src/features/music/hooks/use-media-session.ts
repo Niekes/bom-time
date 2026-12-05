@@ -8,11 +8,13 @@ type Track = { title: string; artist: string; artwork: string };
 
 /**
  * Shows the video on the lock screen and in the system's media controls, with play, pause
- * and seeking, so Audio-only mode can be run without unlocking the phone.
+ * and seeking, so Audio-only mode can be run without unlocking the phone. Playing from a list
+ * adds next and previous; previous on the first video goes back to its start.
  */
 export const useMediaSession = (
   video: RefObject<HTMLVideoElement | null>,
   { title, artist, artwork }: Track,
+  onSkip?: (step: 1 | -1) => boolean,
 ) => {
   useEffect(() => {
     const element = video.current;
@@ -40,10 +42,21 @@ export const useMediaSession = (
       ["seekforward", seek(1)],
       ["seekto", (details) => (element.currentTime = details.seekTime ?? element.currentTime)],
     ];
+    if (onSkip) {
+      handlers.push(
+        ["nexttrack", () => onSkip(1)],
+        [
+          "previoustrack",
+          () => {
+            if (!onSkip(-1)) element.currentTime = 0;
+          },
+        ],
+      );
+    }
     for (const [action, handler] of handlers) session.setActionHandler(action, handler);
     return () => {
       session.metadata = null;
       for (const [action] of handlers) session.setActionHandler(action, null);
     };
-  }, [video, title, artist, artwork]);
+  }, [video, title, artist, artwork, onSkip]);
 };

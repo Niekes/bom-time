@@ -16,6 +16,7 @@ export const de = {
     toSignIn: "Schon registriert? Anmelden",
   },
   nav: {
+    playlists: "Playlists",
     watchLater: "Später ansehen",
     history: "Verlauf",
     subscriptions: "Abonnements",
@@ -88,6 +89,23 @@ export const de = {
     watchLaterFailed: "Die Liste konnte nicht geladen werden. Lade die Seite neu.",
     watchLaterEmpty: "Hier erscheinen die Videos, die du dir für später merkst.",
     removeFromWatchLater: "„{title}“ aus „Später ansehen“ entfernen",
+    playlist: "Playlist",
+    playlistVideos: "{count, plural, one {# Video} other {# Videos}}",
+    playlistsTitle: "Playlists",
+    playlistsFailed: "Die Playlists konnten nicht geladen werden. Lade die Seite neu.",
+    playlistsEmpty:
+      "Hier erscheinen die Playlists, die du speicherst. Such eine Playlist oder füge einen Playlist-Link ein.",
+    removePlaylist: "„{title}“ aus deinen Playlists entfernen",
+    savePlaylist: "Playlist speichern",
+    playlistSaved: "Gespeichert",
+    playlistUnavailable:
+      "Diese Playlist lässt sich nicht laden: YouTube hat sie gelöscht oder privat gemacht, oder Invidious ist gerade nicht erreichbar. Eine gespeicherte Playlist kannst du unter „Playlists“ entfernen.",
+    playlistGone:
+      "Lässt sich nicht laden: auf YouTube gelöscht oder privat, oder Invidious ist nicht erreichbar",
+    playlistCapped: "Abgespielt werden nur die ersten {max} Videos.",
+    playlistEmpty: "Diese Playlist hat keine Videos, die sich abspielen lassen.",
+    play: "Abspielen",
+    shuffle: "Zufällige Reihenfolge",
     downloadInSafari: "In Safari herunterladen",
     downloadVideo: "Video herunterladen ({quality}, {size})",
     downloadAudio: "Audio herunterladen ({size})",

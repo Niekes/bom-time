@@ -110,3 +110,36 @@ describe("SearchPanel: empty and failed", () => {
     expect(screen.getByText("Video aaaaaaaaaaa")).toBeTruthy();
   });
 });
+
+describe("SearchPanel: playlists", () => {
+  it("lists playlists, each opening its page, with or without a cover", async () => {
+    const playlist = (playlistId: string, thumbnail: string | null): SearchItem => ({
+      type: "playlist",
+      playlistId,
+      title: `Playlist ${playlistId}`,
+      author: "Someone",
+      videoCount: 32,
+      thumbnail,
+    });
+    fetchMock.mockReturnValueOnce(
+      answer({
+        items: [
+          playlist(
+            "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV",
+            "/api/music/stream/vi/VGgIlLfVEmQ/mqdefault.jpg",
+          ),
+          playlist("PL2xePK_DcKeKgkWmn6Z", null),
+        ],
+        next: null,
+      }),
+    );
+
+    render(<SearchPanel query="fado" />, { wrapper });
+
+    expect(await screen.findByText("Playlist PL2xePK_DcKeKgkWmn6Z")).toBeTruthy();
+    expect(href(/Playlist PLxePK/)).toBe("/music/playlist/PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV");
+    expect(screen.getAllByText("Playlist · Someone")).toHaveLength(2);
+    expect(screen.getAllByText("32 Videos")).toHaveLength(2);
+    expect(document.querySelectorAll("img")).toHaveLength(1);
+  });
+});

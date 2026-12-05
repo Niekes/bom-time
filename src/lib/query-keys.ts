@@ -9,6 +9,7 @@ export const queryKeys = createQueryKeyStore({
     subscriptions: null,
     feed: null,
     watchLater: null,
+    savedPlaylists: null,
     downloads: (videoId: string) => [videoId],
   },
 });
