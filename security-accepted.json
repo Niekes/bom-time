@@ -10,5 +10,11 @@
       "count": 1,
       "reason": "Called only by client hooks with same-origin /api paths"
     }
+  },
+  "src/features/music/server/invidious.ts": {
+    "ssrf": {
+      "count": 1,
+      "reason": "The one fetch to Invidious: the host is INVIDIOUS_URL from the environment and every path is built from fixed prefixes and checked video ids (the stream proxy allows only the manifest, companion/videoplayback and companion captions), so a browser cannot pick the destination"
+    }
   }
 }

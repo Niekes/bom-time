@@ -11,6 +11,7 @@ export const de = {
   nav: {
     home: "Start",
     profile: "Profil",
+    music: "Musik",
     signOut: "Abmelden",
     signOutFailed: "Abmelden fehlgeschlagen. Du bist noch angemeldet.",
   },
@@ -19,6 +20,16 @@ export const de = {
     title: "Profil",
     language: "Sprache",
     saveFailed: "Die Sprache konnte nicht gespeichert werden.",
+  },
+  music: {
+    title: "Musik",
+    views: "{count, plural, one {# Aufruf} other {# Aufrufe}}",
+    playbackFailed:
+      "Die Wiedergabe ist fehlgeschlagen. Lade die Seite neu, um es erneut zu versuchen.",
+    unavailable:
+      "Dieses Video lässt sich nicht abspielen: Es wurde entfernt, ist privat oder gesperrt.",
+    upstream:
+      "Invidious oder YouTube ist gerade nicht erreichbar. Das liegt nicht an deiner Verbindung; versuche es später erneut.",
   },
   errors: {
     title: "Etwas ist schiefgelaufen",

@@ -5,7 +5,7 @@ import { ROUTES } from "@/const/routes";
 import { auth } from "@/lib/auth";
 import { LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS } from "@/lib/i18n/config";
 
-// Pages under /dashboard need a session; API routes check auth themselves (route-auth.test.ts)
+// Pages under /dashboard and /music need a session; API routes check auth themselves (route-auth.test.ts)
 export const proxy = async (request: NextRequest) => {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) {
@@ -24,4 +24,5 @@ export const proxy = async (request: NextRequest) => {
   return response;
 };
 
-export const config = { matcher: ["/dashboard/:path*"] };
+// Keep in step with GUARDED in src/lib/architecture/route-auth.test.ts
+export const config = { matcher: ["/dashboard/:path*", "/music/:path*"] };
