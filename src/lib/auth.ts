@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 
+import { SKIP_CATEGORIES } from "@/const/skip-categories";
 import { signUpRegistration } from "@/lib/auth/sign-up";
 import { db } from "@/lib/db/drizzle";
 import { accounts, passkeys, rateLimits, sessions, users, verifications } from "@/lib/db/schema";
@@ -28,8 +29,13 @@ export const auth = betterAuth({
   // Passkeys are the only sign-in; email and password stays off (ADR 0007). Deleting a passkey
   // goes through /api/profile/passkeys/[id], which keeps the last one atomically
   disabledPaths: ["/passkey/delete-passkey"],
-  // Set through PUT /api/profile/locale, never by the sign-up or update-user endpoints
-  user: { additionalFields: { locale: { type: "string", defaultValue: "de", input: false } } },
+  // Set through PUT /api/profile/locale and /skip-categories, never by sign-up or update-user
+  user: {
+    additionalFields: {
+      locale: { type: "string", defaultValue: "de", input: false },
+      skipCategories: { type: "string[]", defaultValue: [...SKIP_CATEGORIES], input: false },
+    },
+  },
   plugins: [
     admin({ defaultRole: "member" }),
     passkey({
