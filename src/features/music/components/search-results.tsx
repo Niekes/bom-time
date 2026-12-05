@@ -34,22 +34,24 @@ export const VideoCard = ({ video }: { video: SearchVideo }) => {
   );
 };
 
-// Not a link yet: the channel page arrives with #6
 export const ChannelCard = ({ channel }: { channel: SearchChannel }) => {
   const t = useTranslations();
   return (
-    <div className="flex items-center gap-3">
+    <Link
+      href={`${ROUTES.musicChannel}/${channel.channelId}`}
+      className="group flex items-center gap-3"
+    >
       <div className="size-16 shrink-0 overflow-hidden rounded-full bg-muted">
         {channel.thumbnail && (
           <Image src={channel.thumbnail} alt="" width={64} height={64} unoptimized />
         )}
       </div>
       <span className="grid">
-        <span className="font-medium">{channel.name}</span>
+        <span className="font-medium group-hover:underline">{channel.name}</span>
         <span className="text-sm text-muted-foreground">
           {t("music.subscribers", { count: channel.subCount })}
         </span>
       </span>
-    </div>
+    </Link>
   );
 };

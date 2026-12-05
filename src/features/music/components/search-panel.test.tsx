@@ -52,6 +52,7 @@ describe("SearchPanel", () => {
     expect(await screen.findByText("Video VGgIlLfVEmQ")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith("/api/music/search?q=am%C3%A1lia&page=1", undefined);
     expect(href(/Video VGgIlLfVEmQ/)).toBe("/music/watch/VGgIlLfVEmQ");
+    expect(href(/Amália Rodrigues - Official/)).toBe("/music/channel/UC8CgXY0aUdnfMyBFnCUyUtQ");
     expect(screen.getByText("3:42")).toBeTruthy();
     expect(screen.getByText("Amália Rodrigues - Official")).toBeTruthy();
     expect(screen.getByText("82.900 Abonnenten")).toBeTruthy();

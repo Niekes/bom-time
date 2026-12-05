@@ -25,7 +25,7 @@ const page = async (id: string) =>
   render(await WatchPage({ params: Promise.resolve({ id }) }), { wrapper: IntlWrapper });
 
 describe("WatchPage", () => {
-  it("plays the video under its title, with channel, date, views and description", async () => {
+  it("plays the video under its title, with a link to its channel, date, views and description", async () => {
     mockGetVideo.mockResolvedValue({
       ok: true,
       video: {
@@ -33,6 +33,7 @@ describe("WatchPage", () => {
         title: "Never Gonna Give You Up",
         description: "The official video",
         author: "Rick Astley",
+        authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
         published: 1256342400,
         viewCount: 1843938111,
         captions: [],
@@ -44,7 +45,11 @@ describe("WatchPage", () => {
     expect(mockGetVideo).toHaveBeenCalledWith("dQw4w9WgXcQ");
     expect(screen.getByRole("heading").textContent).toBe("Never Gonna Give You Up");
     expect(screen.getByTestId("dQw4w9WgXcQ")).toBeTruthy();
-    expect(screen.getByText("Rick Astley · 24.10.2009 · 1.843.938.111 Aufrufe")).toBeTruthy();
+    const channel = screen.getByRole("link", { name: "Rick Astley" });
+    expect(channel.getAttribute("href")).toBe("/music/channel/UCuAXFkgsw1L7xaCfnd5JJOw");
+    expect(channel.parentElement?.textContent).toBe(
+      "Rick Astley · 24.10.2009 · 1.843.938.111 Aufrufe",
+    );
     expect(screen.getByText("The official video")).toBeTruthy();
   });
 
