@@ -7,33 +7,30 @@ import { IntlWrapper } from "@/lib/i18n/test-intl";
 
 const { push, signIn } = vi.hoisted(() => ({
   push: vi.fn<(path: string) => void>(),
-  signIn: vi.fn<(input: unknown) => Promise<{ error: { message?: string } | null }>>(),
+  signIn: vi.fn<() => Promise<{ error: { message?: string } | null }>>(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/lib/auth-client", () => ({ authClient: { signIn: { email: signIn } } }));
+vi.mock("@/lib/auth-client", () => ({ authClient: { signIn: { passkey: signIn } } }));
+const signUp = vi.hoisted(() => ({ open: false }));
+vi.mock("@/lib/auth/sign-up", () => ({ isSignUpOpen: () => signUp.open }));
 
 const { default: SignInPage } = await import("@/app/sign-in/page");
 
-const FAILED = "Anmeldung fehlgeschlagen. Bitte prüfe E-Mail und Passwort.";
+const SUBMIT = "Mit Passkey anmelden";
+const FAILED = "Anmeldung fehlgeschlagen. Bitte versuche es noch einmal.";
 const queryClient = new QueryClient();
-const renderPage = () =>
-  render(<SignInPage />, {
+const renderPage = (signUpOpen = false) => {
+  signUp.open = signUpOpen;
+  return render(<SignInPage />, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={queryClient}>
         <IntlWrapper>{children}</IntlWrapper>
       </QueryClientProvider>
     ),
   });
-
-const fill = (label: string, value: string) => {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 };
 
-const submit = () => {
-  fill("E-Mail", "a@example.com");
-  fill("Passwort", "password123");
-  fireEvent.click(screen.getByRole("button", { name: "Anmelden" }));
-};
+const submitButton = () => screen.getByRole<HTMLButtonElement>("button", { name: SUBMIT });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -41,41 +38,52 @@ beforeEach(() => {
 });
 
 describe("SignInPage", () => {
-  it("signs in and returns to the requested page", async () => {
+  it("signs in with a passkey and returns to the requested page", async () => {
     signIn.mockResolvedValue({ error: null });
     queryClient.setQueryData(["previous-user"], "their data");
     renderPage();
 
-    submit();
+    fireEvent.click(submitButton());
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith("/dashboard/x");
     });
-    expect(signIn).toHaveBeenCalledWith({ email: "a@example.com", password: "password123" });
     expect(queryClient.getQueryCache().getAll()).toEqual([]);
   });
 
-  it("offers no way to create an account", () => {
+  it("asks for no email or password", () => {
     renderPage();
 
+    expect(screen.getByRole("heading").textContent).toBe("Anmelden");
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.queryByLabelText("Name")).toBeNull();
   });
 
-  it("shows a translated error and keeps what the user typed", async () => {
-    signIn.mockResolvedValue({ error: { message: "Invalid email or password" } });
-    renderPage();
+  it("links to sign-up only while it is open", () => {
+    const { unmount } = renderPage();
+    expect(screen.queryByRole("link")).toBeNull();
+    unmount();
 
-    submit();
-
-    expect((await screen.findByRole("alert")).textContent).toBe(FAILED);
-    expect(push).not.toHaveBeenCalled();
-    expect(screen.getByLabelText<HTMLInputElement>("E-Mail").value).toBe("a@example.com");
+    renderPage(true);
+    expect(screen.getByRole("link", { name: "Neu hier? Registrieren" }).getAttribute("href")).toBe(
+      "/sign-up",
+    );
   });
 });
 
-describe("SignInPage while a request runs", () => {
-  it("keeps the submit button disabled until it navigates, so a double click sends one request", async () => {
+describe("SignInPage when the ceremony fails or is still running", () => {
+  it("shows a translated error and re-enables the button when sign-in fails or throws", async () => {
+    signIn.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderPage();
+
+    fireEvent.click(submitButton());
+
+    expect((await screen.findByRole("alert")).textContent).toBe(FAILED);
+    expect(push).not.toHaveBeenCalled();
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it("keeps the button disabled until it navigates, so a double click starts one ceremony", async () => {
     let finish = (_value: { error: null }) => {};
     signIn.mockReturnValue(
       new Promise((resolve) => {
@@ -84,28 +92,13 @@ describe("SignInPage while a request runs", () => {
     );
     renderPage();
 
-    submit();
-    fireEvent.click(screen.getByRole("button", { name: "Anmelden" }));
+    fireEvent.click(submitButton());
+    fireEvent.click(submitButton());
     finish({ error: null });
 
     await waitFor(() => {
       expect(push).toHaveBeenCalled();
     });
     expect(signIn).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Anmelden" }).disabled).toBe(true);
-  });
-});
-
-describe("SignInPage on a network error", () => {
-  it("shows an error and re-enables the button when the request throws", async () => {
-    signIn.mockRejectedValue(new TypeError("Failed to fetch"));
-    renderPage();
-
-    submit();
-
-    expect((await screen.findByRole("alert")).textContent).toBe(FAILED);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Anmelden" }).disabled).toBe(
-      false,
-    );
   });
 });

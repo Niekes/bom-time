@@ -8,9 +8,9 @@ const { setUserLocale } = await import("./locale");
 
 describe("setUserLocale", () => {
   it("stores the locale on the user's row", async () => {
-    await setUserLocale("u1", "pt-PT");
+    await setUserLocale("u1", "pt-BR");
 
     expect(mocks.calls.map((call) => call.method)).toEqual(["update", "set", "where"]);
-    expect(mocks.calls[1]?.args).toEqual([{ locale: "pt-PT" }]);
+    expect(mocks.calls[1]?.args).toEqual([{ locale: "pt-BR" }]);
   });
 });

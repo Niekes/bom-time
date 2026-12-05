@@ -2,8 +2,9 @@
 
 - **Path alias**: `@/*` → `./src/*`. Pages and routes import only through it.
 - **Auth**: Better Auth (`src/lib/auth.ts`, client in `src/lib/auth-client.ts`),
-  email and password plus the admin plugin (roles `member` and `admin`).
-  Sign-up is off: `pnpm db:seed` creates the two accounts from `SEED_*` env vars.
+  passkeys only plus the admin plugin (roles `member` and `admin`). Sign-up
+  is a first passkey registration, open only with `SIGNUP_ENABLED=true`; its
+  server hooks live in `src/lib/auth/sign-up.ts` ([ADR 0006](adr/0006-passkey-only-auth.md)).
   `getUser()` from `src/lib/db/queries.ts` resolves the session on the server.
   Admin route handlers wrap themselves in `withAdmin` from
   `src/lib/auth/middleware.ts`; every other handler opens with
@@ -47,8 +48,7 @@
 - **Environment**: every variable is declared in the zod schema in
   `src/lib/env.ts` and in `.env.example`; read `env`, never `process.env`.
   Exceptions: `NODE_ENV` (set by Next.js, read as in `env.ts`), and scripts in
-  `scripts/` that the app never runs, which validate their own variables
-  (`scripts/seed.ts`: `SEED_*`, still listed in `.env.example`).
+  `scripts/` that the app never runs, which validate their own variables.
 - **Import ordering**: enforced by `simple-import-sort`. `vp check --fix` fixes it.
 - **Function style**: `const` arrow functions only, never `function`
   declarations. Pages and layouts export at the bottom:

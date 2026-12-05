@@ -22,6 +22,27 @@
       "when": 1796476498772,
       "tag": "0002_cool_luminals",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796482539282,
+      "tag": "0003_lowly_cyclops",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796482539829,
+      "tag": "0004_pt_br_locale",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796482551399,
+      "tag": "0005_bent_kat_farrell",
+      "breakpoints": true
     }
   ]
 }

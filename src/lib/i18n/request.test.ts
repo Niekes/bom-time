@@ -29,17 +29,17 @@ beforeEach(() => {
 
 describe("request config", () => {
   it("uses the locale cookie of a signed-in user", async () => {
-    cookie.value = "pt-PT";
+    cookie.value = "pt-BR";
     acceptLanguage.value = "de";
 
-    expect(await resolve()).toEqual({ locale: "pt-PT", messages: pt });
+    expect(await resolve()).toEqual({ locale: "pt-BR", messages: pt });
   });
 
   it("falls back to the browser language when the cookie is missing or unknown", async () => {
     cookie.value = "fr";
     acceptLanguage.value = "pt-BR";
 
-    expect(await resolve()).toEqual({ locale: "pt-PT", messages: pt });
+    expect(await resolve()).toEqual({ locale: "pt-BR", messages: pt });
   });
 
   it("defaults to German", async () => {

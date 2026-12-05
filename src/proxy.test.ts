@@ -24,13 +24,13 @@ describe("proxy", () => {
   });
 
   it("mirrors the user's stored locale into the cookie for this render and the browser", async () => {
-    mockGetSession.mockResolvedValue({ user: { id: "u1", locale: "pt-PT" } });
+    mockGetSession.mockResolvedValue({ user: { id: "u1", locale: "pt-BR" } });
 
     const res = await proxy(request("/dashboard", "NEXT_LOCALE=de"));
 
     expect(res.headers.get("x-middleware-next")).toBe("1");
-    expect(res.cookies.get("NEXT_LOCALE")?.value).toBe("pt-PT");
-    expect(res.headers.get("x-middleware-request-cookie")).toContain("NEXT_LOCALE=pt-PT");
+    expect(res.cookies.get("NEXT_LOCALE")?.value).toBe("pt-BR");
+    expect(res.headers.get("x-middleware-request-cookie")).toContain("NEXT_LOCALE=pt-BR");
   });
 
   it("sends a visitor to sign-in and remembers where they were going", async () => {

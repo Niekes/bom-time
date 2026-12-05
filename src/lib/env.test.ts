@@ -19,7 +19,11 @@ afterEach(() => {
 
 describe("env", () => {
   it("returns only the parsed variables when the environment is valid", async () => {
-    expect(await loadEnv(VALID)).toEqual(VALID);
+    expect(await loadEnv(VALID)).toEqual({ ...VALID, SIGNUP_ENABLED: false });
+  });
+
+  it("opens sign-up only when SIGNUP_ENABLED is true", async () => {
+    expect((await loadEnv({ ...VALID, SIGNUP_ENABLED: "true" })).SIGNUP_ENABLED).toBe(true);
   });
 
   it("throws and names the invalid variable when a production server starts", async () => {

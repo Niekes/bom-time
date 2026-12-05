@@ -14,7 +14,6 @@
     "db:migrate": "drizzle-kit migrate",
     "db:setup": "drizzle-kit generate && drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx scripts/seed.ts",
     "gen": "plop",
     "arch:diagram": "tsx scripts/arch-diagram.ts",
     "size:scan": "tsx scripts/find-large-functions.ts",
@@ -27,6 +26,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
+    "@better-auth/passkey": "^1.7.29",
     "@tanstack/react-query": "^5.108.4",
     "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",

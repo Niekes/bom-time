@@ -5,6 +5,8 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.url(),
   TRUSTED_PROXIES: z.string().optional(),
+  // Sign-up is closed unless this is "true" (ADR 0006)
+  SIGNUP_ENABLED: z.stringbool().default(false),
 });
 
 type Env = z.infer<typeof envSchema>;

@@ -6,7 +6,7 @@
 ## Context
 
 Bom Time is used by two people who read different languages, German and
-European Portuguese, often on the same links. A locale prefix in the URL
+Brazilian Portuguese, often on the same links. A locale prefix in the URL
 (`/de/…`, `/pt/…`) would make a shared link open in the sender's language.
 Translations must not drift: a missing Portuguese text or a mistyped key
 should fail the build, not show a raw key.
