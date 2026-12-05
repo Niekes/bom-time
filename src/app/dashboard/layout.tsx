@@ -23,6 +23,9 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
           <Link href={ROUTES.musicHistory} className="font-medium">
             {t("nav.history")}
           </Link>
+          <Link href={ROUTES.musicWatchLater} className="font-medium">
+            {t("nav.watchLater")}
+          </Link>
           <Link href={ROUTES.musicSubscriptions} className="font-medium">
             {t("nav.subscriptions")}
           </Link>

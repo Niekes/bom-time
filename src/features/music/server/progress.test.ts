@@ -51,6 +51,15 @@ describe("saveProgress", () => {
   });
 });
 
+describe("saveProgress: Watch Later", () => {
+  it("takes a video watched to the end off the user's Watch Later", async () => {
+    await saveProgress("u1", "dQw4w9WgXcQ", { position: 202, duration: 212, ...SNAPSHOT });
+
+    expect(methods()).toEqual(["insert", "values", "onConflictDoUpdate", "delete", "where"]);
+    expect(whereOf()).toMatchObject({ params: ["u1", "dQw4w9WgXcQ"] });
+  });
+});
+
 describe("getProgress", () => {
   it("returns the saved position, or null", async () => {
     mocks.results.push([{ position: 61, duration: 212 }], []);

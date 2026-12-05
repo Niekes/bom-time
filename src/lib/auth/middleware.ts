@@ -50,3 +50,36 @@ export const parseInput = <T>(
 /** Validates a JSON body; on failure returns the 400 response to send. */
 export const parseBody = async <T>(request: Request, schema: z.ZodType<T>) =>
   parseInput(await request.json().catch(() => null), schema);
+
+/** What a route keyed by a URL param does for the checked id; null answers { ok: true }. */
+type ParamChange = (request: Request, userId: string, id: string) => Promise<Response | null>;
+
+/**
+ * The handler of a route keyed by a URL param ([id], [channelId]): checks the param, then runs
+ * the change for the user. Wrap it in withUser.
+ */
+export const forParam =
+  <K extends string>(key: K, schema: z.ZodType<string>, change: ParamChange) =>
+  async (request: Request, ctx: { params: Promise<Record<K, string>> }, user: { id: string }) => {
+    const id = parseInput((await ctx.params)[key], schema);
+    if (!id.ok) return id.response;
+    return (await change(request, user.id, id.data)) ?? NextResponse.json({ ok: true });
+  };
+
+/** A change that saves the request's checked JSON body for the id. */
+export const writeBody =
+  <T>(schema: z.ZodType<T>, write: (userId: string, id: string, body: T) => Promise<void>) =>
+  async (request: Request, userId: string, id: string) => {
+    const body = await parseBody(request, schema);
+    if (!body.ok) return body.response;
+    await write(userId, id, body.data);
+    return null;
+  };
+
+/** A change that deletes the user's row for the id. */
+export const deleteRow =
+  (remove: (userId: string, id: string) => Promise<void>) =>
+  async (_request: Request, userId: string, id: string) => {
+    await remove(userId, id);
+    return null;
+  };

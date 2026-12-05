@@ -18,6 +18,7 @@ export const pt: Messages = {
     toSignIn: "Já tem cadastro? Entrar",
   },
   nav: {
+    watchLater: "Assistir mais tarde",
     history: "Histórico",
     subscriptions: "Inscrições",
     home: "Início",
@@ -80,6 +81,12 @@ export const pt: Messages = {
       "Os vídeos novos dos canais em que você se inscrever aparecem aqui. Procure um canal e toque em “Inscrever-se”, na página dele ou abaixo de um dos vídeos.",
     feedEmpty: "Seus canais não publicaram vídeos nos últimos {days} dias.",
     audioOnly: "Só áudio",
+    watchLater: "Assistir mais tarde",
+    savedForLater: "Salvo",
+    watchLaterTitle: "Assistir mais tarde",
+    watchLaterFailed: "Não foi possível carregar a lista. Recarregue a página.",
+    watchLaterEmpty: "Os vídeos que você salvar para assistir mais tarde aparecem aqui.",
+    removeFromWatchLater: "Remover “{title}” de “Assistir mais tarde”",
     kinds: {
       sponsor: "Patrocínio",
       selfpromo: "Autopromoção",
