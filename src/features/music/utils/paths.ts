@@ -10,3 +10,12 @@ export const WATCH_LATER_LIST = "WL";
 /** The watch page of a video, played as part of a list (a Playlist id, or WL for Watch Later). */
 export const watchPath = (videoId: string, list?: string | null) =>
   `${ROUTES.musicWatch}/${videoId}${list ? `?${new URLSearchParams({ list })}` : ""}`;
+
+// Any id: the API checks it, and the app only links to real ones
+const WATCH = new RegExp(`^${ROUTES.musicWatch}/([^/]+)$`);
+
+/** The video and list a watch page link plays (see watchPath), or null for any other link. */
+export const watchTarget = (url: URL) => {
+  const videoId = WATCH.exec(url.pathname)?.[1];
+  return videoId ? { videoId, list: url.searchParams.get("list") } : null;
+};

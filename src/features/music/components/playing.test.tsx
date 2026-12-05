@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import Link from "next/link";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { PlayingProvider, usePlaying } from "@/features/music/components/playing";
+import type { Playing, PlayingData } from "@/features/music/types/playing";
+
+const { fetchPlaying, session } = vi.hoisted(() => ({
+  fetchPlaying: vi.fn<(videoId: string, list: string | null) => Promise<PlayingData>>(),
+  session: { last: null as { data: PlayingData; actions: Playing } | null },
+}));
+vi.mock("@/features/music/api/saved-progress", () => ({ fetchPlaying }));
+vi.mock("@/features/music/components/playing-session", () => ({
+  PlayingSession: (props: { data: PlayingData; actions: Playing }) => {
+    session.last = props;
+    return <div data-testid="session">{props.data.ok ? props.data.video.title : "failed"}</div>;
+  },
+}));
+
+const playing = (videoId: string): PlayingData =>
+  ({ ok: true, video: { videoId, title: videoId }, segments: [], list: null }) as never;
+
+const renderMusic = () =>
+  render(
+    <PlayingProvider>
+      <Link href="/music/watch/aaaaaaaaaaa?list=WL">watch</Link>
+      <Link href="/music/channel/UCuAXFkgsw1L7xaCfnd5JJOw">channel</Link>
+      <Link href="/music/watch/aaaaaaaaaaa" target="_blank">
+        new tab
+      </Link>
+      <a href="https://example.com/music/watch/aaaaaaaaaaa">elsewhere</a>
+      <span>text</span>
+    </PlayingProvider>,
+  );
+
+const click = (name: string, init: MouseEventInit = {}) => {
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init });
+  act(() => {
+    screen.getByText(name).dispatchEvent(event);
+  });
+  return event;
+};
+
+afterEach(() => {
+  cleanup();
+  fetchPlaying.mockReset();
+  session.last = null;
+});
+
+describe("PlayingProvider", () => {
+  it("plays a tapped video link in place, without leaving the page", async () => {
+    fetchPlaying.mockResolvedValue(playing("aaaaaaaaaaa"));
+    renderMusic();
+
+    const event = click("watch");
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(fetchPlaying).toHaveBeenCalledWith("aaaaaaaaaaa", "WL");
+    expect((await screen.findByTestId("session")).textContent).toBe("aaaaaaaaaaa");
+  });
+
+  it.each([
+    { metaKey: true },
+    { ctrlKey: true },
+    { shiftKey: true },
+    { altKey: true },
+    { button: 1 },
+  ])("leaves a link opened in a new tab or window to the browser (%o)", (init) => {
+    renderMusic();
+
+    expect(click("watch", init).defaultPrevented).toBe(false);
+    expect(fetchPlaying).not.toHaveBeenCalled();
+  });
+
+  it("leaves other clicks alone: a new-tab link, another site, plain text", () => {
+    renderMusic();
+
+    expect(click("new tab").defaultPrevented).toBe(false);
+    expect(click("elsewhere").defaultPrevented).toBe(false);
+    expect(click("text").defaultPrevented).toBe(false);
+    act(() => {
+      document.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(fetchPlaying).not.toHaveBeenCalled();
+  });
+
+  it("opens the full view when asked to, with the video's list", async () => {
+    fetchPlaying.mockResolvedValue({ ...playing("aaaaaaaaaaa"), list: { id: "WL" } } as never);
+    const { result } = renderHook(usePlaying, { wrapper: PlayingProvider });
+
+    act(() => {
+      result.current.play("aaaaaaaaaaa", "WL", true);
+    });
+
+    expect(result.current.open).toBe(true);
+    expect(await screen.findByTestId("session")).toBeTruthy();
+  });
+});
+
+describe("PlayingProvider: loading", () => {
+  it("plays only the last video asked for, whichever answer comes first", async () => {
+    let answerFirst: (data: PlayingData) => void = () => undefined;
+    fetchPlaying
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerFirst = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(playing("bbbbbbbbbbb"));
+    const { result } = renderHook(usePlaying, { wrapper: PlayingProvider });
+
+    act(() => {
+      result.current.play("aaaaaaaaaaa", null);
+      result.current.play("bbbbbbbbbbb", null);
+    });
+    expect((await screen.findByTestId("session")).textContent).toBe("bbbbbbbbbbb");
+    await act(async () => {
+      answerFirst(playing("aaaaaaaaaaa"));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId("session").textContent).toBe("bbbbbbbbbbb");
+  });
+
+  it("explains a video it cannot load, and closes the full view on any other link", async () => {
+    fetchPlaying.mockRejectedValue(new Error("offline"));
+    renderMusic();
+
+    click("watch");
+    expect((await screen.findByTestId("session")).textContent).toBe("failed");
+    expect(session.last?.data).toMatchObject({ ok: false, reason: "upstream" });
+
+    act(() => {
+      session.last?.actions.setOpen(true);
+    });
+    expect(session.last?.actions.open).toBe(true);
+    click("channel");
+    expect(session.last?.actions.open).toBe(false);
+  });
+
+  it("is only available inside Music", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    expect(() => renderHook(usePlaying)).toThrow(/PlayingProvider/);
+  });
+});

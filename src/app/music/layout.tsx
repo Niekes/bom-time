@@ -1,36 +1,25 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Suspense } from "react";
 
 import DashboardLayout, { metadata as dashboardMetadata } from "@/app/dashboard/layout";
 import { AppNavLink } from "@/components/app-nav-link";
 import { ROUTES } from "@/const/routes";
-import { SearchBox } from "@/features/music/components/search-box";
+import { PlayingProvider } from "@/features/music/components/playing";
 
-// Music shares the signed-in shell with the dashboard, plus a search box and its tabs on every page
+// Music shares the signed-in shell with the dashboard, plus its tabs and Playing on every page
 export const metadata = dashboardMetadata;
 
 const TABS = [
   { href: ROUTES.music, label: "nav.feed" },
-  { href: ROUTES.musicSubscriptions, label: "nav.subscriptions" },
-  { href: ROUTES.musicPlaylists, label: "nav.playlists" },
-  { href: ROUTES.musicWatchLater, label: "nav.watchLater" },
-  { href: ROUTES.musicHistory, label: "nav.history" },
+  { href: ROUTES.musicSearch, label: "nav.search" },
+  { href: ROUTES.musicLibrary, label: "nav.library" },
 ] as const;
 
 const MusicLayout = ({ children }: { children: ReactNode }) => {
   const t = useTranslations();
   return (
     <DashboardLayout>
-      {/* useSearchParams needs a Suspense boundary */}
-      <Suspense>
-        <SearchBox />
-      </Suspense>
-      {/* Swipes sideways when the tabs don't fit */}
-      <nav
-        aria-label={t("nav.musicSections")}
-        className="flex gap-4 overflow-x-auto border-b px-4 whitespace-nowrap"
-      >
+      <nav aria-label={t("nav.musicSections")} className="flex gap-6 border-b px-4">
         {TABS.map(({ href, label }) => (
           <AppNavLink
             key={href}
@@ -43,7 +32,7 @@ const MusicLayout = ({ children }: { children: ReactNode }) => {
           </AppNavLink>
         ))}
       </nav>
-      {children}
+      <PlayingProvider>{children}</PlayingProvider>
     </DashboardLayout>
   );
 };

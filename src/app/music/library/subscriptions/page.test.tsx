@@ -10,7 +10,7 @@ vi.mock("@/features/music/components/subscriptions-panel", () => ({
   SubscriptionsPanel: () => <div data-testid="subscriptions" />,
 }));
 
-const { default: SubscriptionsPage } = await import("@/app/music/subscriptions/page");
+const { default: SubscriptionsPage } = await import("@/app/music/library/subscriptions/page");
 
 describe("SubscriptionsPage", () => {
   it("frames the user's Subscriptions under its title", async () => {

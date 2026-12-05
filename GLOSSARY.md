@@ -83,7 +83,18 @@ _Avoid_: list, queue, mix (for playlists in general)
 A **Playlist** a user keeps in their own collection to come back to. Each
 user has their own; saving copies nothing, so the videos stay whatever the
 playlist holds on YouTube.
-_Avoid_: favourite, bookmark, library
+_Avoid_: favourite, bookmark, library (that is the whole collection)
+
+**Library**:
+Everything a user keeps in **Music**: their **Subscriptions**, **Saved
+Playlists**, **Watch Later** and history. Each user has their own.
+_Avoid_: collection, my music, favourites
+
+**Playing**:
+The one video a user is currently playing in **Music**. It keeps playing while
+the user moves around **Music** and only stops when the user stops it or picks
+another video.
+_Avoid_: now playing (that is the phone's own display), current track, player, queue
 
 **Autoplay**:
 Going on to the next video by itself when one ends, but only while playing

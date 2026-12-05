@@ -136,7 +136,9 @@ type Props = {
   video: Video;
   segments: SkipSegment[];
   /** Playing from a list: goes to the video after (1) or before (-1); false past an end */
-  onSkip?: (step: 1 | -1) => boolean;
+  onSkip?: ((step: 1 | -1) => boolean) | undefined;
+  /** Hands out the <video> while it is on the page, for controls elsewhere (the mini bar) */
+  onElement?: (element: HTMLVideoElement | null) => void;
 };
 
 type Track = Parameters<typeof useMediaSession>[1];
@@ -171,12 +173,54 @@ const usePlaybackControls = (
   }, [video, skip]);
 };
 
+type CaptionedVideoProps = {
+  ref: RefObject<HTMLVideoElement | null>;
+  videoId: string;
+  captions: Caption[];
+  poster: string;
+};
+
+/** The <video> with a <track> per caption, for the browser's own fullscreen player (iOS). */
+const CaptionedVideo = ({ ref, videoId, captions, poster }: CaptionedVideoProps) => {
+  const [first, ...rest] = captions;
+  return (
+    // The thumbnail shows while loading, and in Audio-only mode in place of the picture
+    <video ref={ref} autoPlay playsInline poster={poster} className="size-full">
+      {/* Written out, not mapped: the a11y lint only sees a literal captions <track> */}
+      <track kind="captions" {...trackProps(videoId, first)} />
+      {rest.map((caption) => (
+        <track key={caption.label} kind="captions" {...trackProps(videoId, caption)} />
+      ))}
+    </video>
+  );
+};
+
+/**
+ * What goes on around the playing video: saving Progress, the lock screen's controls and
+ * Autoplay, and handing the <video> to controls elsewhere (the mini bar) while it is on the page.
+ */
+const useAroundPlayback = (
+  video: RefObject<HTMLVideoElement | null>,
+  { videoId, title, author, authorId }: Video,
+  onSkip: Props["onSkip"],
+  onElement: Props["onElement"],
+) => {
+  useSaveProgress(video, videoId, { title, author, authorId });
+  // Larger for Now Playing, though YouTube pads it to 4:3 with black bars
+  const artwork = videoThumbnail(videoId, "hqdefault");
+  usePlaybackControls(video, { title, artist: author, artwork }, onSkip);
+  useEffect(() => {
+    onElement?.(video.current);
+    return () => onElement?.(null);
+  }, [video, onElement]);
+};
+
 /**
  * Plays a video through the stream proxy with shaka-player. The <track>s serve the
  * browser's own fullscreen player (iOS); shaka's menu gets the same captions.
  */
-export const MusicPlayer = ({ video: meta, segments, onSkip }: Props) => {
-  const { videoId, captions, title, author, authorId } = meta;
+export const MusicPlayer = ({ video: meta, segments, onSkip, onElement }: Props) => {
+  const { videoId, captions } = meta;
   const t = useTranslations();
   const locale = useLocale();
   const container = useRef<HTMLDivElement>(null);
@@ -184,15 +228,10 @@ export const MusicPlayer = ({ video: meta, segments, onSkip }: Props) => {
   const [failed, setFailed] = useState(false);
   const player = useShakaPlayer(container, video, meta, locale, setFailed);
   const { skipped, hold } = useSkipSegments(video, segments);
-  useSaveProgress(video, videoId, { title, author, authorId });
   const thumbnail = videoThumbnail(videoId);
-  // Larger for Now Playing, though YouTube pads it to 4:3 with black bars
-  const artwork = videoThumbnail(videoId, "hqdefault");
-  usePlaybackControls(video, { title, artist: author, artwork }, onSkip);
-
+  useAroundPlayback(video, meta, onSkip, onElement);
   const [audioOnly, switchAudioOnly] = useAudioOnly(player, video, meta, setFailed);
 
-  const [first, ...rest] = captions;
   if (failed) return <p role="alert">{t("music.playbackFailed")}</p>;
   return (
     <>
@@ -200,14 +239,7 @@ export const MusicPlayer = ({ video: meta, segments, onSkip }: Props) => {
         ref={container}
         className="relative aspect-video w-full overflow-hidden rounded-md bg-black"
       >
-        {/* The thumbnail shows while loading, and in Audio-only mode in place of the picture */}
-        <video ref={video} autoPlay playsInline poster={thumbnail} className="size-full">
-          {/* Written out, not mapped: the a11y lint only sees a literal captions <track> */}
-          <track kind="captions" {...trackProps(videoId, first)} />
-          {rest.map((caption) => (
-            <track key={caption.label} kind="captions" {...trackProps(videoId, caption)} />
-          ))}
-        </video>
+        <CaptionedVideo ref={video} videoId={videoId} captions={captions} poster={thumbnail} />
         {skipped && (
           <SkipNotice segment={skipped.segment} onJumpBack={skipped.jumpBack} onHold={hold} />
         )}

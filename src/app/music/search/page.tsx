@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { AppPage } from "@/components/app-page";
 import { ROUTES } from "@/const/routes";
+import { SearchBox } from "@/features/music/components/search-box";
 import { SearchPanel } from "@/features/music/components/search-panel";
 import { youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
 import { watchPath } from "@/features/music/utils/paths";
@@ -21,17 +23,22 @@ const SearchPage = async ({ searchParams }: Props) => {
   if (link) redirect(link);
 
   const t = await getTranslations();
-  if (!query) {
-    return (
-      <AppPage title={t("music.search")}>
-        <p className="text-muted-foreground">{t("music.searchEmpty")}</p>
-      </AppPage>
-    );
-  }
   return (
-    <AppPage title={t("music.resultsFor", { query })} className="max-w-5xl">
-      <SearchPanel key={query} query={query} />
-    </AppPage>
+    <>
+      {/* useSearchParams needs a Suspense boundary */}
+      <Suspense>
+        <SearchBox />
+      </Suspense>
+      {query ? (
+        <AppPage title={t("music.resultsFor", { query })} className="max-w-5xl">
+          <SearchPanel key={query} query={query} />
+        </AppPage>
+      ) : (
+        <AppPage title={t("music.search")}>
+          <p className="text-muted-foreground">{t("music.searchEmpty")}</p>
+        </AppPage>
+      )}
+    </>
   );
 };
 

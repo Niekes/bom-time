@@ -10,7 +10,7 @@ vi.mock("@/features/music/components/playlists-panel", () => ({
   PlaylistsPanel: () => <div data-testid="playlists" />,
 }));
 
-const { default: PlaylistsPage } = await import("@/app/music/playlists/page");
+const { default: PlaylistsPage } = await import("@/app/music/library/page");
 
 describe("PlaylistsPage", () => {
   it("frames the user's Saved Playlists under their title", async () => {

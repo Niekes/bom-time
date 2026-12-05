@@ -10,7 +10,7 @@ vi.mock("@/features/music/components/watch-later-panel", () => ({
   WatchLaterPanel: () => <div data-testid="watch-later" />,
 }));
 
-const { default: WatchLaterPage } = await import("@/app/music/watch-later/page");
+const { default: WatchLaterPage } = await import("@/app/music/library/watch-later/page");
 
 describe("WatchLaterPage", () => {
   it("frames the user's Watch Later under its title", async () => {

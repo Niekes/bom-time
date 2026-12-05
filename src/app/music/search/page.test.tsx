@@ -11,6 +11,9 @@ const { mockRedirect } = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
+vi.mock("@/features/music/components/search-box", () => ({
+  SearchBox: () => <search data-testid="search" />,
+}));
 vi.mock("@/features/music/components/search-panel", () => ({
   SearchPanel: ({ query }: { query: string }) => <div data-testid="results">{query}</div>,
 }));
@@ -28,6 +31,8 @@ describe("SearchPage", () => {
 
     expect(screen.getByRole("heading").textContent).toBe("Ergebnisse für „fado“");
     expect(screen.getByTestId("results").textContent).toBe("fado");
+    // The search box sits on the Search tab itself
+    expect(screen.getByTestId("search")).toBeTruthy();
   });
 
   it.each([

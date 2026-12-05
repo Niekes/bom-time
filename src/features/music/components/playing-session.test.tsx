@@ -1,0 +1,270 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+import { PlayingSession } from "@/features/music/components/playing-session";
+import type { PlayingData } from "@/features/music/types/playing";
+import type { PlaybackList } from "@/features/music/types/playlist";
+import type { Video } from "@/features/music/types/video";
+import { IntlWrapper } from "@/features/music/utils/test-intl";
+
+const { player } = vi.hoisted(() => ({
+  player: {
+    onSkip: undefined as ((step: 1 | -1) => boolean) | undefined,
+    element: null as HTMLVideoElement | null,
+  },
+}));
+vi.mock("@/features/music/components/music-player", async () => {
+  const { useEffect } = await import("react");
+  return {
+    MusicPlayer: ({
+      onSkip,
+      onElement,
+    }: {
+      onSkip?: (step: 1 | -1) => boolean;
+      onElement: (element: HTMLVideoElement | null) => void;
+    }) => {
+      player.onSkip = onSkip;
+      useEffect(() => {
+        onElement(player.element);
+      }, [onElement]);
+      return null;
+    },
+  };
+});
+vi.mock("@/features/music/components/watch-later-button", () => ({ WatchLaterButton: () => null }));
+vi.mock("@/features/music/components/download-buttons", () => ({ DownloadButtons: () => null }));
+vi.mock("@/features/music/components/subscribe-button", () => ({ SubscribeButton: () => null }));
+
+const VIDEO = {
+  videoId: "b",
+  title: "Never Gonna Give You Up",
+  description: "",
+  author: "Rick Astley",
+  authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
+  authorThumbnail: null,
+  lengthSeconds: 212,
+  published: 1256342400,
+  viewCount: 1,
+  captions: [],
+} satisfies Video;
+const playlist = (id: string): PlaybackList => ({
+  id,
+  title: "Fado",
+  shuffles: true,
+  videos: ["a", "b", "c", "d"].map((videoId) => ({ videoId, title: videoId, lengthSeconds: 60 })),
+});
+const WL: PlaybackList = {
+  id: "WL",
+  title: null,
+  shuffles: false,
+  videos: ["a", "b", "c"].map((videoId) => ({ videoId, title: videoId, lengthSeconds: 60 })),
+};
+
+const play = vi.fn<(videoId: string, list: string | null) => void>();
+const setOpen = vi.fn<(open: boolean) => void>();
+const session = (data: PlayingData, open = false) =>
+  render(<PlayingSession data={data} actions={{ play, open, setOpen }} />, {
+    wrapper: IntlWrapper,
+  });
+
+beforeAll(() => {
+  // jsdom has no modal dialogs
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  play.mockClear();
+  setOpen.mockClear();
+  player.onSkip = undefined;
+  player.element = null;
+  vi.restoreAllMocks();
+});
+
+describe("PlayingSession", () => {
+  it("shows the video in the mini bar, which opens the full view", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: null });
+
+    const bar = screen.getByRole("group", { name: "Läuft gerade" });
+    expect(bar.textContent).toContain("Never Gonna Give You Up");
+    expect(bar.textContent).toContain("Rick Astley");
+    fireEvent.click(screen.getByRole("button", { name: /Never Gonna Give You Up/ }));
+    expect(setOpen).toHaveBeenCalledWith(true);
+  });
+
+  it("plays a video alone: no next, and nothing after it ends", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: null });
+
+    expect(player.onSkip).toBeUndefined();
+    const next = screen.getAllByRole<HTMLButtonElement>("button", { name: "Nächstes Video" });
+    expect(next.every((button) => button.disabled)).toBe(true);
+  });
+
+  it("goes through its list: next in the mini bar, and Autoplay when a video ends", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: WL }, true);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Nächstes Video" })[0] as HTMLElement);
+    expect(play).toHaveBeenLastCalledWith("c", "WL");
+    expect(player.onSkip?.(-1)).toBe(true);
+    expect(play).toHaveBeenLastCalledWith("a", "WL");
+    // The full view lists the videos with the one playing marked
+    expect(screen.getByRole("link", { current: true }).getAttribute("href")).toBe(
+      "/music/watch/b?list=WL",
+    );
+  });
+
+  it("stops after the last video of its list", () => {
+    session({ ok: true, video: { ...VIDEO, videoId: "c" }, segments: [], list: WL });
+
+    expect(player.onSkip?.(1)).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it("goes on once to the next video in place of one YouTube refuses", () => {
+    const { rerender } = session({ ok: false, reason: "unavailable", videoId: "b", list: WL });
+    rerender(
+      <PlayingSession
+        data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
+        actions={{ play, open: false, setOpen }}
+      />,
+    );
+
+    expect(play).toHaveBeenCalledOnce();
+    expect(play).toHaveBeenCalledWith("c", "WL");
+  });
+
+  it("stays on a video when Invidious is down, as every next one would fail too", () => {
+    session({ ok: false, reason: "upstream", videoId: "b", list: WL }, true);
+
+    expect(play).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toMatch(/nicht erreichbar/);
+  });
+});
+
+describe("PlayingSession: full view", () => {
+  it("closes the full view, which keeps the video playing behind the mini bar", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: null }, true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Läuft gerade schließen" }));
+    expect(setOpen).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("PlayingSession: Shuffle", () => {
+  it("shuffles a Playlist by default, and plays it in order once Shuffle is off", () => {
+    // Shuffle from "a" over a, b, c, d then plays a, c, d, b
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    session(
+      { ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: playlist("PL-1") },
+      true,
+    );
+    const toggle = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: "Zufällige Reihenfolge",
+    });
+
+    expect(toggle.checked).toBe(true);
+    player.onSkip?.(1);
+    expect(play).toHaveBeenLastCalledWith("c", "PL-1");
+
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(false);
+    player.onSkip?.(1);
+    expect(play).toHaveBeenLastCalledWith("b", "PL-1");
+  });
+
+  it("keeps the shuffled order from video to video, so previous goes back to the one played", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    session(
+      { ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: playlist("PL-2") },
+      true,
+    );
+    player.onSkip?.(1);
+    expect(play).toHaveBeenLastCalledWith("c", "PL-2");
+    cleanup();
+
+    session(
+      { ok: true, video: { ...VIDEO, videoId: "c" }, segments: [], list: playlist("PL-2") },
+      true,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Vorheriges Video" })[0] as HTMLElement);
+    expect(play).toHaveBeenLastCalledWith("a", "PL-2");
+    fireEvent.click(screen.getAllByRole("button", { name: "Nächstes Video" })[1] as HTMLElement);
+    expect(play).toHaveBeenLastCalledWith("d", "PL-2");
+  });
+});
+
+describe("PlayingSession: playing", () => {
+  it("shows pause and how far the video is while it plays", () => {
+    const element = document.createElement("video");
+    for (const [key, value] of Object.entries({ paused: false, readyState: 4, duration: 200 })) {
+      Object.defineProperty(element, key, { value });
+    }
+    element.currentTime = 50;
+    player.element = element;
+
+    session({ ok: true, video: VIDEO, segments: [], list: null });
+
+    expect(screen.getAllByRole("button", { name: "Pause" }).length).toBeGreaterThan(0);
+    const line = screen.getByRole("group", { name: "Läuft gerade" }).querySelector("span");
+    expect(line?.style.scale).toBe("0.25 1");
+  });
+
+  it("opens and closes the dialog with the full view, and hears it close itself (Escape)", () => {
+    const { rerender } = session({ ok: true, video: VIDEO, segments: [], list: null }, true);
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
+    expect(dialog.open).toBe(true);
+
+    fireEvent(dialog, new Event("close"));
+    expect(setOpen).toHaveBeenCalledWith(false);
+    rerender(
+      <PlayingSession
+        data={{ ok: true, video: VIDEO, segments: [], list: null }}
+        actions={{ play, open: false, setOpen }}
+      />,
+    );
+    expect(dialog.open).toBe(false);
+  });
+});
+
+describe("PlayingSession: keys", () => {
+  it("answers the player's keys: play, seek, volume, mute", () => {
+    const element = document.createElement("video");
+    Object.defineProperty(element, "duration", { value: 200 });
+    const play = vi.fn<() => Promise<void>>(() => Promise.resolve());
+    element.play = play;
+    player.element = element;
+    session({ ok: true, video: VIDEO, segments: [], list: null });
+    const bar = screen.getByRole("group", { name: "Läuft gerade" });
+    const press = (key: string, shiftKey = false) => {
+      fireEvent.keyDown(bar, { key, shiftKey });
+    };
+
+    press(" ");
+    press("k");
+    expect(play).toHaveBeenCalledTimes(2);
+    press("End");
+    expect(element.currentTime).toBe(200);
+    press("Home");
+    press("ArrowRight", true);
+    expect(element.currentTime).toBe(15);
+    // The controls read the element again on its events
+    fireEvent(element, new Event("timeupdate"));
+    press("ArrowLeft");
+    expect(element.currentTime).toBe(10);
+    press("ArrowRight");
+    element.volume = 0.5;
+    fireEvent(element, new Event("volumechange"));
+    press("ArrowDown");
+    expect(element.volume).toBeCloseTo(0.45);
+    press("ArrowUp");
+    press("m");
+    expect(element.muted).toBe(true);
+    press("x");
+  });
+});
