@@ -3,17 +3,19 @@
 import "shaka-player/dist/controls.css";
 
 import { useLocale, useTranslations } from "next-intl";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
 import { fetchSavedProgress } from "@/features/music/api/saved-progress";
-import { AudioOnlySwitch } from "@/features/music/components/audio-only-switch";
+import { PlayerSwitch } from "@/features/music/components/player-switch";
 import { SkipNotice } from "@/features/music/components/skip-notice";
 import { useMediaSession } from "@/features/music/hooks/use-media-session";
 import { useSaveProgress } from "@/features/music/hooks/use-save-progress";
 import { useSkipSegments } from "@/features/music/hooks/use-skip-segments";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Caption, Video } from "@/features/music/types/video";
+import { audioOnlyChoice } from "@/features/music/utils/audio-only";
+import { videoThumbnail } from "@/features/music/utils/paths";
 import { resumeAt } from "@/features/music/utils/progress";
 
 const captionUrl = (videoId: string, caption: Caption) =>
@@ -89,6 +91,7 @@ const useShakaPlayer = (
       const created = createPlayer(shaka, container.current, video.current, locale);
       destroy = () => created.ui.destroy();
       await created.player.attach(video.current);
+      created.player.configure("manifest.disableVideo", audioOnlyChoice.on);
       player.current = created.player;
       await loadVideo(created.player, meta, resumeAt(saved));
     };
@@ -111,12 +114,13 @@ const useAudioOnly = (
   meta: Video,
   fail: (failed: boolean) => void,
 ) => {
-  const [audioOnly, setAudioOnly] = useState(false);
+  const [audioOnly, setAudioOnly] = useState(() => audioOnlyChoice.on);
   const switchAudioOnly = (on: boolean) => {
     const element = video.current;
     if (!player.current || !element) return;
     const paused = element.paused;
     setAudioOnly(on);
+    audioOnlyChoice.on = on;
     player.current.configure("manifest.disableVideo", on);
     loadVideo(player.current, meta, element.currentTime)
       .then(() => {
@@ -128,13 +132,50 @@ const useAudioOnly = (
   return [audioOnly, switchAudioOnly] as const;
 };
 
-type Props = { video: Video; segments: SkipSegment[] };
+type Props = {
+  video: Video;
+  segments: SkipSegment[];
+  /** Playing from a list: goes to the video after (1) or before (-1); false past an end */
+  onSkip?: (step: 1 | -1) => boolean;
+};
+
+type Track = Parameters<typeof useMediaSession>[1];
+
+/** The lock screen's controls, and Autoplay: the next video in the list when this one ends. */
+const usePlaybackControls = (
+  video: RefObject<HTMLVideoElement | null>,
+  track: Track,
+  onSkip: Props["onSkip"],
+) => {
+  // The parent hands a new onSkip each render; the handlers below call the latest through a
+  // ref, so they stay registered instead of being set up again on every render
+  const latest = useRef(onSkip);
+  useEffect(() => {
+    latest.current = onSkip;
+  });
+  // Handed out only while onSkip is given, so latest holds one whenever this runs
+  const stableSkip = useCallback(
+    (step: 1 | -1) => (latest.current as NonNullable<Props["onSkip"]>)(step),
+    [],
+  );
+  const skip = onSkip ? stableSkip : undefined;
+  useMediaSession(video, track, skip);
+  useEffect(() => {
+    const element = video.current;
+    if (!element || !skip) return;
+    const next = () => skip(1);
+    element.addEventListener("ended", next);
+    return () => {
+      element.removeEventListener("ended", next);
+    };
+  }, [video, skip]);
+};
 
 /**
  * Plays a video through the stream proxy with shaka-player. The <track>s serve the
  * browser's own fullscreen player (iOS); shaka's menu gets the same captions.
  */
-export const MusicPlayer = ({ video: meta, segments }: Props) => {
+export const MusicPlayer = ({ video: meta, segments, onSkip }: Props) => {
   const { videoId, captions, title, author, authorId } = meta;
   const t = useTranslations();
   const locale = useLocale();
@@ -144,10 +185,10 @@ export const MusicPlayer = ({ video: meta, segments }: Props) => {
   const player = useShakaPlayer(container, video, meta, locale, setFailed);
   const { skipped, hold } = useSkipSegments(video, segments);
   useSaveProgress(video, videoId, { title, author, authorId });
-  const thumbnail = `${ROUTES.musicStream}/vi/${videoId}/mqdefault.jpg`;
+  const thumbnail = videoThumbnail(videoId);
   // Larger for Now Playing, though YouTube pads it to 4:3 with black bars
-  const artwork = `${ROUTES.musicStream}/vi/${videoId}/hqdefault.jpg`;
-  useMediaSession(video, { title, artist: author, artwork });
+  const artwork = videoThumbnail(videoId, "hqdefault");
+  usePlaybackControls(video, { title, artist: author, artwork }, onSkip);
 
   const [audioOnly, switchAudioOnly] = useAudioOnly(player, video, meta, setFailed);
 
@@ -171,7 +212,7 @@ export const MusicPlayer = ({ video: meta, segments }: Props) => {
           <SkipNotice segment={skipped.segment} onJumpBack={skipped.jumpBack} onHold={hold} />
         )}
       </div>
-      <AudioOnlySwitch checked={audioOnly} onChange={switchAudioOnly} />
+      <PlayerSwitch label={t("music.audioOnly")} checked={audioOnly} onChange={switchAudioOnly} />
     </>
   );
 };

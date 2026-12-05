@@ -1,0 +1,152 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { useState, useSyncExternalStore } from "react";
+
+import { AppButton } from "@/components/app-button";
+import { ROUTES } from "@/const/routes";
+import type { DownloadKind } from "@/features/music/api/download-input";
+import { useDownloads, useStartDownload } from "@/features/music/api/use-download";
+import type { DownloadState } from "@/features/music/types/download";
+
+type Nav = Navigator & { standalone?: boolean; connection?: { type?: string } };
+
+const noSubscription = () => () => {};
+// iOS home-screen apps strand the user on a download with no way back (WebKit bug 290847)
+const isIosHomeScreenApp = () => (navigator as Nav).standalone === true;
+// Only Chrome on Android tells; Safari never does, so there it is unknown (undefined)
+const connectionType = () => (navigator as Nav).connection?.type;
+
+/** In the iPhone home-screen app: shares the page link, to open in Safari and download there. */
+const OpenInSafari = () => {
+  const t = useTranslations();
+  const [shared, setShared] = useState(false);
+  return (
+    <>
+      <AppButton
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          // Rejects when the user closes the share sheet: nothing to do then
+          navigator.share({ url: window.location.href }).then(
+            () => {
+              setShared(true);
+            },
+            () => {},
+          );
+        }}
+      >
+        {t("music.downloadInSafari")}
+      </AppButton>
+      {shared && <p className="w-full text-sm text-muted-foreground">{t("music.openInSafari")}</p>}
+    </>
+  );
+};
+
+type ButtonProps = {
+  videoId: string;
+  kind: DownloadKind;
+  state: DownloadState;
+  label: string;
+  saveLabel: string;
+  size: string;
+  onStart: () => void;
+  starting: boolean;
+};
+
+/** One Download: start building it, wait while it builds, then save it (asking off Wi-Fi). */
+const DownloadButton = ({
+  videoId,
+  kind,
+  state,
+  label,
+  saveLabel,
+  size,
+  onStart,
+  starting,
+}: ButtonProps) => {
+  const t = useTranslations();
+  if (state === "building") {
+    return (
+      <AppButton variant="outline" size="sm" disabled>
+        {t("music.preparing")}
+      </AppButton>
+    );
+  }
+  if (state !== "ready") {
+    return (
+      <AppButton variant="outline" size="sm" disabled={starting} onClick={onStart}>
+        {label}
+      </AppButton>
+    );
+  }
+  return (
+    <AppButton variant="outline" size="sm" asChild>
+      <a
+        href={`${ROUTES.musicDownloadApi}/${videoId}/${kind}`}
+        download
+        onClick={(event) => {
+          const type = connectionType();
+          if (type === "wifi" || type === "ethernet") return;
+          if (!window.confirm(t(type ? "music.noWifi" : "music.maybeNoWifi", { size }))) {
+            event.preventDefault();
+          }
+        }}
+      >
+        {saveLabel}
+      </a>
+    </AppButton>
+  );
+};
+
+/**
+ * The watch page's Downloads: each is first built on the server, then saved as a file. Inside the
+ * iPhone home-screen app it hands the page to Safari instead.
+ */
+export const DownloadButtons = ({ videoId }: { videoId: string }) => {
+  const t = useTranslations();
+  const format = useFormatter();
+  const inHomeScreenApp = useSyncExternalStore(noSubscription, isIosHomeScreenApp, () => false);
+  const downloads = useDownloads(videoId, !inHomeScreenApp);
+  const start = useStartDownload(videoId);
+  if (inHomeScreenApp) return <OpenInSafari />;
+
+  const sizeOf = (bytes: number) =>
+    bytes >= 1e9
+      ? format.number(bytes / 1e9, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 })
+      : format.number(bytes / 1e6, { style: "unit", unit: "megabyte", maximumFractionDigits: 0 });
+  const shared = { videoId, starting: start.isPending };
+  const { video, audio } = downloads.data ?? { video: null, audio: null };
+  const failed = video?.state === "failed" || audio?.state === "failed" || start.isError;
+  return (
+    <>
+      {video && (
+        <DownloadButton
+          {...shared}
+          kind="video"
+          state={video.state}
+          size={sizeOf(video.size)}
+          label={t("music.downloadVideo", { size: sizeOf(video.size), quality: video.quality })}
+          saveLabel={t("music.saveVideo", { size: sizeOf(video.size) })}
+          onStart={() => {
+            start.mutate("video");
+          }}
+        />
+      )}
+      {audio && (
+        <DownloadButton
+          {...shared}
+          kind="audio"
+          state={audio.state}
+          size={sizeOf(audio.size)}
+          label={t("music.downloadAudio", { size: sizeOf(audio.size) })}
+          saveLabel={t("music.saveAudio", { size: sizeOf(audio.size) })}
+          onStart={() => {
+            start.mutate("audio");
+          }}
+        />
+      )}
+      {failed && <p className="w-full text-sm text-destructive">{t("music.downloadFailed")}</p>}
+    </>
+  );
+};

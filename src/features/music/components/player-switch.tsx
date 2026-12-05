@@ -1,12 +1,9 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+type Props = { label: string; checked: boolean; onChange: (checked: boolean) => void };
 
-type Props = { checked: boolean; onChange: (checked: boolean) => void };
-
-/** Audio-only mode on or off. A native switch where supported, a checkbox elsewhere. */
-export const AudioOnlySwitch = ({ checked, onChange }: Props) => {
-  const t = useTranslations();
+/** A player setting (Audio-only mode, Shuffle) on or off. A native switch where supported, a checkbox elsewhere. */
+export const PlayerSwitch = ({ label, checked, onChange }: Props) => {
   return (
     <label className="mt-3 flex w-fit items-center gap-2 text-sm">
       <input
@@ -19,7 +16,7 @@ export const AudioOnlySwitch = ({ checked, onChange }: Props) => {
         }}
         className="accent-primary focus-visible:outline-2 focus-visible:outline-offset-4"
       />
-      {t("music.audioOnly")}
+      {label}
     </label>
   );
 };

@@ -140,6 +140,11 @@ no service publishes a port, so Invidious stays internal ([ADR 0006](docs/adr/00
 To create the accounts, deploy once with `SIGNUP_ENABLED=true`, both sign up at `/sign-up`,
 then redeploy without it ([ADR 0007](docs/adr/0007-passkey-only-auth.md)).
 
+CI deploys every green push to `main` and waits until the new build answers on
+`/api/version`. It needs, once: an API key from Dokploy (Settings → Profile → API),
+stored as the secret `DOKPLOY_API_KEY` in a GitHub environment named `production`
+that only `main` may use.
+
 Set these in Dokploy's environment:
 
 | Variable                                                           | Value                                                      |

@@ -136,3 +136,39 @@ jobs:
           git add .github/badges/coverage.svg .github/badges/fallow-health.svg .github/badges/security-accepted.svg
           git diff --staged --quiet || git commit -m "chore(ci): update badges [skip ci]"
           git push
+
+  # A green main goes live; the job waits for Dokploy's verdict, so a broken deploy shows red
+  deploy:
+    if: github.event_name == 'push'
+    needs: [static, workflows, test, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      # shortcut: Dokploy deploys main's head, so a merge in the seconds before this call ships before its own CI; pin the commit if that bites
+      # Not the build ID: Docker's cache keeps it when only ignored files (README) change
+      - name: Deploy on Dokploy and wait for it to finish
+        env:
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY: https://d.niekes.com/api
+          COMPOSE: a-QJNxjbXdgO5Nc8Ol0T-
+        run: |
+          latest() {
+            curl -fsS --max-time 20 -H "x-api-key: $DOKPLOY_API_KEY" "$DOKPLOY/deployment.allByCompose?composeId=$COMPOSE" |
+              jq -r 'max_by(.createdAt) // {} | "\(.deploymentId) \(.status)"'
+          }
+          before=$(latest | cut -d' ' -f1)
+          curl -fsS --max-time 20 -X POST "$DOKPLOY/compose.deploy" \
+            -H "x-api-key: $DOKPLOY_API_KEY" -H "Content-Type: application/json" \
+            -d "{\"composeId\":\"$COMPOSE\"}"
+          for _ in $(seq 60); do
+            sleep 10
+            read -r id status < <(latest) || continue
+            [ "$id" = "$before" ] && continue
+            case $status in
+              done) exit 0 ;;
+              error) echo "Deploy $id failed: see its log in Dokploy" >&2; exit 1 ;;
+            esac
+          done
+          echo "No finished deploy after 10 minutes: check Dokploy" >&2
+          exit 1

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MusicPlayer } from "@/features/music/components/music-player";
 import type { Caption, Video } from "@/features/music/types/video";
+import { audioOnlyChoice } from "@/features/music/utils/audio-only";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const { shaka } = vi.hoisted(() => {
@@ -70,6 +71,7 @@ const CAPTIONS = [
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  audioOnlyChoice.on = false;
 });
 
 describe("MusicPlayer", () => {
@@ -410,6 +412,52 @@ describe("MusicPlayer: Audio-only mode", () => {
   });
 });
 
+describe("MusicPlayer: Autoplay", () => {
+  it("goes on to the next video in the list when this one ends", () => {
+    const onSkip = vi.fn<(step: 1 | -1) => boolean>(() => true);
+    render(<MusicPlayer video={meta()} segments={[]} onSkip={onSkip} />, { wrapper: IntlWrapper });
+
+    fireEvent.ended(document.querySelector("video") as HTMLVideoElement);
+
+    expect(onSkip).toHaveBeenCalledWith(1);
+  });
+
+  it("keeps the lock screen's handlers when the list player hands a new callback", () => {
+    const first = vi.fn<(step: 1 | -1) => boolean>(() => true);
+    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} onSkip={first} />, {
+      wrapper: IntlWrapper,
+    });
+    const later = vi.fn<(step: 1 | -1) => boolean>(() => true);
+    rerender(<MusicPlayer video={meta()} segments={[]} onSkip={later} />);
+
+    fireEvent.ended(document.querySelector("video") as HTMLVideoElement);
+
+    expect(later).toHaveBeenCalledWith(1);
+    expect(first).not.toHaveBeenCalled();
+  });
+
+  it("keeps Audio-only mode on for the next video, switched before it loads", async () => {
+    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalled();
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nur Audio" }));
+    unmount();
+    shaka.player.configure.mockClear();
+
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Nur Audio" }).checked).toBe(
+      true,
+    );
+    await waitFor(() => {
+      expect(shaka.player.configure).toHaveBeenCalledWith("manifest.disableVideo", true);
+    });
+  });
+});
+
 describe("MusicPlayer: Audio-only mode, edge cases", () => {
   it("keeps a paused video paused, and ignores a load a quick second switch replaced", async () => {
     render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
@@ -436,22 +484,34 @@ describe("MusicPlayer: Audio-only mode, edge cases", () => {
   });
 });
 
+// A lock screen: the system's media session, recording the player's handlers
+const fakeMediaSession = () => {
+  const handlers = new Map<string, MediaSessionActionHandler | null>();
+  const session = {
+    metadata: null as MediaMetadata | null,
+    setActionHandler: (action: string, handler: MediaSessionActionHandler | null) => {
+      handlers.set(action, handler);
+    },
+  };
+  vi.stubGlobal(
+    "MediaMetadata",
+    class {
+      constructor(public init: MediaMetadataInit) {}
+    },
+  );
+  Object.defineProperty(navigator, "mediaSession", { value: session, configurable: true });
+  return { handlers, session };
+};
+
 describe("MusicPlayer: lock screen", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "mediaSession");
+    vi.unstubAllGlobals();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
   it("shows the video on the lock screen with working controls", () => {
-    const handlers = new Map<string, MediaSessionActionHandler | null>();
-    const session = {
-      metadata: null as MediaMetadata | null,
-      setActionHandler: (action: string, handler: MediaSessionActionHandler | null) => {
-        handlers.set(action, handler);
-      },
-    };
-    vi.stubGlobal(
-      "MediaMetadata",
-      class {
-        constructor(public init: MediaMetadataInit) {}
-      },
-    );
-    Object.defineProperty(navigator, "mediaSession", { value: session, configurable: true });
+    const { handlers, session } = fakeMediaSession();
 
     const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
@@ -466,7 +526,6 @@ describe("MusicPlayer: lock screen", () => {
     expect(session.metadata).toMatchObject({
       init: { title: "Never Gonna Give You Up", artist: "Rick Astley" },
     });
-    // iOS drops the metadata when the stream loads; every start of playback sets it again
     session.metadata = null;
     fireEvent(video, new Event("playing"));
     expect(session.metadata).toMatchObject({ init: { title: "Never Gonna Give You Up" } });
@@ -486,8 +545,21 @@ describe("MusicPlayer: lock screen", () => {
     unmount();
     expect(session.metadata).toBeNull();
     expect(handlers.get("play")).toBeNull();
-    Reflect.deleteProperty(navigator, "mediaSession");
-    vi.unstubAllGlobals();
-    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  it("adds next and previous when playing from a list; previous on the first video restarts it", () => {
+    const { handlers } = fakeMediaSession();
+    const onSkip = vi.fn<(step: 1 | -1) => boolean>((step) => step === 1);
+    render(<MusicPlayer video={meta()} segments={[]} onSkip={onSkip} />, { wrapper: IntlWrapper });
+    const listed = document.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(listed, "currentTime", { value: 30, writable: true });
+    handlers.get("nexttrack")?.({ action: "nexttrack" });
+    expect(onSkip).toHaveBeenLastCalledWith(1);
+    onSkip.mockReturnValueOnce(true);
+    handlers.get("previoustrack")?.({ action: "previoustrack" });
+    expect(listed.currentTime).toBe(30);
+    handlers.get("previoustrack")?.({ action: "previoustrack" });
+    expect(onSkip).toHaveBeenLastCalledWith(-1);
+    expect(listed.currentTime).toBe(0);
   });
 });

@@ -1,0 +1,31 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+
+import { AppPage } from "@/components/app-page";
+import { playlistIdParam } from "@/features/music/api/saved-playlist-input";
+import { PlaylistPanel } from "@/features/music/components/playlist-panel";
+import { getPlaylist, MAX_PLAYLIST_VIDEOS } from "@/features/music/server/playlist";
+
+const PlaylistPage = async ({ params }: { params: Promise<{ id: string }> }) => {
+  const { id } = await params;
+  if (!playlistIdParam.safeParse(id).success) notFound();
+  const [result, t] = await Promise.all([getPlaylist(id), getTranslations()]);
+  if (!result.ok) {
+    return (
+      <AppPage title={t("music.playlist")}>
+        <p role="alert">{t("music.playlistUnavailable")}</p>
+      </AppPage>
+    );
+  }
+  const { playlist } = result;
+  return (
+    <AppPage title={playlist.title} className="max-w-5xl">
+      <PlaylistPanel
+        playlist={playlist}
+        cappedAt={playlist.videoCount > MAX_PLAYLIST_VIDEOS ? MAX_PLAYLIST_VIDEOS : null}
+      />
+    </AppPage>
+  );
+};
+
+export default PlaylistPage;
