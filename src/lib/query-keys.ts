@@ -6,5 +6,7 @@ export const queryKeys = createQueryKeyStore({
     search: (query: string) => [query],
     channelVideos: (channelId: string) => [channelId],
     history: null,
+    subscriptions: null,
+    feed: null,
   },
 });

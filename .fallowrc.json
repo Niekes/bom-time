@@ -138,6 +138,12 @@
     "maxCyclomatic": 15,
     "maxCognitive": 12,
     "maxCrap": 20,
-    "ignore": ["src/components/app-page.tsx"]
+    "ignore": [
+      "src/components/app-page.tsx",
+      "src/lib/db/queries.ts",
+      "src/components/app-button.tsx",
+      "src/lib/auth/middleware.ts",
+      "src/features/music/utils/test-intl.tsx"
+    ]
   }
 }

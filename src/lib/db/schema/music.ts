@@ -28,3 +28,19 @@ export const progress = pgTable(
     index("progress_user_updated_idx").on(table.userId, table.updatedAt),
   ],
 );
+
+/** A channel the user subscribed to (glossary: Subscription), with its name and avatar then. */
+export const subscriptions = pgTable(
+  "subscription",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    channelId: text("channel_id").notNull(),
+    name: text("name").notNull(),
+    // A path on the stream proxy (ADR 0006)
+    thumbnail: text("thumbnail"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.channelId] })],
+);

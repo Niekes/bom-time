@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { ROUTES } from "@/const/routes";
 import type { Video } from "@/features/music/types/video";
-import { VIDEO_ID, VIDEO_ID_ONLY } from "@/features/music/utils/links";
+import { GGPHT_PATH, VIDEO_ID, VIDEO_ID_ONLY } from "@/features/music/utils/links";
 import { env } from "@/lib/env";
 
 // The one way to Invidious: the host is INVIDIOUS_URL from the environment, and every caller
@@ -10,12 +10,25 @@ import { env } from "@/lib/env";
 export const invidious = (pathAndQuery: string, init: RequestInit) =>
   fetch(`${env.INVIDIOUS_URL}/${pathAndQuery}`, init);
 
+// Absolute or protocol-relative; channel pages use googleusercontent, which serves the same paths
+const GGPHT = new RegExp(`^(?:https:)?//yt3\\.(?:ggpht|googleusercontent)\\.com/(${GGPHT_PATH})$`);
+
+const thumbnailsSchema = z.array(z.object({ url: z.string(), width: z.number() }));
+
+/** A channel's avatar as a stream-proxy path, so the browser never contacts Google; or null. */
+export const avatarOf = (thumbnails: z.infer<typeof thumbnailsSchema>) => {
+  const url = (thumbnails.find((thumbnail) => thumbnail.width >= 76) ?? thumbnails.at(-1))?.url;
+  const path = url && GGPHT.exec(url)?.[1];
+  return path ? `${ROUTES.musicStream}/ggpht/${path}` : null;
+};
+
 const videoSchema = z.object({
   videoId: z.string(),
   title: z.string(),
   description: z.string(),
   author: z.string(),
   authorId: z.string(),
+  authorThumbnails: thumbnailsSchema.transform(avatarOf),
   published: z.number(),
   viewCount: z.number(),
   captions: z
@@ -51,15 +64,15 @@ export const getVideo = async (id: string): Promise<VideoResult> => {
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) return failureOf(body);
   const parsed = videoSchema.safeParse(body);
-  return parsed.success ? { ok: true, video: parsed.data } : fail("unavailable");
+  if (!parsed.success) return fail("unavailable");
+  const { authorThumbnails, ...video } = parsed.data;
+  return { ok: true, video: { ...video, authorThumbnail: authorThumbnails } };
 };
 
 const MANIFEST = new RegExp(`^api/manifest/dash/id/${VIDEO_ID}$`);
 // Video byte ranges and caption tracks, with the browser's query (signed stream params, caption
 // label). Captions come from the companion: Invidious's own endpoint gets YouTube's bot check.
 const PASSTHROUGH = new RegExp(`^companion/(videoplayback|api/v1/captions/${VIDEO_ID})$`);
-/** A path on YouTube's image host (yt3.ggpht.com), which Invidious serves under /ggpht. */
-export const GGPHT_PATH = "(?:ytc/)?[\\w=-]+";
 // Thumbnails: a video's, and a channel's avatar (search results)
 const IMAGE = new RegExp(`^(vi/${VIDEO_ID}/mqdefault\\.jpg|ggpht/${GGPHT_PATH})$`);
 const PASSED_HEADERS = [

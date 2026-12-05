@@ -33,11 +33,18 @@ describe("getVideo", () => {
       json({
         ...VIDEO,
         captions: [{ label: "English", language_code: "en", url: "/api/v1/captions/x" }],
+        authorThumbnails: [
+          { url: "https://yt3.ggpht.com/abc=s48-c-k", width: 48 },
+          { url: "https://yt3.ggpht.com/abc=s176-c-k", width: 176 },
+        ],
         adaptiveFormats: [],
       }),
     );
 
-    expect(await getVideo("dQw4w9WgXcQ")).toEqual({ ok: true, video: VIDEO });
+    expect(await getVideo("dQw4w9WgXcQ")).toEqual({
+      ok: true,
+      video: { ...VIDEO, authorThumbnail: "/api/music/stream/ggpht/abc=s176-c-k" },
+    });
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/^http:\/\/invidious:3000\/api\/v1\/videos\/dQw4w9WgXcQ\?fields=/),
       { next: { revalidate: 3600 } },

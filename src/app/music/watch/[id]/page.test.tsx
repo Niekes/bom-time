@@ -19,6 +19,12 @@ vi.mock("@/features/music/components/music-player", () => ({
   MusicPlayer: ({ video }: { video: { videoId: string } }) => <div data-testid={video.videoId} />,
 }));
 
+vi.mock("@/features/music/components/subscribe-button", () => ({
+  SubscribeButton: ({ channel }: { channel: { name: string } }) => (
+    <div data-testid="subscribe">{channel.name}</div>
+  ),
+}));
+
 const { default: WatchPage } = await import("@/app/music/watch/[id]/page");
 
 const page = async (id: string) =>
@@ -34,6 +40,7 @@ describe("WatchPage", () => {
         description: "The official video",
         author: "Rick Astley",
         authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
+        authorThumbnail: null,
         published: 1256342400,
         viewCount: 1843938111,
         captions: [],
@@ -51,6 +58,7 @@ describe("WatchPage", () => {
       "Rick Astley · 24.10.2009 · 1.843.938.111 Aufrufe",
     );
     expect(screen.getByText("The official video")).toBeTruthy();
+    expect(screen.getByTestId("subscribe").textContent).toBe("Rick Astley");
   });
 
   it("explains a video that cannot be played", async () => {
