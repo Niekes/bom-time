@@ -51,11 +51,16 @@ export const HARD_CODED_TEXT = [
   { selector: `JSXText[value=${HAS_LETTER}]`, message: TEXT_MESSAGE },
   { selector: `JSXExpressionContainer > Literal[value=${HAS_LETTER}]`, message: TEXT_MESSAGE },
   {
+    // `{failed ? "Error" : …}` or `{message ?? "Error"}` as element children
+    selector: `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal[value=${HAS_LETTER}]`,
+    message: TEXT_MESSAGE,
+  },
+  {
     selector: `JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=${HAS_LETTER}]`,
     message: TEXT_MESSAGE,
   },
   {
-    selector: `JSXAttribute[name.name=/^(alt|title|label|placeholder|aria-label|aria-description)$/] > Literal[value=${HAS_LETTER}]`,
+    selector: `JSXAttribute[name.name=/^(alt|title|label|placeholder|aria-(label|description|roledescription|valuetext|placeholder))$/] > Literal[value=${HAS_LETTER}]`,
     message: TEXT_MESSAGE,
   },
 ];

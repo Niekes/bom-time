@@ -9,8 +9,9 @@ type Override = { files: string[]; rules?: Record<string, [string, ...{ selector
 const TEXT_SELECTORS = [
   "JSXText[value=/\\p{L}/u]",
   "JSXExpressionContainer > Literal[value=/\\p{L}/u]",
+  ":matches(JSXElement, JSXFragment) > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal[value=/\\p{L}/u]",
   "JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=/\\p{L}/u]",
-  "JSXAttribute[name.name=/^(alt|title|label|placeholder|aria-label|aria-description)$/] > Literal[value=/\\p{L}/u]",
+  "JSXAttribute[name.name=/^(alt|title|label|placeholder|aria-(label|description|roledescription|valuetext|placeholder))$/] > Literal[value=/\\p{L}/u]",
 ];
 
 describe("hard-coded text lint rule", () => {

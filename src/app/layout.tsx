@@ -9,7 +9,6 @@ import { Providers } from "@/app/providers";
 
 export const metadata: Metadata = {
   title: "Bom Time",
-  description: "Bom Time",
   appleWebApp: { title: "Bom Time" },
 };
 

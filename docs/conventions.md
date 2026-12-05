@@ -22,14 +22,17 @@
   `src/app/error.tsx` and `global-error.tsx` render them. Don't wrap routes in
   try/catch.
 - **Data mutations**: API route → TanStack Query `useMutation` →
-  `queryClient.invalidateQueries({ queryKey })` on success.
+  `queryClient.invalidateQueries({ queryKey })` on success; when the change
+  shows in Server Components instead (the locale), `router.refresh()`.
 - **Query keys**: the first query adds a `queryKeys` store in
   `src/lib/query-keys.ts` (`@lukemorales/query-key-factory`); define and
   consume every key through it. Never write key arrays by hand.
 - **Text**: every user-visible string is a message in `src/lib/i18n/messages/`
   (`de.ts` first, then `pt.ts`), rendered with `useTranslations()` or, in an
-  async Server Component, `getTranslations()`. Lint bans letters in JSX text
-  and in `alt`, `title`, `label`, `placeholder` and `aria-*` literals.
+  async Server Component, `getTranslations()`. Lint bans letters in JSX text,
+  in string children (also inside `?:`, `&&`, `??`) and in `alt`, `title`,
+  `label`, `placeholder` and the text-bearing `aria-*` literals. String props
+  of other names are not checked, so pass them through `t()` by hand.
   Component tests render with `IntlWrapper` from `src/lib/i18n/test-intl.tsx`.
 - **Server Components** import queries from the feature's `server/` (or
   `src/lib/db/queries.ts` for shared ones) directly.
@@ -43,6 +46,9 @@
 - **CSRF / trusted origins**: configure via Better Auth, not hand-rolled checks.
 - **Environment**: every variable is declared in the zod schema in
   `src/lib/env.ts` and in `.env.example`; read `env`, never `process.env`.
+  Exceptions: `NODE_ENV` (set by Next.js, read as in `env.ts`), and scripts in
+  `scripts/` that the app never runs, which validate their own variables
+  (`scripts/seed.ts`: `SEED_*`, still listed in `.env.example`).
 - **Import ordering**: enforced by `simple-import-sort`. `vp check --fix` fixes it.
 - **Function style**: `const` arrow functions only, never `function`
   declarations. Pages and layouts export at the bottom:

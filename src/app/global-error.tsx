@@ -8,7 +8,7 @@ import ErrorPage from "@/app/error";
 import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { de } from "@/lib/i18n/messages/de";
 
-const Title = () => <title>{useTranslations()("errors.title")}</title>;
+const ErrorTitle = () => <title>{useTranslations()("errors.title")}</title>;
 
 // Replaces the root layout when it fails, so it brings its own <html>, styles and messages;
 // the user's locale is unknown here, so it speaks the default language
@@ -16,7 +16,7 @@ const GlobalError = ({ retry }: { retry: () => void }) => (
   <html lang={DEFAULT_LOCALE}>
     <body className="flex min-h-dvh flex-col antialiased">
       <NextIntlClientProvider locale={DEFAULT_LOCALE} messages={de}>
-        <Title />
+        <ErrorTitle />
         <ErrorPage retry={retry} />
       </NextIntlClientProvider>
     </body>
