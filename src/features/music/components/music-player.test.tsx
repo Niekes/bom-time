@@ -11,6 +11,7 @@ const { shaka } = vi.hoisted(() => {
     attach: vi.fn<() => Promise<void>>(() => Promise.resolve()),
     load: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
     addTextTrackAsync: vi.fn<(...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
+    configure: vi.fn<(key: string, value: unknown) => void>(),
   };
   const localization = { changeLocale: vi.fn<(locales: string[]) => void>() };
   const ui = {
@@ -24,6 +25,7 @@ const { shaka } = vi.hoisted(() => {
     attach = player.attach;
     load = player.load;
     addTextTrackAsync = player.addTextTrackAsync;
+    configure = player.configure;
     constructor() {
       created();
     }
@@ -53,6 +55,7 @@ const meta = (captions: Caption[] = []): Video => ({
   description: "",
   author: "Rick Astley",
   authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
+  authorThumbnail: null,
   published: 0,
   viewCount: 0,
   captions,
@@ -361,5 +364,125 @@ describe("MusicPlayer: saving Progress, failures", () => {
     unmount();
 
     expect(saves()).toEqual([]);
+  });
+});
+
+describe("MusicPlayer: Audio-only mode", () => {
+  const MANIFEST = "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ";
+
+  it("switches to audio at the current position, and back to video", async () => {
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledWith(MANIFEST, 0);
+    });
+    const video = document.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "currentTime", { value: 42, writable: true });
+    Object.defineProperty(video, "paused", { value: false, configurable: true });
+    const toggle = screen.getByRole("checkbox", { name: "Nur Audio" });
+
+    fireEvent.click(toggle);
+
+    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
+    expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 42);
+
+    video.currentTime = 50;
+    fireEvent.click(toggle);
+
+    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", false);
+    expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 50);
+  });
+
+  it("waits for the player before switching, and says so when the reload fails", async () => {
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nur Audio" });
+
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(false);
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalled();
+    });
+    shaka.player.load.mockRejectedValueOnce(new Error("gone"));
+    fireEvent.click(toggle);
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/fehlgeschlagen/);
+  });
+});
+
+describe("MusicPlayer: Audio-only mode, edge cases", () => {
+  it("keeps a paused video paused, and ignores a load a quick second switch replaced", async () => {
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalled();
+    });
+    const video = document.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "paused", { value: true, configurable: true });
+    const pause = vi.fn<() => void>();
+    video.pause = pause;
+    const toggle = screen.getByRole("checkbox", { name: "Nur Audio" });
+
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      expect(pause).toHaveBeenCalled();
+    });
+
+    shaka.player.load.mockRejectedValueOnce(
+      Object.assign(new Error("interrupted"), { code: 7000 }),
+    );
+    fireEvent.click(toggle);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("MusicPlayer: lock screen", () => {
+  it("shows the video on the lock screen with working controls", () => {
+    const handlers = new Map<string, MediaSessionActionHandler | null>();
+    const session = {
+      metadata: null as MediaMetadata | null,
+      setActionHandler: (action: string, handler: MediaSessionActionHandler | null) => {
+        handlers.set(action, handler);
+      },
+    };
+    vi.stubGlobal(
+      "MediaMetadata",
+      class {
+        constructor(public init: MediaMetadataInit) {}
+      },
+    );
+    Object.defineProperty(navigator, "mediaSession", { value: session, configurable: true });
+
+    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    const video = document.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "currentTime", { value: 30, writable: true });
+    const pause = vi.fn<() => void>();
+    const play = vi.fn<() => Promise<void>>(() => Promise.resolve());
+    video.pause = pause;
+    video.play = play;
+
+    expect(session.metadata).toMatchObject({
+      init: { title: "Never Gonna Give You Up", artist: "Rick Astley" },
+    });
+    handlers.get("seekforward")?.({ action: "seekforward" });
+    expect(video.currentTime).toBe(40);
+    handlers.get("seekbackward")?.({ action: "seekbackward", seekOffset: 50 });
+    expect(video.currentTime).toBe(0);
+    handlers.get("seekto")?.({ action: "seekto", seekTime: 100 });
+    expect(video.currentTime).toBe(100);
+    handlers.get("seekto")?.({ action: "seekto" });
+    expect(video.currentTime).toBe(100);
+    handlers.get("play")?.({ action: "play" });
+    expect(play).toHaveBeenCalled();
+    handlers.get("pause")?.({ action: "pause" });
+    expect(pause).toHaveBeenCalled();
+
+    unmount();
+    expect(session.metadata).toBeNull();
+    expect(handlers.get("play")).toBeNull();
+    Reflect.deleteProperty(navigator, "mediaSession");
+    vi.unstubAllGlobals();
+    vi.stubGlobal("fetch", fetchMock);
   });
 });

@@ -5,6 +5,8 @@ export type Video = {
   description: string;
   author: string;
   authorId: string;
+  /** The channel's avatar on the stream proxy, if it has one */
+  authorThumbnail: string | null;
   /** Unix seconds */
   published: number;
   viewCount: number;

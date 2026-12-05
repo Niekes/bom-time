@@ -54,6 +54,11 @@ _Avoid_: abo, follow
 The recent videos of a user's subscriptions, newest first.
 _Avoid_: home, timeline
 
+**Audio-only mode**:
+Playing a video's sound without its picture, so it keeps playing with the phone locked or the
+browser in the background.
+_Avoid_: background mode, podcast mode
+
 **Watch Later**:
 A user's own list of videos saved to watch later.
 _Avoid_: bookmarks, playlist

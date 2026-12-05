@@ -19,6 +19,7 @@ export const pt: Messages = {
   },
   nav: {
     history: "Histórico",
+    subscriptions: "Inscrições",
     home: "Início",
     profile: "Perfil",
     music: "Música",
@@ -67,6 +68,18 @@ export const pt: Messages = {
     subscribers: "{count, plural, one {# inscrito} other {# inscritos}}",
     skipped: "Pulado: {kind}",
     jumpBack: "Voltar",
+    subscribe: "Inscrever-se",
+    subscribed: "Inscrito",
+    unsubscribe: "Cancelar inscrição",
+    unsubscribeFrom: "Cancelar a inscrição em “{name}”",
+    subscriptions: "Inscrições",
+    subscriptionsFailed: "Não foi possível carregar as inscrições. Recarregue a página.",
+    noSubscriptions: "Você ainda não se inscreveu em nenhum canal.",
+    feedFailed: "Não foi possível carregar o feed. Recarregue a página.",
+    feedNoSubscriptions:
+      "Os vídeos novos dos canais em que você se inscrever aparecem aqui. Procure um canal e toque em “Inscrever-se”, na página dele ou abaixo de um dos vídeos.",
+    feedEmpty: "Seus canais não publicaram vídeos nos últimos {days} dias.",
+    audioOnly: "Só áudio",
     kinds: {
       sponsor: "Patrocínio",
       selfpromo: "Autopromoção",

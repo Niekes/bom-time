@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { CHANNEL_ID_ONLY } from "@/features/music/api/channel-input";
-import { invidious } from "@/features/music/server/invidious";
-import { avatarOf, toItem } from "@/features/music/server/search";
+import { avatarOf, invidious } from "@/features/music/server/invidious";
+import { toItem } from "@/features/music/server/search";
 import type { Channel, ChannelVideosPage } from "@/features/music/types/channel";
 
 const channelSchema = z.object({

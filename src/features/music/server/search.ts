@@ -2,11 +2,8 @@ import { z } from "zod";
 
 import { ROUTES } from "@/const/routes";
 import { MAX_SEARCH_PAGE } from "@/features/music/api/search-input";
-import { GGPHT_PATH, invidious } from "@/features/music/server/invidious";
+import { avatarOf, invidious } from "@/features/music/server/invidious";
 import type { SearchItem, SearchPage } from "@/features/music/types/search";
-
-// Absolute or protocol-relative; channel pages use googleusercontent, which serves the same paths
-const GGPHT = new RegExp(`^(?:https:)?//yt3\\.(?:ggpht|googleusercontent)\\.com/(${GGPHT_PATH})$`);
 
 const resultSchema = z.discriminatedUnion("type", [
   z.object({
@@ -27,13 +24,6 @@ const resultSchema = z.discriminatedUnion("type", [
     authorThumbnails: z.array(z.object({ url: z.string(), width: z.number() })),
   }),
 ]);
-
-// Invidious serves YouTube's channel images under /ggpht, so the browser never contacts Google
-export const avatarOf = (thumbnails: { url: string; width: number }[]) => {
-  const url = (thumbnails.find((thumbnail) => thumbnail.width >= 76) ?? thumbnails.at(-1))?.url;
-  const path = url && GGPHT.exec(url)?.[1];
-  return path ? `${ROUTES.musicStream}/ggpht/${path}` : null;
-};
 
 // Playlists, live streams and anything else the page does not show are dropped
 export const toItem = (raw: unknown): SearchItem[] => {

@@ -17,6 +17,7 @@ export const de = {
   },
   nav: {
     history: "Verlauf",
+    subscriptions: "Abonnements",
     home: "Start",
     profile: "Profil",
     music: "Musik",
@@ -66,6 +67,18 @@ export const de = {
     subscribers: "{count, plural, one {# Abonnent} other {# Abonnenten}}",
     skipped: "{kind} übersprungen",
     jumpBack: "Zurückspringen",
+    subscribe: "Abonnieren",
+    subscribed: "Abonniert",
+    unsubscribe: "Nicht mehr abonnieren",
+    unsubscribeFrom: "„{name}“ nicht mehr abonnieren",
+    subscriptions: "Abonnements",
+    subscriptionsFailed: "Die Abonnements konnten nicht geladen werden. Lade die Seite neu.",
+    noSubscriptions: "Du hast noch keine Kanäle abonniert.",
+    feedFailed: "Der Feed konnte nicht geladen werden. Lade die Seite neu.",
+    feedNoSubscriptions:
+      "Hier erscheinen die neuen Videos der Kanäle, die du abonnierst. Such einen Kanal und tippe auf „Abonnieren“, auf seiner Seite oder unter einem seiner Videos.",
+    feedEmpty: "Deine Kanäle haben in den letzten {days} Tagen keine Videos hochgeladen.",
+    audioOnly: "Nur Audio",
     kinds: {
       sponsor: "Sponsor",
       selfpromo: "Eigenwerbung",

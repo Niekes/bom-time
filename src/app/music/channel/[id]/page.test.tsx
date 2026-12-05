@@ -19,6 +19,12 @@ vi.mock("@/features/music/components/channel-videos", () => ({
   ChannelVideos: ({ channelId }: { channelId: string }) => <div data-testid={channelId} />,
 }));
 
+vi.mock("@/features/music/components/subscribe-button", () => ({
+  SubscribeButton: ({ channel }: { channel: { name: string } }) => (
+    <div data-testid="subscribe">{channel.name}</div>
+  ),
+}));
+
 const { default: ChannelPage } = await import("@/app/music/channel/[id]/page");
 
 const ID = "UCuAXFkgsw1L7xaCfnd5JJOw";
@@ -44,6 +50,7 @@ describe("ChannelPage", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rick Astley");
     expect(screen.getByText("4.560.000 Abonnenten")).toBeTruthy();
     expect(screen.getByText("Swinging Christmas")).toBeTruthy();
+    expect(screen.getByTestId("subscribe").textContent).toBe("Rick Astley");
     expect(document.querySelector("img")?.getAttribute("src")).toBe(
       "/api/music/stream/ggpht/abc=s176",
     );

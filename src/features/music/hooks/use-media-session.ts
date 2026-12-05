@@ -1,0 +1,49 @@
+"use client";
+
+import { type RefObject, useEffect } from "react";
+
+const SEEK_STEP = 10;
+
+type Track = { title: string; artist: string; artwork: string };
+
+/**
+ * Shows the video on the lock screen and in the system's media controls, with play, pause
+ * and seeking, so Audio-only mode can be run without unlocking the phone.
+ */
+export const useMediaSession = (
+  video: RefObject<HTMLVideoElement | null>,
+  { title, artist, artwork }: Track,
+) => {
+  useEffect(() => {
+    const element = video.current;
+    if (!element || !("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    session.metadata = new MediaMetadata({
+      title,
+      artist,
+      artwork: [{ src: artwork, sizes: "320x180", type: "image/jpeg" }],
+    });
+    // The system's skip buttons; -1 goes back
+    const seek = (direction: number) => (details: MediaSessionActionDetails) => {
+      const step = direction * (details.seekOffset ?? SEEK_STEP);
+      element.currentTime = Math.max(0, element.currentTime + step);
+    };
+    const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+      ["play", () => void element.play()],
+      [
+        "pause",
+        () => {
+          element.pause();
+        },
+      ],
+      ["seekbackward", seek(-1)],
+      ["seekforward", seek(1)],
+      ["seekto", (details) => (element.currentTime = details.seekTime ?? element.currentTime)],
+    ];
+    for (const [action, handler] of handlers) session.setActionHandler(action, handler);
+    return () => {
+      session.metadata = null;
+      for (const [action] of handlers) session.setActionHandler(action, null);
+    };
+  }, [video, title, artist, artwork]);
+};

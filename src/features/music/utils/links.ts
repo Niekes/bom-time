@@ -39,3 +39,6 @@ export const splitLinks = (text: string): TextPart[] => {
   if (last < text.length) parts.push({ text: text.slice(last) });
   return parts;
 };
+
+/** A path on YouTube's image host (yt3.ggpht.com), which Invidious serves under /ggpht. */
+export const GGPHT_PATH = "(?:ytc/)?[\\w=-]+";
