@@ -6,9 +6,10 @@
   is a first passkey registration, open only with `SIGNUP_ENABLED=true`; its
   server hooks live in `src/lib/auth/sign-up.ts` ([ADR 0007](adr/0007-passkey-only-auth.md)).
   `getUser()` from `src/lib/db/queries.ts` resolves the session on the server.
-  Admin route handlers wrap themselves in `withAdmin` from
-  `src/lib/auth/middleware.ts`; every other handler opens with
-  `const user = await getUser(); if (!user) return ...`. Page protection lives
+  Route handlers wrap themselves in `withUser` (signed in) or `withAdmin`
+  (admins) from `src/lib/auth/middleware.ts`, or open with
+  `const user = await getUser(); if (!user) return ...`. Prefer the wrappers:
+  each direct `getUser` import adds to `queries.ts`'s fan-in, which Fallow caps. Page protection lives
   in `src/proxy.ts`.
 - **Validation**: request bodies go through a zod schema and `parseBody`. The
   schema lives in the feature's `api/`, so client and server share it.

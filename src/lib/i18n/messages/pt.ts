@@ -46,6 +46,14 @@ export const pt: Messages = {
       "Não é possível reproduzir este vídeo: ele foi removido, é privado ou está bloqueado.",
     upstream:
       "O Invidious ou o YouTube está fora do ar no momento. Não é problema da sua conexão; tente de novo mais tarde.",
+    search: "Pesquisar",
+    searchPlaceholder: "Termo de pesquisa ou link do YouTube",
+    searchEmpty: "Digite um termo de pesquisa ou cole um link do YouTube.",
+    resultsFor: "Resultados para “{query}”",
+    searching: "Pesquisando…",
+    noResults: "Nenhum resultado para esta pesquisa.",
+    loadMore: "Carregar mais",
+    subscribers: "{count, plural, one {# inscrito} other {# inscritos}}",
   },
   errors: {
     title: "Algo deu errado",

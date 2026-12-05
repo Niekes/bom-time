@@ -45,6 +45,14 @@ export const de = {
       "Dieses Video lässt sich nicht abspielen: Es wurde entfernt, ist privat oder gesperrt.",
     upstream:
       "Invidious oder YouTube ist gerade nicht erreichbar. Das liegt nicht an deiner Verbindung; versuche es später erneut.",
+    search: "Suchen",
+    searchPlaceholder: "Suchbegriff oder YouTube-Link",
+    searchEmpty: "Gib einen Suchbegriff ein oder füge einen YouTube-Link ein.",
+    resultsFor: "Ergebnisse für „{query}“",
+    searching: "Suche läuft …",
+    noResults: "Keine Ergebnisse für diese Suche.",
+    loadMore: "Mehr laden",
+    subscribers: "{count, plural, one {# Abonnent} other {# Abonnenten}}",
   },
   errors: {
     title: "Etwas ist schiefgelaufen",

@@ -86,12 +86,15 @@ const get = (path: string, headers: HeadersInit = {}) =>
   new Request(`http://localhost/api/music/stream/${path}`, { headers });
 
 describe("streamFromInvidious: allowed paths", () => {
-  it("serves only the manifest, video playback and captions", async () => {
+  it("serves only the manifest, video playback, captions and thumbnails", async () => {
     for (const path of [
       "api/v1/stats",
       "companion/../api/v1/auth/feed",
       "api/manifest/dash/id/x",
       "api/v1/captions/dQw4w9WgXcQ",
+      "vi/dQw4w9WgXcQ/maxres.jpg",
+      "ggpht/../api/v1/stats",
+      "ggpht/a/b",
     ]) {
       expect((await streamFromInvidious(path, get(path))).status).toBe(404);
     }
@@ -110,6 +113,23 @@ describe("streamFromInvidious: allowed paths", () => {
       "http://invidious:3000/companion/api/v1/captions/dQw4w9WgXcQ?label=English%20(auto)",
     );
     expect(await res.text()).toBe("WEBVTT");
+  });
+
+  it("serves video thumbnails and channel avatars, cacheable", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("jpg", {
+        headers: { "content-type": "image/jpeg", "cache-control": "max-age=86400" },
+      }),
+    );
+
+    for (const path of ["vi/dQw4w9WgXcQ/mqdefault.jpg", "ggpht/ytc/AIdro_k=s176-c-k"]) {
+      const res = await streamFromInvidious(path, get(path));
+      expect(res.headers.get("cache-control")).toBe("max-age=86400");
+    }
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "http://invidious:3000/vi/dQw4w9WgXcQ/mqdefault.jpg",
+      "http://invidious:3000/ggpht/ytc/AIdro_k=s176-c-k",
+    ]);
   });
 });
 

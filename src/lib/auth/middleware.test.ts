@@ -5,7 +5,7 @@ import { z } from "zod";
 const { mockGetUser } = vi.hoisted(() => ({ mockGetUser: vi.fn<() => Promise<unknown>>() }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
 
-const { parseBody, withAdmin } = await import("./middleware");
+const { parseBody, withAdmin, withUser } = await import("./middleware");
 
 const handler = withAdmin((_request, _ctx, user) =>
   Promise.resolve(NextResponse.json({ id: user.id })),
@@ -33,6 +33,23 @@ describe("withAdmin", () => {
     mockGetUser.mockResolvedValue({ id: "a1", role: "admin" });
 
     expect(await (await call()).json()).toEqual({ id: "a1" });
+  });
+});
+
+describe("withUser", () => {
+  const userHandler = withUser((_request, _ctx, user) => Promise.resolve(Response.json(user.id)));
+  const callUser = () => userHandler(new Request("http://localhost/api/x"), {});
+
+  it("rejects a visitor with 401", async () => {
+    mockGetUser.mockResolvedValue(null);
+
+    expect((await callUser()).status).toBe(401);
+  });
+
+  it("passes any signed-in user through to the handler", async () => {
+    mockGetUser.mockResolvedValue({ id: "u1", role: "member" });
+
+    expect(await (await callUser()).json()).toBe("u1");
   });
 });
 
