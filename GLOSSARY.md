@@ -95,3 +95,8 @@ A part of a video that the SponsorBlock community marked as a sponsor,
 self-promotion, interaction reminder, intro or outro, and that is skipped
 automatically. Each user chooses which of these kinds are skipped.
 _Avoid_: ad (that is YouTube's own advertising), sponsor (for all kinds)
+
+**Download**:
+A video saved as a file on a user's device, with picture and sound or with sound only,
+to play outside Bom Time. Bom Time keeps no copy. Either User may download.
+_Avoid_: save (that is Watch Later), offline mode, export

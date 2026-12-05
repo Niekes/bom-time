@@ -44,6 +44,7 @@ vi.mock("@/features/music/components/watch-later-button", () => ({
     <div data-testid="watch-later">{video.videoId}</div>
   ),
 }));
+vi.mock("@/features/music/components/download-buttons", () => ({ DownloadButtons: () => null }));
 vi.mock("@/features/music/components/subscribe-button", () => ({
   SubscribeButton: ({ channel }: { channel: { name: string } }) => (
     <div data-testid="subscribe">{channel.name}</div>

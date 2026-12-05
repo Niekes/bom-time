@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { isValidElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -26,5 +29,20 @@ describe("RootLayout", () => {
     expect(updateBar?.type).toBe(UpdateBar);
     expect(updateBar?.props).toEqual({ build: "build-1" });
     expect(metadata.title).toBe("Bom Time");
+  });
+
+  it("gives each iOS device a start screen of its exact pixel size", () => {
+    const images = metadata.appleWebApp as { startupImage: { url: string; media: string }[] };
+
+    expect(images.startupImage).toContainEqual({
+      url: "/splash/1179x2556.png",
+      media:
+        "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+    });
+    for (const { url, media } of images.startupImage) {
+      const [width = 0, height = 0, ratio = 0] = (media.match(/\d+/g) ?? []).map(Number);
+      const png = readFileSync(path.join(__dirname, "../../public", url));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width * ratio, height * ratio]);
+    }
   });
 });

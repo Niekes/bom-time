@@ -6,11 +6,18 @@ import { getLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
+import { SPLASH_DEVICES } from "@/const/splash";
 import { UpdateBar } from "@/features/update/components/update-bar";
 
 export const metadata: Metadata = {
   title: "Bom Time",
-  appleWebApp: { title: "Bom Time" },
+  appleWebApp: {
+    title: "Bom Time",
+    startupImage: SPLASH_DEVICES.map(([width, height, ratio]) => ({
+      url: `/splash/${String(width * ratio)}x${String(height * ratio)}.png`,
+      media: `(device-width: ${String(width)}px) and (device-height: ${String(height)}px) and (-webkit-device-pixel-ratio: ${String(ratio)}) and (orientation: portrait)`,
+    })),
+  },
 };
 
 // Renders <meta name="color-scheme"> so the canvas is themed before CSS loads.
