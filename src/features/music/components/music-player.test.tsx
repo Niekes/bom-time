@@ -466,6 +466,10 @@ describe("MusicPlayer: lock screen", () => {
     expect(session.metadata).toMatchObject({
       init: { title: "Never Gonna Give You Up", artist: "Rick Astley" },
     });
+    // iOS drops the metadata when the stream loads; every start of playback sets it again
+    session.metadata = null;
+    fireEvent(video, new Event("playing"));
+    expect(session.metadata).toMatchObject({ init: { title: "Never Gonna Give You Up" } });
     handlers.get("seekforward")?.({ action: "seekforward" });
     expect(video.currentTime).toBe(40);
     handlers.get("seekbackward")?.({ action: "seekbackward", seekOffset: 50 });

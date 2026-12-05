@@ -145,7 +145,9 @@ export const MusicPlayer = ({ video: meta, segments }: Props) => {
   const { skipped, hold } = useSkipSegments(video, segments);
   useSaveProgress(video, videoId, { title, author, authorId });
   const thumbnail = `${ROUTES.musicStream}/vi/${videoId}/mqdefault.jpg`;
-  useMediaSession(video, { title, artist: author, artwork: thumbnail });
+  // Larger for Now Playing, though YouTube pads it to 4:3 with black bars
+  const artwork = `${ROUTES.musicStream}/vi/${videoId}/hqdefault.jpg`;
+  useMediaSession(video, { title, artist: author, artwork });
 
   const [audioOnly, switchAudioOnly] = useAudioOnly(player, video, meta, setFailed);
 

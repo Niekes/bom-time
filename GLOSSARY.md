@@ -59,6 +59,12 @@ Playing a video's sound without its picture, so it keeps playing with the phone 
 browser in the background.
 _Avoid_: background mode, podcast mode
 
+**Now Playing**:
+The phone's own display of what is playing, on the lock screen, in the control
+center and in the Dynamic Island: the video's title, its **Channel** and its
+thumbnail, with play, pause and seeking.
+_Avoid_: home screen, start screen, lock-screen player
+
 **Watch Later**:
 A user's own list of videos saved to watch later.
 _Avoid_: bookmarks, playlist
