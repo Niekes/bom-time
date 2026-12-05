@@ -546,6 +546,16 @@ describe("MusicPlayer: lock screen", () => {
     expect(session.metadata).toBeNull();
     expect(handlers.get("play")).toBeNull();
   });
+});
+
+describe("MusicPlayer: lock screen in a list", () => {
+  it("drops the 10-second skips when playing from a list, so iOS shows next and previous", () => {
+    const { handlers } = fakeMediaSession();
+    render(<MusicPlayer video={meta()} segments={[]} onSkip={() => true} />, {
+      wrapper: IntlWrapper,
+    });
+    expect(handlers.has("seekforward") || handlers.has("seekbackward")).toBe(false);
+  });
 
   it("adds next and previous when playing from a list; previous on the first video restarts it", () => {
     const { handlers } = fakeMediaSession();
