@@ -28,5 +28,11 @@
       "count": 1,
       "reason": "The one fetch to SponsorBlock: the host is SPONSORBLOCK_URL from the environment and the path is a fixed prefix plus the first 4 hex characters of a SHA-256 of a checked video id, so a browser cannot pick the destination"
     }
+  },
+  "src/features/music/server/download.ts": {
+    "path-traversal": {
+      "count": 5,
+      "reason": "Every path is join(the Downloads temp folder, basename(name)); a name is a route-checked video id plus a fixed kind and extension, or an entry read from that folder, so none can leave it"
+    }
   }
 }

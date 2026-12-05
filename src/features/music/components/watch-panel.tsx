@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { ROUTES } from "@/const/routes";
+import { DownloadButtons } from "@/features/music/components/download-buttons";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { SubscribeButton } from "@/features/music/components/subscribe-button";
 import { VideoDescription } from "@/features/music/components/video-description";
@@ -32,7 +33,7 @@ export const WatchPanel = ({ video, segments }: Props) => {
             t("music.views", { count: video.viewCount }),
           ].join(" · ")}
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <WatchLaterButton video={video} />
           <SubscribeButton
             channel={{
@@ -41,6 +42,7 @@ export const WatchPanel = ({ video, segments }: Props) => {
               thumbnail: video.authorThumbnail,
             }}
           />
+          <DownloadButtons videoId={video.videoId} />
         </div>
       </div>
       <div className="mt-4">
