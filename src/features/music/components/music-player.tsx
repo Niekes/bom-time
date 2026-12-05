@@ -6,6 +6,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
+import { SkipNotice } from "@/features/music/components/skip-notice";
+import { useSkipSegments } from "@/features/music/hooks/use-skip-segments";
+import type { SkipSegment } from "@/features/music/types/skip";
 import type { Caption } from "@/features/music/types/video";
 
 const captionUrl = (videoId: string, caption: Caption) =>
@@ -57,18 +60,19 @@ const loadVideo = async (
   );
 };
 
-type Props = { videoId: string; captions: Caption[] };
+type Props = { videoId: string; captions: Caption[]; segments: SkipSegment[] };
 
 /**
  * Plays a video through the stream proxy with shaka-player. The <track>s serve the
  * browser's own fullscreen player (iOS); shaka's menu gets the same captions.
  */
-export const MusicPlayer = ({ videoId, captions }: Props) => {
+export const MusicPlayer = ({ videoId, captions, segments }: Props) => {
   const t = useTranslations();
   const locale = useLocale();
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  const { skipped, hold } = useSkipSegments(video, segments);
 
   useEffect(() => {
     let destroy: (() => Promise<unknown>) | undefined;
@@ -93,7 +97,10 @@ export const MusicPlayer = ({ videoId, captions }: Props) => {
   const [first, ...rest] = captions;
   if (failed) return <p role="alert">{t("music.playbackFailed")}</p>;
   return (
-    <div ref={container} className="aspect-video w-full overflow-hidden rounded-md bg-black">
+    <div
+      ref={container}
+      className="relative aspect-video w-full overflow-hidden rounded-md bg-black"
+    >
       <video ref={video} autoPlay playsInline className="size-full">
         {/* Written out, not mapped: the a11y lint only sees a literal captions <track> */}
         <track kind="captions" {...trackProps(videoId, first)} />
@@ -101,6 +108,9 @@ export const MusicPlayer = ({ videoId, captions }: Props) => {
           <track key={caption.label} kind="captions" {...trackProps(videoId, caption)} />
         ))}
       </video>
+      {skipped && (
+        <SkipNotice segment={skipped.segment} onJumpBack={skipped.jumpBack} onHold={hold} />
+      )}
     </div>
   );
 };

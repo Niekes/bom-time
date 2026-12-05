@@ -4,10 +4,15 @@ import { getTranslations } from "next-intl/server";
 import { AppPage } from "@/components/app-page";
 import { WatchPanel } from "@/features/music/components/watch-panel";
 import { getVideo } from "@/features/music/server/invidious";
+import { getSkipSegments } from "@/features/music/server/sponsorblock";
 
 const WatchPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const [result, t] = await Promise.all([getVideo(id), getTranslations()]);
+  const [result, segments, t] = await Promise.all([
+    getVideo(id),
+    getSkipSegments(id),
+    getTranslations(),
+  ]);
   if (!result.ok) {
     if (result.reason === "notFound") notFound();
     return (
@@ -18,7 +23,7 @@ const WatchPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   }
   return (
     <AppPage title={result.video.title} className="max-w-5xl">
-      <WatchPanel video={result.video} />
+      <WatchPanel video={result.video} segments={segments} />
     </AppPage>
   );
 };

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-vi.mock("@/lib/env", () => ({ env: { INVIDIOUS_URL: "http://invidious:3000" } }));
+// Set before the module loads, so the real env module reads it
+vi.stubEnv("INVIDIOUS_URL", "http://invidious:3000");
 
 const { getVideo, streamFromInvidious } = await import("@/features/music/server/invidious");
 
