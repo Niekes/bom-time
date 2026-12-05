@@ -29,6 +29,8 @@ export const de = {
     title: "Profil",
     language: "Sprache",
     saveFailed: "Die Sprache konnte nicht gespeichert werden.",
+    skipCategories: "In Musik überspringen",
+    skipCategoriesFailed: "Die Auswahl konnte nicht gespeichert werden.",
     passkeys: "Passkeys",
     passkey: "Passkey",
     addedOn: "Hinzugefügt am {date}",

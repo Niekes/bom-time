@@ -1,5 +1,6 @@
 import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
+import { SKIP_CATEGORIES, type SkipCategory } from "@/const/skip-categories";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 
 // Columns follow the Better Auth core schema plus its admin plugin
@@ -23,6 +24,12 @@ export const users = pgTable("user", {
   banExpires: timestamp("ban_expires"),
   // UI language; only PUT /api/profile/locale writes it (zod-checked), mirrored in the locale cookie
   locale: text("locale").$type<Locale>().notNull().default(DEFAULT_LOCALE),
+  // The Skip Segment kinds Music skips for the user; only PUT /api/profile/skip-categories writes it
+  skipCategories: text("skip_categories")
+    .array()
+    .$type<SkipCategory[]>()
+    .notNull()
+    .default([...SKIP_CATEGORIES]),
   ...timestamps,
 });
 

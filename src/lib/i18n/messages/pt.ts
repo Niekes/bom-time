@@ -31,6 +31,8 @@ export const pt: Messages = {
     title: "Perfil",
     language: "Idioma",
     saveFailed: "Não foi possível salvar o idioma.",
+    skipCategories: "Pular na Música",
+    skipCategoriesFailed: "Não foi possível salvar a seleção.",
     passkeys: "Passkeys",
     passkey: "Passkey",
     addedOn: "Adicionada em {date}",
