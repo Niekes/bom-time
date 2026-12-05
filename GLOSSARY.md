@@ -63,7 +63,7 @@ _Avoid_: background mode, podcast mode
 The phone's own display of what is playing, on the lock screen, in the control
 center and in the Dynamic Island: the video's title, its **Channel** and its
 thumbnail, with play, pause and seeking.
-_Avoid_: home screen, start screen, lock-screen player
+_Avoid_: lock-screen player, start screen (for this display; the home screen is where the app is installed)
 
 **Watch Later**:
 A user's own list of videos saved to watch later.
