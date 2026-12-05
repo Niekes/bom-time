@@ -62,7 +62,6 @@ export const pt: Messages = {
     searchPlaceholder: "Termo de pesquisa ou link do YouTube",
     searchEmpty: "Digite um termo de pesquisa ou cole um link do YouTube.",
     resultsFor: "Resultados para “{query}”",
-    searching: "Pesquisando…",
     noResults: "Nenhum resultado para esta pesquisa.",
     loadMore: "Carregar mais",
     loading: "Carregando …",

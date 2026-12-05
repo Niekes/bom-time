@@ -61,7 +61,6 @@ export const de = {
     searchPlaceholder: "Suchbegriff oder YouTube-Link",
     searchEmpty: "Gib einen Suchbegriff ein oder füge einen YouTube-Link ein.",
     resultsFor: "Ergebnisse für „{query}“",
-    searching: "Suche läuft …",
     noResults: "Keine Ergebnisse für diese Suche.",
     loadMore: "Mehr laden",
     loading: "Wird geladen …",

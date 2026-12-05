@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { AppButton } from "@/components/app-button";
 import { ROUTES } from "@/const/routes";
 import { useSavedPlaylists, useSetSavedPlaylist } from "@/features/music/api/use-saved-playlists";
+import { ListSkeleton } from "@/features/music/components/skeletons";
 
 /** The user's Saved Playlists, newest saved first, each removable; one that no longer loads says so. */
 export const PlaylistsPanel = () => {
@@ -13,7 +14,7 @@ export const PlaylistsPanel = () => {
   const list = useSavedPlaylists();
   const setSaved = useSetSavedPlaylist();
 
-  if (list.isPending) return <p className="text-muted-foreground">{t("music.loading")}</p>;
+  if (list.isPending) return <ListSkeleton />;
   if (!list.data) return <p role="alert">{t("music.playlistsFailed")}</p>;
   if (list.data.length === 0) return <p>{t("music.playlistsEmpty")}</p>;
   return (

@@ -65,6 +65,11 @@ center and in the Dynamic Island: the video's title, its **Channel** and its
 thumbnail, with play, pause and seeking.
 _Avoid_: lock-screen player, start screen (for this display; the home screen is where the app is installed)
 
+**Start Screen**:
+The picture the phone shows while the app installed on the home screen opens,
+until the first page is there.
+_Avoid_: splash, launch screen
+
 **Watch Later**:
 A user's own list of videos saved to watch later.
 _Avoid_: bookmarks, playlist
