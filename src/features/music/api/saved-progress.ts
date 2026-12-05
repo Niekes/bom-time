@@ -1,5 +1,7 @@
 import { ROUTES } from "@/const/routes";
+import type { DownloadKind } from "@/features/music/api/download-input";
 import type { ProgressInput } from "@/features/music/api/progress-input";
+import type { DownloadInfo } from "@/features/music/types/download";
 import type { HistoryEntry } from "@/features/music/types/progress";
 import type { Saved } from "@/features/music/utils/progress";
 import { fetchJson } from "@/lib/fetch-json";
@@ -24,3 +26,12 @@ export const putProgress = (videoId: string, body: ProgressInput) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   }).catch(() => undefined);
+
+// The watch page's other per-video fetchers live here too: one importer of fetch-json fewer (fallow's coupling cap)
+/** The video's Downloads: size, quality and how far each is. */
+export const fetchDownloads = (videoId: string) =>
+  fetchJson<DownloadInfo>(`${ROUTES.musicDownloadApi}/${videoId}`);
+
+/** Starts building a Download on the server. */
+export const startDownload = (videoId: string, kind: DownloadKind) =>
+  fetchJson(`${ROUTES.musicDownloadApi}/${videoId}/${kind}`, { method: "PUT" });

@@ -23,4 +23,6 @@ export const ROUTES = {
   musicFeedApi: "/api/music/feed",
   // + /<video id> to add or remove
   musicWatchLaterApi: "/api/music/watch-later",
+  // + /<video id> for its Downloads, + /<video id>/<video|audio> to build (PUT) or save (GET)
+  musicDownloadApi: "/api/music/download",
 } as const;

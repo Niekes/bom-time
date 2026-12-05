@@ -88,6 +88,17 @@ export const de = {
     watchLaterFailed: "Die Liste konnte nicht geladen werden. Lade die Seite neu.",
     watchLaterEmpty: "Hier erscheinen die Videos, die du dir für später merkst.",
     removeFromWatchLater: "„{title}“ aus „Später ansehen“ entfernen",
+    downloadInSafari: "In Safari herunterladen",
+    downloadVideo: "Video herunterladen ({quality}, {size})",
+    downloadAudio: "Audio herunterladen ({size})",
+    preparing: "Wird vorbereitet …",
+    saveVideo: "Video speichern ({size})",
+    saveAudio: "Audio speichern ({size})",
+    downloadFailed:
+      "Die Vorbereitung ist fehlgeschlagen. Tippe noch einmal, um es erneut zu versuchen.",
+    noWifi: "Kein WLAN. Trotzdem {size} über deine mobilen Daten herunterladen?",
+    maybeNoWifi: "{size} herunterladen? Ohne WLAN geht das über deine mobilen Daten.",
+    openInSafari: "Kopiere den Link, öffne ihn in Safari und lade das Video dort herunter.",
     kinds: {
       sponsor: "Sponsor",
       selfpromo: "Eigenwerbung",

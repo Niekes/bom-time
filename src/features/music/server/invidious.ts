@@ -10,6 +10,9 @@ import { env } from "@/lib/env";
 export const invidious = (pathAndQuery: string, init: RequestInit) =>
   fetch(`${env.INVIDIOUS_URL}/${pathAndQuery}`, init);
 
+/** A stream's full URL on the companion, from its /videoplayback?… path (Downloads hand it to ffmpeg). */
+export const companionUrl = (streamPath: string) => `${env.INVIDIOUS_URL}/companion${streamPath}`;
+
 // Absolute or protocol-relative; channel pages use googleusercontent, which serves the same paths
 const GGPHT = new RegExp(`^(?:https:)?//yt3\\.(?:ggpht|googleusercontent)\\.com/(${GGPHT_PATH})$`);
 
