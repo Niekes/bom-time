@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useSearch } from "@/features/music/api/use-search";
 import { LoadMore } from "@/features/music/components/load-more";
 import { ChannelCard, PlaylistCard, VideoCard } from "@/features/music/components/search-results";
+import { VideoGridSkeleton } from "@/features/music/components/skeletons";
 import type { SearchItem } from "@/features/music/types/search";
 
 const keyOf = (item: SearchItem) => {
@@ -26,7 +27,7 @@ export const SearchPanel = ({ query }: { query: string }) => {
   const t = useTranslations();
   const search = useSearch(query);
 
-  if (search.isPending) return <p className="text-muted-foreground">{t("music.searching")}</p>;
+  if (search.isPending) return <VideoGridSkeleton />;
   if (!search.data) return <p role="alert">{t("music.upstream")}</p>;
   // YouTube repeats results across pages
   const items = [
