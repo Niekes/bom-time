@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
 import { SPLASH_DEVICES } from "@/const/splash";
+import { PlayingProvider } from "@/features/music/components/playing";
 import { UpdateBar } from "@/features/update/components/update-bar";
 
 export const metadata: Metadata = {
@@ -36,7 +37,10 @@ const RootLayout = async ({ children }: { children: ReactNode }) => (
   <html lang={await getLocale()}>
     <body className="flex min-h-dvh flex-col antialiased">
       <NextIntlClientProvider>
-        <Providers>{children}</Providers>
+        <Providers>
+          {/* Up here, so Playing keeps playing on every page, not just in Music */}
+          <PlayingProvider>{children}</PlayingProvider>
+        </Providers>
         <UpdateBar build={process.env.NEXT_DEPLOYMENT_ID} />
       </NextIntlClientProvider>
     </body>

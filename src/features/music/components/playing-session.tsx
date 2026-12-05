@@ -29,7 +29,7 @@ const PlayingDialog = ({
   open,
   setOpen,
   children,
-}: Omit<Playing, "play"> & {
+}: Pick<Playing, "open" | "setOpen"> & {
   children: ReactNode;
 }) => {
   const t = useTranslations();
