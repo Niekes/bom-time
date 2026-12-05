@@ -142,16 +142,42 @@ then redeploy without it ([ADR 0007](docs/adr/0007-passkey-only-auth.md)).
 
 Set these in Dokploy's environment:
 
-| Variable                                         | Value                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                             | `openssl rand -base64 32`                                  |
-| `BETTER_AUTH_URL`                                | the app's public URL                                       |
-| `APP_DB_PASSWORD`, `INVIDIOUS_DB_PASSWORD`       | `openssl rand -hex 24` (hex: they go into a URL and YAML)  |
-| `INVIDIOUS_COMPANION_KEY`                        | exactly 16 letters or digits: `openssl rand -hex 8`        |
-| `INVIDIOUS_HMAC_KEY`                             | `openssl rand -hex 20`                                     |
-| `SIGNUP_ENABLED`                                 | `true` for the first deploy only (see above)               |
-| `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional) | see `.env.example`                                         |
-| `COMPANION_PROXY` (optional)                     | a proxy URL for YouTube requests, if YouTube blocks the IP |
+| Variable                                                           | Value                                                      |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                               | `openssl rand -base64 32`                                  |
+| `BETTER_AUTH_URL`                                                  | the app's public URL                                       |
+| `APP_DB_PASSWORD`, `INVIDIOUS_DB_PASSWORD`                         | `openssl rand -hex 24` (hex: they go into a URL and YAML)  |
+| `INVIDIOUS_COMPANION_KEY`                                          | exactly 16 letters or digits: `openssl rand -hex 8`        |
+| `INVIDIOUS_HMAC_KEY`                                               | `openssl rand -hex 20`                                     |
+| `SIGNUP_ENABLED`                                                   | `true` for the first deploy only (see above)               |
+| `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional)                   | see `.env.example`                                         |
+| `COMPANION_PROXY` (optional)                                       | a proxy URL for YouTube requests, if YouTube blocks the IP |
+| `COMPOSE_PROFILES`, `TS_AUTHKEY`, `TAILSCALE_EXIT_NODE` (optional) | see "When YouTube blocks the server" below                 |
+
+### When YouTube blocks the server
+
+YouTube blocks most datacenter IPs: the companion then logs "Failed to validate
+PO token" for good. Send its YouTube requests through a home connection with
+Tailscale:
+
+1. On a machine at home, install Tailscale and run
+   `tailscale up --advertise-exit-node`; approve the exit node in the Tailscale
+   admin console.
+2. In the admin console, create a pre-approved auth key tagged `tag:bomtime`,
+   and allow that tag only the internet, so the server reaches nothing else on
+   your tailnet (the proxy on port 1055 has no password). In the access controls:
+   `"tagOwners": {"tag:bomtime": ["autogroup:admin"]}` and
+   `"grants": [{"src": ["tag:bomtime"], "dst": ["autogroup:internet"], "ip": ["*"]}]`
+   next to your existing rules.
+3. In Dokploy, set `COMPOSE_PROFILES=home-exit`, `TS_AUTHKEY` to that key,
+   `TAILSCALE_EXIT_NODE` to the home machine's Tailscale name or IP, and
+   `COMPANION_PROXY=http://home-exit:1055`; redeploy.
+
+Check that the home machine shows as the active exit node: the `home-exit`
+container logs it, and an empty or misspelled `TAILSCALE_EXIT_NODE` silently
+leaves traffic on the server's IP. Video bytes then cross the home upload, so
+its speed caps playback quality, and while the home machine is offline nothing
+plays. To switch it off, remove both `COMPOSE_PROFILES` and `COMPANION_PROXY`.
 
 Invidious and the companion are pinned to dated image tags from quay.io; when
 YouTube breaks playback, bump both in `docker-compose.prod.yml` and `docker-compose.yml`, and redeploy.

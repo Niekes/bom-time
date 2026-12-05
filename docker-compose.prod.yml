@@ -86,6 +86,30 @@ services:
     volumes:
       - companion_cache:/var/tmp/youtubei.js:rw
 
+  # Optional: YouTube blocks datacenter IPs, so the companion's requests can leave through a home
+  # connection. Joins your tailnet and uses a home Tailscale exit node; the companion reaches it
+  # with COMPANION_PROXY=http://home-exit:1055. Starts only with COMPOSE_PROFILES=home-exit.
+  home-exit:
+    image: tailscale/tailscale:v1.106.4
+    profiles: [home-exit]
+    restart: unless-stopped
+    environment:
+      # Not :? (that would break deploys without the profile); unset, it waits for a login
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: bomtime
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_OUTBOUND_HTTP_PROXY_LISTEN: 0.0.0.0:1055
+      TS_EXTRA_ARGS: --exit-node=${TAILSCALE_EXIT_NODE:-}
+      TS_AUTH_ONCE: "true"
+    # Userspace mode needs no NET_ADMIN or /dev/net/tun
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    volumes:
+      - home_exit_state:/var/lib/tailscale
+
   invidious-db:
     image: postgres:18.7-alpine
     restart: unless-stopped
@@ -104,3 +128,4 @@ volumes:
   app_db:
   invidious_db:
   companion_cache:
+  home_exit_state:
