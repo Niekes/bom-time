@@ -1,0 +1,18 @@
+FROM node:26-alpine AS builder
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
+RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY . .
+RUN pnpm build
+
+FROM node:26-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+# The image's unprivileged user; it owns the files so Next.js can write .next/cache
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/public ./public
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]
