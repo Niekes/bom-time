@@ -7,7 +7,7 @@ const { mockGetSession, mockStream } = vi.hoisted(() => ({
 // One level below getUser, so the real session check runs
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mockGetSession } } }));
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
-vi.mock("@/features/music/server/invidious", () => ({ streamFromInvidious: mockStream }));
+vi.mock("@/features/music/server/stream", () => ({ streamFromInvidious: mockStream }));
 
 const { GET } = await import("@/app/api/music/stream/[...path]/route");
 
