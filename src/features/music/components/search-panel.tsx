@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
-import { AppButton } from "@/components/app-button";
 import { useSearch } from "@/features/music/api/use-search";
+import { LoadMore } from "@/features/music/components/load-more";
 import { ChannelCard, VideoCard } from "@/features/music/components/search-results";
 import type { SearchItem } from "@/features/music/types/search";
 
@@ -30,21 +30,7 @@ export const SearchPanel = ({ query }: { query: string }) => {
           </li>
         ))}
       </ul>
-      {search.isFetchNextPageError && (
-        <p role="alert" className="mt-6">
-          {t("music.upstream")}
-        </p>
-      )}
-      {search.hasNextPage && (
-        <AppButton
-          variant="outline"
-          className="mt-6"
-          disabled={search.isFetchingNextPage}
-          onClick={() => void search.fetchNextPage()}
-        >
-          {t("music.loadMore")}
-        </AppButton>
-      )}
+      <LoadMore query={search} />
     </>
   );
 };

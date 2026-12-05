@@ -13,6 +13,7 @@ const VIDEO = {
   title: "Never Gonna Give You Up",
   description: "The official video",
   author: "Rick Astley",
+  authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
   published: 1256342400,
   viewCount: 1843938111,
   captions: [{ label: "English", languageCode: "en" }],

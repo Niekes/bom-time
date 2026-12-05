@@ -4,6 +4,7 @@ export type Video = {
   title: string;
   description: string;
   author: string;
+  authorId: string;
   /** Unix seconds */
   published: number;
   viewCount: number;

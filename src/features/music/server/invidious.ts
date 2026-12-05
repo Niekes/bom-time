@@ -15,6 +15,7 @@ const videoSchema = z.object({
   title: z.string(),
   description: z.string(),
   author: z.string(),
+  authorId: z.string(),
   published: z.number(),
   viewCount: z.number(),
   captions: z
