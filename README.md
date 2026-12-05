@@ -170,7 +170,7 @@ Tailscale:
    `"grants": [{"src": ["tag:bomtime"], "dst": ["autogroup:internet"], "ip": ["*"]}]`
    next to your existing rules.
 3. In Dokploy, set `COMPOSE_PROFILES=home-exit`, `TS_AUTHKEY` to that key,
-   `TAILSCALE_EXIT_NODE` to the home machine's Tailscale name or IP, and
+   `TAILSCALE_EXIT_NODE` to the home machine's Tailscale IP (`tailscale ip -4`; a name fails, as it cannot be resolved while Tailscale starts), and
    `COMPANION_PROXY=http://home-exit:1055`; redeploy.
 
 Check that the home machine shows as the active exit node: the `home-exit`
