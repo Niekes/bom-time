@@ -33,7 +33,7 @@ describe("getPlaying", () => {
     const data = await getPlaying("dQw4w9WgXcQ", "WL", USER);
 
     expect(mockGetSkipSegments).toHaveBeenCalledWith("dQw4w9WgXcQ", ["sponsor"]);
-    expect(mockGetList).toHaveBeenCalledWith("WL", "u1");
+    expect(mockGetList).toHaveBeenCalledWith("WL", "u1", "dQw4w9WgXcQ");
     expect(data).toEqual({
       ok: true,
       video: VIDEO,
@@ -59,6 +59,6 @@ describe("getPlaying", () => {
 
     await getPlaying("dQw4w9WgXcQ", null, USER);
 
-    expect(mockGetList).toHaveBeenCalledWith(undefined, "u1");
+    expect(mockGetList).toHaveBeenCalledWith(undefined, "u1", "dQw4w9WgXcQ");
   });
 });

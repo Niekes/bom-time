@@ -34,6 +34,9 @@ vi.mock("@/features/music/components/music-player", async () => {
 });
 vi.mock("@/features/music/components/watch-later-button", () => ({ WatchLaterButton: () => null }));
 vi.mock("@/features/music/components/download-buttons", () => ({ DownloadButtons: () => null }));
+vi.mock("@/features/music/components/local-copy-buttons", () => ({
+  LocalCopyButtons: () => null,
+}));
 vi.mock("@/features/music/components/subscribe-button", () => ({ SubscribeButton: () => null }));
 
 const VIDEO = {
@@ -276,5 +279,16 @@ describe("PlayingSession: keys", () => {
     press("m");
     expect(element.muted).toBe(true);
     press("x");
+  });
+});
+
+describe("PlayingSession list names", () => {
+  it("names the Feed and Watch Later in the user's language", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: WL }, true);
+    expect(screen.getByRole("heading", { name: "Später ansehen" })).toBeTruthy();
+    cleanup();
+
+    session({ ok: true, video: VIDEO, segments: [], list: { ...WL, id: "FEED" } }, true);
+    expect(screen.getByRole("heading", { name: "Feed" })).toBeTruthy();
   });
 });

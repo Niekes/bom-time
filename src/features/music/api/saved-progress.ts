@@ -5,7 +5,7 @@ import type { DownloadInfo } from "@/features/music/types/download";
 import type { PlayingData } from "@/features/music/types/playing";
 import type { HistoryEntry } from "@/features/music/types/progress";
 import type { Saved } from "@/features/music/utils/progress";
-import { fetchJson } from "@/lib/fetch-json";
+import { fetchJson, fetchSameOrigin } from "@/lib/fetch-json";
 
 const url = (videoId: string) => `${ROUTES.musicProgressApi}/${videoId}`;
 
@@ -42,3 +42,18 @@ export const fetchPlaying = (videoId: string, list: string | null) =>
   fetchJson<PlayingData>(
     `${ROUTES.musicPlayingApi}/${videoId}${list ? `?${new URLSearchParams({ list })}` : ""}`,
   );
+
+/** Up to `length` bytes of a built Download from `from` on; If-Range: only while it is `etag`. */
+export const fetchDownloadPart = (
+  videoId: string,
+  kind: DownloadKind,
+  { from, length, etag }: { from: number; length: number; etag: string | null },
+  signal: AbortSignal,
+) =>
+  fetchSameOrigin(`${ROUTES.musicDownloadApi}/${videoId}/${kind}`, {
+    signal,
+    headers: {
+      range: `bytes=${String(from)}-${String(from + length - 1)}`,
+      ...(etag ? { "if-range": etag } : {}),
+    },
+  });

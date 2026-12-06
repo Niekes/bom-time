@@ -24,26 +24,26 @@ export const listWatchLater = async (userId: string): Promise<WatchLaterEntry[]>
     .orderBy(desc(watchLater.createdAt))
     .limit(LIST_LIMIT);
 
+/** Which of the videos the user already watched, for Autoplay to pass them by. */
+export const listWatched = async (userId: string, videoIds: string[]) => {
+  if (videoIds.length === 0) return new Set<string>();
+  const seen = await db
+    .select({ videoId: progress.videoId, position: progress.position, duration: progress.duration })
+    .from(progress)
+    .where(and(eq(progress.userId, userId), inArray(progress.videoId, videoIds)));
+  return new Set(seen.filter(isWatched).map((row) => row.videoId));
+};
+
 /**
  * The list without the videos the user already watched (a video saved after watching it stays
  * on the list), for Autoplay to pass them by.
  */
 export const listUnwatched = async (userId: string) => {
   const entries = await listWatchLater(userId);
-  if (entries.length === 0) return entries;
-  const seen = await db
-    .select({ videoId: progress.videoId, position: progress.position, duration: progress.duration })
-    .from(progress)
-    .where(
-      and(
-        eq(progress.userId, userId),
-        inArray(
-          progress.videoId,
-          entries.map((entry) => entry.videoId),
-        ),
-      ),
-    );
-  const watched = new Set(seen.filter(isWatched).map((row) => row.videoId));
+  const watched = await listWatched(
+    userId,
+    entries.map((entry) => entry.videoId),
+  );
   return entries.filter((entry) => !watched.has(entry.videoId));
 };
 

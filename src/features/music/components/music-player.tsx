@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
+import { playableCopy } from "@/features/music/api/local-copy-store";
 import { fetchSavedProgress } from "@/features/music/api/saved-progress";
 import { PlayerSwitch } from "@/features/music/components/player-switch";
 import { SkipNotice } from "@/features/music/components/skip-notice";
@@ -47,8 +48,22 @@ const createPlayer = (
   return { player, ui };
 };
 
-const loadVideo = async (player: Player, { videoId, captions }: Video, startAt: number) => {
-  await player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, startAt);
+// The page's one object URL for a Local Copy, replaced by the next load
+let localUrl: string | null = null;
+
+/** Loads the video's Local Copy if it has one (ADR 0011), else the stream; true for the copy. */
+const loadVideo = async (
+  player: Player,
+  { videoId, captions }: Video,
+  startAt: number,
+  audioOnly: boolean,
+) => {
+  const copy = await playableCopy(videoId, audioOnly).catch(() => null);
+  if (localUrl) URL.revokeObjectURL(localUrl);
+  localUrl = copy && URL.createObjectURL(copy.file);
+  await (copy && localUrl
+    ? player.load(localUrl, startAt, copy.type)
+    : player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, startAt));
   // A caption that fails to load leaves the video playing without it
   await Promise.allSettled(
     captions.map((caption) =>
@@ -62,6 +77,7 @@ const loadVideo = async (player: Player, { videoId, captions }: Video, startAt: 
       ),
     ),
   );
+  return copy !== null;
 };
 
 // shaka rejects a load that a newer one replaced (a quick second switch); that is no failure
@@ -116,6 +132,7 @@ const useLoad = (
   player: Player | null,
   meta: Video,
   fail: Fail,
+  setLocal: (local: boolean) => void,
 ) => {
   useEffect(() => {
     if (!player) return;
@@ -126,7 +143,10 @@ const useLoad = (
     if (!element.paused) element.pause();
     // Without the saved position the video starts at 0
     fetchSavedProgress(meta.videoId)
-      .then((saved) => (cancelled ? undefined : loadVideo(player, meta, resumeAt(saved))))
+      .then(async (saved) => {
+        if (!cancelled)
+          setLocal(await loadVideo(player, meta, resumeAt(saved), audioOnlyChoice.on));
+      })
       .catch((error: unknown) => {
         if (!cancelled)
           failUnlessInterrupted(() => {
@@ -136,7 +156,7 @@ const useLoad = (
     return () => {
       cancelled = true;
     };
-  }, [video, player, meta, fail]);
+  }, [video, player, meta, fail, setLocal]);
 };
 
 /** Audio-only mode: switching reloads the stream with or without its video, where the user is. */
@@ -145,6 +165,7 @@ const useAudioOnly = (
   video: RefObject<HTMLVideoElement | null>,
   meta: Video,
   fail: Fail,
+  setLocal: (local: boolean) => void,
 ) => {
   const [audioOnly, setAudioOnly] = useState(() => audioOnlyChoice.on);
   const switchAudioOnly = (on: boolean) => {
@@ -154,8 +175,9 @@ const useAudioOnly = (
     setAudioOnly(on);
     audioOnlyChoice.on = on;
     player.configure("manifest.disableVideo", on);
-    loadVideo(player, meta, element.currentTime)
-      .then(() => {
+    loadVideo(player, meta, element.currentTime, on)
+      .then((local) => {
+        setLocal(local);
         // autoPlay would start a video the user had paused
         if (paused) element.pause();
       })
@@ -166,6 +188,14 @@ const useAudioOnly = (
       );
   };
   return [audioOnly, switchAudioOnly] as const;
+};
+
+/** Says the video plays from its Local Copy, not the stream. */
+const FromDevice = ({ on }: { on: boolean }) => {
+  const t = useTranslations();
+  return on ? (
+    <p className="mt-1 text-xs text-muted-foreground">{t("music.playingFromDevice")}</p>
+  ) : null;
 };
 
 type Props = {
@@ -256,15 +286,16 @@ type TrackProps = {
   meta: Video;
   segments: SkipSegment[];
   fail: Fail;
+  setLocal: (local: boolean) => void;
 };
 
 /**
  * One video in the lasting <video>: its load, its Progress and its Skip Segments. Keyed by the
  * video, so each video starts these afresh.
  */
-const Track = ({ video, player, meta, segments, fail }: TrackProps) => {
+const Track = ({ video, player, meta, segments, fail, setLocal }: TrackProps) => {
   const { videoId, title, author, authorId } = meta;
-  useLoad(video, player, meta, fail);
+  useLoad(video, player, meta, fail, setLocal);
   useSaveProgress(video, videoId, { title, author, authorId });
   const { skipped, hold } = useSkipSegments(video, segments);
   return (
@@ -273,7 +304,7 @@ const Track = ({ video, player, meta, segments, fail }: TrackProps) => {
 };
 
 /**
- * Plays a video through the stream proxy with shaka-player. The <track>s serve the
+ * Plays a video through the stream proxy with shaka-player, or from its Local Copy. The <track>s serve the
  * browser's own fullscreen player (iOS); shaka's menu gets the same captions. A new video
  * loads into the same <video> and player.
  */
@@ -284,10 +315,12 @@ export const MusicPlayer = ({ video: meta, segments, onSkip, onElement }: Props)
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Whether the video plays from its Local Copy
+  const [local, setLocal] = useState(false);
   const player = useShakaPlayer(container, video, locale, setFailed);
   const thumbnail = videoThumbnail(videoId);
   useAroundPlayback(video, meta, onSkip, onElement);
-  const [audioOnly, switchAudioOnly] = useAudioOnly(player, video, meta, setFailed);
+  const [audioOnly, switchAudioOnly] = useAudioOnly(player, video, meta, setFailed, setLocal);
   const failedNow = failed === PLAYER_FAILED || failed === videoId;
 
   return (
@@ -307,8 +340,10 @@ export const MusicPlayer = ({ video: meta, segments, onSkip, onElement }: Props)
             meta={meta}
             segments={segments}
             fail={setFailed}
+            setLocal={setLocal}
           />
         </div>
+        <FromDevice on={local} />
         <PlayerSwitch label={t("music.audioOnly")} checked={audioOnly} onChange={switchAudioOnly} />
       </div>
     </>
