@@ -64,70 +64,104 @@ const loadVideo = async (player: Player, { videoId, captions }: Video, startAt: 
 
 // shaka rejects a load that a newer one replaced (a quick second switch); that is no failure
 const LOAD_INTERRUPTED = 7000;
-const failUnlessInterrupted = (fail: (failed: boolean) => void) => (error: unknown) => {
-  if ((error as { code?: unknown } | null)?.code !== LOAD_INTERRUPTED) fail(true);
+const failUnlessInterrupted = (fail: () => void) => (error: unknown) => {
+  if ((error as { code?: unknown } | null)?.code !== LOAD_INTERRUPTED) fail();
 };
 
-/** Starts shaka on the video, at the user's saved position, and tears it down on leaving. */
+// What failed: the player itself (nothing can play), or else the id of the video that failed
+const PLAYER_FAILED = "player";
+type Fail = (what: string) => void;
+
+/**
+ * Starts shaka on the video once and tears it down on leaving. Each video then loads into the
+ * same <video>: iOS lets a locked phone go on playing only in an element that already played.
+ */
 const useShakaPlayer = (
   container: RefObject<HTMLDivElement | null>,
   video: RefObject<HTMLVideoElement | null>,
-  meta: Video,
   locale: string,
-  fail: (failed: boolean) => void,
+  fail: Fail,
 ) => {
-  const player = useRef<Player | null>(null);
+  const [player, setPlayer] = useState<Player | null>(null);
   useEffect(() => {
     let destroy: (() => Promise<unknown>) | undefined;
     let cancelled = false;
     const start = async () => {
-      const [{ default: shaka }, saved] = await Promise.all([
-        // shaka touches window on import, so it loads in the browser only
-        import("shaka-player/dist/shaka-player.ui"),
-        // Without the saved position the video starts at 0
-        fetchSavedProgress(meta.videoId),
-      ]);
+      // shaka touches window on import, so it loads in the browser only
+      const { default: shaka } = await import("shaka-player/dist/shaka-player.ui");
       if (cancelled || !container.current || !video.current) return;
       const created = createPlayer(shaka, container.current, video.current, locale);
       destroy = () => created.ui.destroy();
       await created.player.attach(video.current);
       created.player.configure("manifest.disableVideo", audioOnlyChoice.on);
-      player.current = created.player;
-      await loadVideo(created.player, meta, resumeAt(saved));
+      setPlayer(created.player);
     };
-    start().catch((error: unknown) => {
-      if (!cancelled) failUnlessInterrupted(fail)(error);
+    start().catch(() => {
+      if (!cancelled) fail(PLAYER_FAILED);
     });
     return () => {
       cancelled = true;
-      player.current = null;
+      setPlayer(null);
       void destroy?.();
     };
-  }, [container, video, meta, locale, fail]);
+  }, [container, video, locale, fail]);
   return player;
+};
+
+/** Loads the video into the player, at the user's saved position. */
+const useLoad = (
+  video: RefObject<HTMLVideoElement | null>,
+  player: Player | null,
+  meta: Video,
+  fail: Fail,
+) => {
+  useEffect(() => {
+    if (!player) return;
+    // Rendered after the <video>, so its ref is set
+    const element = video.current as HTMLVideoElement;
+    let cancelled = false;
+    // The video before plays on until this one loads; its position is not this one's Progress
+    if (!element.paused) element.pause();
+    // Without the saved position the video starts at 0
+    fetchSavedProgress(meta.videoId)
+      .then((saved) => (cancelled ? undefined : loadVideo(player, meta, resumeAt(saved))))
+      .catch((error: unknown) => {
+        if (!cancelled)
+          failUnlessInterrupted(() => {
+            fail(meta.videoId);
+          })(error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [video, player, meta, fail]);
 };
 
 /** Audio-only mode: switching reloads the stream with or without its video, where the user is. */
 const useAudioOnly = (
-  player: RefObject<Player | null>,
+  player: Player | null,
   video: RefObject<HTMLVideoElement | null>,
   meta: Video,
-  fail: (failed: boolean) => void,
+  fail: Fail,
 ) => {
   const [audioOnly, setAudioOnly] = useState(() => audioOnlyChoice.on);
   const switchAudioOnly = (on: boolean) => {
     const element = video.current;
-    if (!player.current || !element) return;
+    if (!player || !element) return;
     const paused = element.paused;
     setAudioOnly(on);
     audioOnlyChoice.on = on;
-    player.current.configure("manifest.disableVideo", on);
-    loadVideo(player.current, meta, element.currentTime)
+    player.configure("manifest.disableVideo", on);
+    loadVideo(player, meta, element.currentTime)
       .then(() => {
         // autoPlay would start a video the user had paused
         if (paused) element.pause();
       })
-      .catch(failUnlessInterrupted(fail));
+      .catch(
+        failUnlessInterrupted(() => {
+          fail(meta.videoId);
+        }),
+      );
   };
   return [audioOnly, switchAudioOnly] as const;
 };
@@ -196,16 +230,15 @@ const CaptionedVideo = ({ ref, videoId, captions, poster }: CaptionedVideoProps)
 };
 
 /**
- * What goes on around the playing video: saving Progress, the lock screen's controls and
- * Autoplay, and handing the <video> to controls elsewhere (the mini bar) while it is on the page.
+ * The lock screen's controls and Autoplay, and handing the <video> to controls elsewhere (the
+ * mini bar) while it is on the page. Both stay with the <video> from one video to the next.
  */
 const useAroundPlayback = (
   video: RefObject<HTMLVideoElement | null>,
-  { videoId, title, author, authorId }: Video,
+  { videoId, title, author }: Video,
   onSkip: Props["onSkip"],
   onElement: Props["onElement"],
 ) => {
-  useSaveProgress(video, videoId, { title, author, authorId });
   // Larger for Now Playing, though YouTube pads it to 4:3 with black bars
   const artwork = videoThumbnail(videoId, "hqdefault");
   usePlaybackControls(video, { title, artist: author, artwork }, onSkip);
@@ -215,9 +248,32 @@ const useAroundPlayback = (
   }, [video, onElement]);
 };
 
+type TrackProps = {
+  video: RefObject<HTMLVideoElement | null>;
+  player: Player | null;
+  meta: Video;
+  segments: SkipSegment[];
+  fail: Fail;
+};
+
+/**
+ * One video in the lasting <video>: its load, its Progress and its Skip Segments. Keyed by the
+ * video, so each video starts these afresh.
+ */
+const Track = ({ video, player, meta, segments, fail }: TrackProps) => {
+  const { videoId, title, author, authorId } = meta;
+  useLoad(video, player, meta, fail);
+  useSaveProgress(video, videoId, { title, author, authorId });
+  const { skipped, hold } = useSkipSegments(video, segments);
+  return (
+    skipped && <SkipNotice segment={skipped.segment} onJumpBack={skipped.jumpBack} onHold={hold} />
+  );
+};
+
 /**
  * Plays a video through the stream proxy with shaka-player. The <track>s serve the
- * browser's own fullscreen player (iOS); shaka's menu gets the same captions.
+ * browser's own fullscreen player (iOS); shaka's menu gets the same captions. A new video
+ * loads into the same <video> and player.
  */
 export const MusicPlayer = ({ video: meta, segments, onSkip, onElement }: Props) => {
   const { videoId, captions } = meta;
@@ -225,26 +281,34 @@ export const MusicPlayer = ({ video: meta, segments, onSkip, onElement }: Props)
   const locale = useLocale();
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [failed, setFailed] = useState(false);
-  const player = useShakaPlayer(container, video, meta, locale, setFailed);
-  const { skipped, hold } = useSkipSegments(video, segments);
+  const [failed, setFailed] = useState<string | null>(null);
+  const player = useShakaPlayer(container, video, locale, setFailed);
   const thumbnail = videoThumbnail(videoId);
   useAroundPlayback(video, meta, onSkip, onElement);
   const [audioOnly, switchAudioOnly] = useAudioOnly(player, video, meta, setFailed);
+  const failedNow = failed === PLAYER_FAILED || failed === videoId;
 
-  if (failed) return <p role="alert">{t("music.playbackFailed")}</p>;
   return (
     <>
-      <div
-        ref={container}
-        className="relative aspect-video w-full overflow-hidden rounded-md bg-black"
-      >
-        <CaptionedVideo ref={video} videoId={videoId} captions={captions} poster={thumbnail} />
-        {skipped && (
-          <SkipNotice segment={skipped.segment} onJumpBack={skipped.jumpBack} onHold={hold} />
-        )}
+      {failedNow && <p role="alert">{t("music.playbackFailed")}</p>}
+      {/* Hidden, not removed: the next video plays in the same <video> */}
+      <div hidden={failedNow}>
+        <div
+          ref={container}
+          className="relative aspect-video w-full overflow-hidden rounded-md bg-black"
+        >
+          <CaptionedVideo ref={video} videoId={videoId} captions={captions} poster={thumbnail} />
+          <Track
+            key={videoId}
+            video={video}
+            player={player}
+            meta={meta}
+            segments={segments}
+            fail={setFailed}
+          />
+        </div>
+        <PlayerSwitch label={t("music.audioOnly")} checked={audioOnly} onChange={switchAudioOnly} />
       </div>
-      <PlayerSwitch label={t("music.audioOnly")} checked={audioOnly} onChange={switchAudioOnly} />
     </>
   );
 };

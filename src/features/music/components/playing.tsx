@@ -82,12 +82,9 @@ export const PlayingProvider = ({ children }: { children: ReactNode }) => {
     <PlayingContext.Provider value={value}>
       {children}
       {data && (
-        // A new video (or list) starts a new session: a fresh player, queue and Shuffle switch
-        <PlayingSession
-          key={[data.ok ? data.video.videoId : data.videoId, data.list?.id].join(":")}
-          data={data}
-          actions={value}
-        />
+        // A new list starts a new session (a fresh queue and Shuffle switch); within a list the
+        // next video plays in the same player, as iOS needs on a locked phone
+        <PlayingSession key={data.list?.id ?? ""} data={data} actions={value} />
       )}
     </PlayingContext.Provider>
   );
