@@ -71,24 +71,28 @@ const failureOf = (data: PlayingData & { ok: false }) =>
   data.reason === "upstream" ? "music.upstream" : "music.unavailable";
 
 /** A video that cannot play in a list: Autoplay goes on to the next one without asking. */
-const useSkipUnplayable = (data: PlayingData, skip: (step: 1 | -1) => boolean) => {
+const useSkipUnplayable = (data: PlayingData, videoId: string, skip: (step: 1 | -1) => boolean) => {
   const goOn = useEffectEvent(() => skip(1));
-  // Once only, though StrictMode runs the effect twice
-  const done = useRef(false);
+  // Once per video, though StrictMode runs the effect twice
+  const done = useRef<string | null>(null);
   // Only a video YouTube refuses; with Invidious down every next video would fail too
   const unplayable = !data.ok && data.reason === "unavailable" && data.list !== null;
   useEffect(() => {
-    if (done.current || !unplayable) return;
-    done.current = true;
+    if (done.current === videoId || !unplayable) return;
+    done.current = videoId;
     goOn();
-  }, [unplayable]);
+  }, [unplayable, videoId]);
 };
 
 type BodyProps = Omit<ComponentProps<typeof PlayingView>, "video" | "segments" | "list"> & {
   data: PlayingData;
 };
 
-/** The full view's content: the video, or why it cannot play. */
+/**
+ * The full view's content: the video, or why it cannot play.
+ * shortcut: a video that cannot play drops the <video>, so the one after it starts in a new
+ * element (which a locked iPhone may refuse); keep the player mounted if that bites.
+ */
 const SessionBody = ({ data, ...props }: BodyProps) => {
   const t = useTranslations();
   return data.ok ? (
@@ -120,7 +124,7 @@ export const PlayingSession = ({ data, actions }: Props) => {
     return next !== null;
   };
   const onSkip = list ? skip : undefined;
-  useSkipUnplayable(data, skip);
+  useSkipUnplayable(data, videoId, skip);
   return (
     <>
       {/* Keeps the end of the page clear of the mini bar */}

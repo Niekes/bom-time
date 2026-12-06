@@ -176,3 +176,30 @@ describe("usePlaying", () => {
     expect(() => renderHook(usePlaying)).toThrow(/PlayingProvider/);
   });
 });
+
+describe("PlayingProvider: sessions", () => {
+  it("plays the next video of a list in the same session, and a new list in a new one", async () => {
+    const inList = (videoId: string, id: string) =>
+      ({ ...playing(videoId), list: { id } }) as never;
+    fetchPlaying
+      .mockResolvedValueOnce(inList("aaaaaaaaaaa", "WL"))
+      .mockResolvedValueOnce(inList("bbbbbbbbbbb", "WL"))
+      .mockResolvedValueOnce(inList("ccccccccccc", "PL1"));
+    const { result } = renderHook(usePlaying, { wrapper: PlayingProvider });
+    act(() => {
+      result.current.play("aaaaaaaaaaa", "WL");
+    });
+    const first = await screen.findByText("aaaaaaaaaaa");
+
+    act(() => {
+      result.current.play("bbbbbbbbbbb", "WL");
+    });
+
+    // The same element, so iOS keeps the <video> that already played
+    expect(await screen.findByText("bbbbbbbbbbb")).toBe(first);
+    act(() => {
+      result.current.play("ccccccccccc", "PL1");
+    });
+    expect(await screen.findByText("ccccccccccc")).not.toBe(first);
+  });
+});

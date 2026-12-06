@@ -126,7 +126,9 @@ describe("PlayingSession", () => {
     expect(player.onSkip?.(1)).toBe(false);
     expect(play).not.toHaveBeenCalled();
   });
+});
 
+describe("PlayingSession: videos that cannot play", () => {
   it("goes on once to the next video in place of one YouTube refuses", () => {
     const { rerender } = session({ ok: false, reason: "unavailable", videoId: "b", list: WL });
     rerender(
@@ -138,6 +140,21 @@ describe("PlayingSession", () => {
 
     expect(play).toHaveBeenCalledOnce();
     expect(play).toHaveBeenCalledWith("c", "WL");
+  });
+
+  it("goes on past a second refused video, as the session stays for the list", () => {
+    const { rerender } = session({ ok: false, reason: "unavailable", videoId: "a", list: WL });
+    rerender(
+      <PlayingSession
+        data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
+        actions={{ play, stop, open: false, setOpen }}
+      />,
+    );
+
+    expect(play.mock.calls).toEqual([
+      ["b", "WL"],
+      ["c", "WL"],
+    ]);
   });
 
   it("stays on a video when Invidious is down, as every next one would fail too", () => {

@@ -573,3 +573,100 @@ describe("MusicPlayer: lock screen in a list", () => {
     expect(listed.currentTime).toBe(0);
   });
 });
+
+const NEXT: Video = { ...meta(), videoId: "oHg5SJYRHA0", title: "Together Forever" };
+const NEXT_MANIFEST = "/api/music/stream/api/manifest/dash/id/oHg5SJYRHA0";
+const loaded = (manifest: string) =>
+  waitFor(() => {
+    expect(shaka.player.load).toHaveBeenCalledWith(manifest, 0);
+  });
+
+describe("MusicPlayer: next video", () => {
+  it("plays the next video in the same <video> and player, so a locked iPhone goes on", async () => {
+    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await loaded("/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ");
+    const video = document.querySelector("video") as HTMLVideoElement;
+    at(video, 30);
+    Object.defineProperty(video, "paused", { value: false, configurable: true });
+    const pause = vi.fn<() => void>();
+    video.pause = pause;
+
+    rerender(<MusicPlayer video={NEXT} segments={[]} />);
+
+    await loaded(NEXT_MANIFEST);
+    expect(document.querySelector("video")).toBe(video);
+    expect(shaka.created).toHaveBeenCalledOnce();
+    expect(shaka.ui.destroy).not.toHaveBeenCalled();
+    // The video before stops at once, and keeps its own Progress
+    expect(pause).toHaveBeenCalled();
+    expect(saves().at(-1)).toEqual([PROGRESS_URL, expect.objectContaining({ position: 30 })]);
+    expect(saves().every(([url]) => url === PROGRESS_URL)).toBe(true);
+  });
+
+  it("loads only the last video asked for, when the user skips on quickly", async () => {
+    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalled();
+    });
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+
+    rerender(<MusicPlayer video={NEXT} segments={[]} />);
+    rerender(<MusicPlayer video={meta()} segments={[]} />);
+    answer(Response.json(null));
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledTimes(2);
+    });
+    expect(shaka.player.load).not.toHaveBeenCalledWith(NEXT_MANIFEST, 0);
+  });
+});
+
+describe("MusicPlayer: player failures", () => {
+  it("plays the next video after one that failed", async () => {
+    shaka.player.load.mockRejectedValueOnce(new Error("shaka error 1001"));
+    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await screen.findByRole("alert");
+
+    rerender(<MusicPlayer video={NEXT} segments={[]} />);
+
+    await loaded(NEXT_MANIFEST);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says so when the player cannot start, for every video after it too", async () => {
+    shaka.player.attach.mockRejectedValueOnce(new Error("no MediaSource"));
+    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await screen.findByRole("alert");
+
+    rerender(<MusicPlayer video={NEXT} segments={[]} />);
+
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(shaka.player.load).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet about a player that fails after the page has left", async () => {
+    let fail: (error: Error) => void = () => undefined;
+    shaka.player.attach.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await waitFor(() => {
+      expect(shaka.player.attach).toHaveBeenCalled();
+    });
+
+    unmount();
+    fail(new Error("aborted"));
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
