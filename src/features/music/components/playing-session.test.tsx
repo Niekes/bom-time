@@ -147,7 +147,7 @@ describe("PlayingSession: videos that cannot play", () => {
     rerender(
       <PlayingSession
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
-        actions={{ play, open: false, setOpen }}
+        actions={{ play, stop, open: false, setOpen }}
       />,
     );
 
