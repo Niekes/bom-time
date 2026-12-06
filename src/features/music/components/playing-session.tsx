@@ -49,7 +49,7 @@ const PlayingDialog = ({
       }}
       className="m-0 size-full max-h-none max-w-none overflow-y-auto bg-background p-0 text-foreground"
     >
-      <div className="mx-auto max-w-3xl px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+      <div className="mx-auto max-w-3xl px-4 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
         <AppButton
           variant="ghost"
           size="icon"
