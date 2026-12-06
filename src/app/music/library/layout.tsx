@@ -9,6 +9,7 @@ const SECTIONS = [
   { href: ROUTES.musicWatchLater, label: "nav.watchLater" },
   { href: ROUTES.musicSubscriptions, label: "nav.subscriptions" },
   { href: ROUTES.musicHistory, label: "nav.history" },
+  { href: ROUTES.musicOnDevice, label: "nav.onDevice" },
 ] as const;
 
 /** The Library (glossary): a chip per section above each, the Saved Playlists first. */

@@ -7,7 +7,7 @@ export const videoThumbnail = (videoId: string, size: "mqdefault" | "hqdefault" 
 /** The list id that plays Watch Later, as on YouTube. */
 export const WATCH_LATER_LIST = "WL";
 
-/** The watch page of a video, played as part of a list (a Playlist id, or WL for Watch Later). */
+/** The watch page of a video, played as part of a list (a Playlist or channel id, WL or FEED). */
 export const watchPath = (videoId: string, list?: string | null) =>
   `${ROUTES.musicWatch}/${videoId}${list ? `?${new URLSearchParams({ list })}` : ""}`;
 

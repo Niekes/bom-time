@@ -13,6 +13,7 @@ export const ROUTES = {
   musicWatchLater: "/music/library/watch-later",
   musicSubscriptions: "/music/library/subscriptions",
   musicHistory: "/music/library/history",
+  musicOnDevice: "/music/library/on-device",
   // + /<playlist id>
   musicPlaylist: "/music/playlist",
   // The authenticated proxy to Invidious (ADR 0006)

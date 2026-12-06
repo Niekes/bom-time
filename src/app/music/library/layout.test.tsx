@@ -18,6 +18,7 @@ describe("LibraryLayout", () => {
       "/music/library/watch-later",
       "/music/library/subscriptions",
       "/music/library/history",
+      "/music/library/on-device",
     ]);
     // Exact: the Playlists chip is not current on the other sections below it
     expect(chips.getByRole("link", { current: "page" }).textContent).toBe("Playlists");

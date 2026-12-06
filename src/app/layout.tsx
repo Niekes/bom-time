@@ -35,7 +35,8 @@ export const viewport: Viewport = {
 // The provider inherits the locale and messages from src/lib/i18n/request.ts
 const RootLayout = async ({ children }: { children: ReactNode }) => (
   <html lang={await getLocale()}>
-    <body className="flex min-h-dvh flex-col antialiased">
+    {/* With viewport-fit=cover iOS draws the page under the status bar and blurs it there */}
+    <body className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top,0px)] antialiased">
       <NextIntlClientProvider>
         <Providers>
           {/* Up here, so Playing keeps playing on every page, not just in Music */}

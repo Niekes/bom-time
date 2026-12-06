@@ -18,7 +18,7 @@ export const getPlaying = async (
   const [result, segments, list] = await Promise.all([
     getVideo(videoId),
     getSkipSegments(videoId, user.skipCategories),
-    getPlaybackList(listId ?? undefined, user.id),
+    getPlaybackList(listId ?? undefined, user.id, videoId),
   ]);
   return result.ok
     ? { ok: true, video: result.video, segments, list }

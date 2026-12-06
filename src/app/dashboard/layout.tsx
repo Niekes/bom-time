@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { AppNavLink } from "@/components/app-nav-link";
 import { ROUTES } from "@/const/routes";
+import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -82,6 +83,8 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
           </AppNavLink>
         ))}
       </nav>
+      {/* The home-screen app opens here, so unfinished Local Copies resume on every signed-in page */}
+      <LocalCopyResumer />
       {/* On phones the bar covers the bottom: keep content and focused elements clear of it */}
       <main className="flex flex-1 flex-col max-md:pb-[calc(3rem+env(safe-area-inset-bottom,0px))]">
         {children}

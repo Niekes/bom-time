@@ -98,8 +98,11 @@ _Avoid_: now playing (that is the phone's own display), current track, player, q
 
 **Autoplay**:
 Going on to the next video by itself when one ends, but only while playing
-a **Playlist** or **Watch Later**; a single video just stops. It keeps going
-in **Audio-only mode** with the phone locked.
+from a list the user can see: a **Playlist**, **Watch Later**, the **Feed** or
+a **Channel**'s newest videos. It follows the order the list shows and stops
+at its end; a single video, a search result or one from history just stops.
+**Watch Later** and the **Feed** pass over videos the user already watched; a
+**Channel** does not. It keeps going in **Audio-only mode** with the phone locked.
 _Avoid_: up next, continuous play, recommendations
 
 **Shuffle**:
@@ -122,3 +125,9 @@ _Avoid_: ad (that is YouTube's own advertising), sponsor (for all kinds)
 A video saved as a file on a user's device, with picture and sound or with sound only,
 to play outside Bom Time. Bom Time keeps no copy. Either User may download.
 _Avoid_: save (that is Watch Later), offline mode, export
+
+**Local Copy**:
+A video kept inside Bom Time on one phone, with picture and sound or with sound only, so it
+plays from the phone instead of streaming. It belongs to that phone, not to the **User**, and
+stays until the **User** deletes it. Unlike a **Download**, it never leaves Bom Time.
+_Avoid_: download, offline mode, cache, save

@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
+import { playableCopy } from "@/features/music/api/local-copy-store";
 import { fetchSavedProgress } from "@/features/music/api/saved-progress";
 import { PlayerSwitch } from "@/features/music/components/player-switch";
 import { SkipNotice } from "@/features/music/components/skip-notice";
@@ -46,12 +47,27 @@ const createPlayer = (
   const player = new shaka.Player();
   const ui = new shaka.ui.Overlay(player, container, video);
   ui.getControls()?.getLocalization()?.changeLocale([locale]);
+  // useMediaSession owns the lock screen; shaka's own would blank its artwork on every load
+  ui.configure("mediaSession.enabled", false);
   return { player, ui };
 };
 
-// Needs only the id, so the stream starts while the video's details are still loading
-const loadVideo = (player: Player, videoId: string, startAt: number) =>
-  player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, startAt);
+// The page's one object URL for a Local Copy, replaced by the next load
+let localUrl: string | null = null;
+
+/**
+ * Loads the video's Local Copy if it has one (ADR 0011), else the stream; true for the copy.
+ * Needs only the id, so it starts while the video's details are still loading.
+ */
+const loadVideo = async (player: Player, videoId: string, startAt: number, audioOnly: boolean) => {
+  const copy = await playableCopy(videoId, audioOnly).catch(() => null);
+  if (localUrl) URL.revokeObjectURL(localUrl);
+  localUrl = copy && URL.createObjectURL(copy.file);
+  await (copy && localUrl
+    ? player.load(localUrl, startAt, copy.type)
+    : player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, startAt));
+  return copy !== null;
+};
 
 // A caption that fails to load leaves the video playing without it
 const addCaptions = (player: Player, videoId: string, captions: Caption[]) =>
@@ -121,12 +137,19 @@ type Loads = { videoId: string; count: number };
  */
 type VideoTrack = { apply: (player: Player) => void; applied: RefObject<boolean> };
 
+/** What a load reports: its failure, that it is done, and whether it plays the Local Copy. */
+type Loading = {
+  fail: Fail;
+  loaded: (videoId: string) => void;
+  setLocal: (local: boolean) => void;
+};
+
 /** Loads the video into the player, at the user's saved position. */
 const useLoad = (
   video: RefObject<HTMLVideoElement | null>,
   player: Player | null,
   videoId: string,
-  { fail, loaded, track }: { fail: Fail; loaded: (videoId: string) => void; track: VideoTrack },
+  { fail, loaded, setLocal, track }: Loading & { track: VideoTrack },
 ) => {
   useEffect(() => {
     if (!player) return;
@@ -140,10 +163,12 @@ const useLoad = (
       .then((saved) => {
         if (cancelled) return;
         track.apply(player);
-        return loadVideo(player, videoId, resumeAt(saved));
+        return loadVideo(player, videoId, resumeAt(saved), track.applied.current);
       })
-      .then(() => {
-        if (!cancelled) loaded(videoId);
+      .then((local) => {
+        if (cancelled) return;
+        setLocal(local === true);
+        loaded(videoId);
       })
       .catch((error: unknown) => {
         if (!cancelled)
@@ -154,7 +179,7 @@ const useLoad = (
     return () => {
       cancelled = true;
     };
-  }, [video, player, videoId, fail, loaded, track]);
+  }, [video, player, videoId, fail, loaded, setLocal, track]);
 };
 
 /** The video's captions in shaka's menu, once its details are in and after every load. */
@@ -192,7 +217,7 @@ const useAudioOnly = (
   player: Player | null,
   video: RefObject<HTMLVideoElement | null>,
   { videoId, open, loads }: { videoId: string; open: boolean; loads: Loads },
-  { fail, loaded }: { fail: Fail; loaded: (videoId: string) => void },
+  { fail, loaded, setLocal }: Loading,
 ) => {
   const [audioOnly, setAudioOnly] = useState(() => audioOnlyChoice.on);
   const leaveOut = audioOnly || !open;
@@ -206,8 +231,9 @@ const useAudioOnly = (
     if (!player || !element || loads.videoId !== videoId || !reload) return;
     const paused = element.paused;
     track.apply(player);
-    loadVideo(player, videoId, element.currentTime)
-      .then(() => {
+    loadVideo(player, videoId, element.currentTime, track.applied.current)
+      .then((local) => {
+        setLocal(local);
         // autoPlay would start a video the user had paused
         if (paused) element.pause();
         loaded(videoId);
@@ -217,12 +243,20 @@ const useAudioOnly = (
           fail(videoId);
         }),
       );
-  }, [player, video, videoId, loads, leaveOut, audioOnly, track, fail, loaded]);
+  }, [player, video, videoId, loads, leaveOut, audioOnly, track, fail, loaded, setLocal]);
   const switchAudioOnly = (on: boolean) => {
     setAudioOnly(on);
     audioOnlyChoice.on = on;
   };
   return { audioOnly, switchAudioOnly, track };
+};
+
+/** Says the video plays from its Local Copy, not the stream. */
+const FromDevice = ({ on }: { on: boolean }) => {
+  const t = useTranslations();
+  return on ? (
+    <p className="mt-1 text-xs text-muted-foreground">{t("music.playingFromDevice")}</p>
+  ) : null;
 };
 
 type Props = {
@@ -365,20 +399,24 @@ const useStream = (
 ) => {
   const locale = useLocale();
   const [failed, setFailed] = useState<string | null>(null);
+  // Whether the video plays from its Local Copy
+  const [local, setLocal] = useState(false);
   const player = useShakaPlayer(container, video, locale, setFailed);
   const { loads, loaded } = useLoads();
   useCaptions(player, videoId, meta?.captions, loads);
-  const audio = useAudioOnly(player, video, { videoId, open, loads }, { fail: setFailed, loaded });
+  const loading = { fail: setFailed, loaded, setLocal };
+  const audio = useAudioOnly(player, video, { videoId, open, loads }, loading);
   return {
     player,
     audio,
-    load: { fail: setFailed, loaded, track: audio.track },
+    local,
+    load: { ...loading, track: audio.track },
     showsFailure: failedNow(failed, videoId, meta),
   };
 };
 
 /**
- * Plays a video through the stream proxy with shaka-player. The <track>s serve the
+ * Plays a video through the stream proxy with shaka-player, or from its Local Copy. The <track>s serve the
  * browser's own fullscreen player (iOS); shaka's menu gets the same captions. A new video
  * loads into the same <video> and player.
  */
@@ -393,7 +431,7 @@ export const MusicPlayer = ({
   const t = useTranslations();
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const { player, audio, load, showsFailure } = useStream(container, video, {
+  const { player, audio, local, load, showsFailure } = useStream(container, video, {
     videoId,
     meta,
     open,
@@ -425,6 +463,7 @@ export const MusicPlayer = ({
             load={load}
           />
         </div>
+        <FromDevice on={local} />
         <PlayerSwitch
           label={t("music.audioOnly")}
           checked={audio.audioOnly}
