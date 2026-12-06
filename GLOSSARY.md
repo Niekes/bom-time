@@ -122,3 +122,9 @@ _Avoid_: ad (that is YouTube's own advertising), sponsor (for all kinds)
 A video saved as a file on a user's device, with picture and sound or with sound only,
 to play outside Bom Time. Bom Time keeps no copy. Either User may download.
 _Avoid_: save (that is Watch Later), offline mode, export
+
+**Local Copy**:
+A video kept inside Bom Time on one phone, with picture and sound or with sound only, so it
+plays from the phone instead of streaming. It belongs to that phone, not to the **User**, and
+stays until the **User** deletes it. Unlike a **Download**, it never leaves Bom Time.
+_Avoid_: download, offline mode, cache, save

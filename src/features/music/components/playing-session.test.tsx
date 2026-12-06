@@ -34,6 +34,9 @@ vi.mock("@/features/music/components/music-player", async () => {
 });
 vi.mock("@/features/music/components/watch-later-button", () => ({ WatchLaterButton: () => null }));
 vi.mock("@/features/music/components/download-buttons", () => ({ DownloadButtons: () => null }));
+vi.mock("@/features/music/components/local-copy-buttons", () => ({
+  LocalCopyButtons: () => null,
+}));
 vi.mock("@/features/music/components/subscribe-button", () => ({ SubscribeButton: () => null }));
 
 const VIDEO = {

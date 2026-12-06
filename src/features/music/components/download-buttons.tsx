@@ -8,6 +8,7 @@ import { ROUTES } from "@/const/routes";
 import type { DownloadKind } from "@/features/music/api/download-input";
 import { useDownloads, useStartDownload } from "@/features/music/api/use-download";
 import type { DownloadState } from "@/features/music/types/download";
+import { formatBytes } from "@/features/music/utils/bytes";
 
 type Nav = Navigator & { standalone?: boolean; connection?: { type?: string } };
 
@@ -111,10 +112,7 @@ export const DownloadButtons = ({ videoId }: { videoId: string }) => {
   const start = useStartDownload(videoId);
   if (inHomeScreenApp) return <OpenInSafari />;
 
-  const sizeOf = (bytes: number) =>
-    bytes >= 1e9
-      ? format.number(bytes / 1e9, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 })
-      : format.number(bytes / 1e6, { style: "unit", unit: "megabyte", maximumFractionDigits: 0 });
+  const sizeOf = (bytes: number) => formatBytes(format, bytes);
   const shared = { videoId, starting: start.isPending };
   const { video, audio } = downloads.data ?? { video: null, audio: null };
   const failed = video?.state === "failed" || audio?.state === "failed" || start.isError;

@@ -13,6 +13,7 @@ import {
 } from "@/components/app-audio-player";
 import { ROUTES } from "@/const/routes";
 import { DownloadButtons } from "@/features/music/components/download-buttons";
+import { LocalCopyButtons } from "@/features/music/components/local-copy-buttons";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import {
   NextIcon,
@@ -123,6 +124,7 @@ export const PlayingView = ({
       <div className="mt-6 flex flex-wrap gap-2">
         <WatchLaterButton video={video} />
         <DownloadButtons videoId={video.videoId} />
+        <LocalCopyButtons video={video} />
       </div>
       <div className="mt-4">
         <VideoDescription text={video.description} />
