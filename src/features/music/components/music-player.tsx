@@ -199,9 +199,11 @@ const useAudioOnly = (
   const track = useVideoTrack(leaveOut);
   useEffect(() => {
     const element = video.current;
+    // Reloads to add the picture, or to drop it when the user turns Audio-only on. A closing
+    // view keeps it until the next video, rather than break the sound to save the download
+    const reload = track.applied.current !== leaveOut && (!leaveOut || audioOnly);
     // Before its first load, the video loads as wanted anyway
-    if (!player || !element || loads.videoId !== videoId || track.applied.current === leaveOut)
-      return;
+    if (!player || !element || loads.videoId !== videoId || !reload) return;
     const paused = element.paused;
     track.apply(player);
     loadVideo(player, videoId, element.currentTime)
@@ -215,7 +217,7 @@ const useAudioOnly = (
           fail(videoId);
         }),
       );
-  }, [player, video, videoId, loads, leaveOut, track, fail, loaded]);
+  }, [player, video, videoId, loads, leaveOut, audioOnly, track, fail, loaded]);
   const switchAudioOnly = (on: boolean) => {
     setAudioOnly(on);
     audioOnlyChoice.on = on;

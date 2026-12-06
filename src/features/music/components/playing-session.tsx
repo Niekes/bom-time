@@ -143,11 +143,13 @@ const useSessionQueue = (videoId: string, data: PlayingData | null, play: Play) 
   return { details, list, queue, onSkip: list ? skip : undefined };
 };
 
-/** The mini bar's title and channel: the video's, why it cannot play, or that it loads. */
-const barText = (details: PlayingData | null) =>
-  details?.ok
+/** The mini bar's title and channel: the video's, why it cannot play, or none yet (loading). */
+const barText = (details: PlayingData | null) => {
+  if (!details) return { title: null, author: "" };
+  return details.ok
     ? { title: details.video.title, author: details.video.author }
-    : ({ titleKey: details ? failureOf(details) : "music.loading", author: "" } as const);
+    : ({ titleKey: failureOf(details), author: "" } as const);
+};
 
 /**
  * One video as Playing: its player in the full view, the mini bar, and the list it plays

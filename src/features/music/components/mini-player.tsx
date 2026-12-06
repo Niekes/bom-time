@@ -8,13 +8,15 @@ import {
   AppAudioPlayerNext,
   AppAudioPlayerPlay,
 } from "@/components/app-audio-player";
+import { AppSkeleton } from "@/components/app-skeleton";
 import { NextIcon, PauseIcon, PlayIcon } from "@/features/music/components/player-icons";
 import { videoThumbnail } from "@/features/music/utils/paths";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
   videoId: string;
-  title: string;
+  /** null while the video's details load */
+  title: string | null;
   /** The channel; empty while the video cannot play */
   author: string;
   controller: AudioPlayerController;
@@ -61,7 +63,14 @@ export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen 
           />
         </span>
         <span className="grid min-w-0">
-          <span className="truncate text-sm font-medium">{title}</span>
+          {title === null ? (
+            <>
+              <AppSkeleton className="h-4 w-32" />
+              <span className="sr-only">{t("music.loading")}</span>
+            </>
+          ) : (
+            <span className="truncate text-sm font-medium">{title}</span>
+          )}
           <span className="truncate text-xs text-muted-foreground">{author}</span>
         </span>
       </button>

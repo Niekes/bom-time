@@ -141,6 +141,21 @@ describe("MusicPlayer: before the details arrive", () => {
     // The details do not restart the stream
     expect(shaka.player.load).toHaveBeenCalledOnce();
   });
+  it("holds back a failure until the details are in, as they may say YouTube refuses the video", async () => {
+    shaka.player.load.mockRejectedValueOnce(new Error("refused"));
+    const { rerender } = render(<MusicPlayer videoId={ID} video={null} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalled();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} />);
+
+    expect(screen.getByRole("alert").textContent).toMatch(/fehlgeschlagen/);
+  });
 });
 
 describe("MusicPlayer: lifecycle", () => {
@@ -511,6 +526,20 @@ describe("MusicPlayer: picture only in the full view", () => {
       );
     });
     expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", false);
+  });
+
+  it("keeps the picture when the view closes, rather than break the sound to drop it", async () => {
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} open />, {
+      wrapper: IntlWrapper,
+    });
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledOnce();
+    });
+
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} open={false} />);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(shaka.player.load).toHaveBeenCalledOnce();
   });
 
   it("keeps the picture out in Audio-only mode when the view opens", async () => {
