@@ -30,7 +30,9 @@ export const restartList = (listId: string) => {
  * (1) or before (-1) the current one, or null past an end.
  */
 export const usePlayQueue = (list: PlaybackList, current: string) => {
-  const [shuffle, setShuffleState] = useState(() => isShuffled(list));
+  // Follows the list, which may arrive after the first video started, until the user switches
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const shuffle = choice ?? isShuffled(list);
   // Unshuffled, the list's own order as loaded now; shuffled, built on first use from the
   // current video (so it comes first) and kept for the videos that follow
   const order = () => {
@@ -45,7 +47,7 @@ export const usePlayQueue = (list: PlaybackList, current: string) => {
   return {
     shuffle,
     setShuffle: (on: boolean) => {
-      setShuffleState(on);
+      setChoice(on);
       setShuffled(list.id, on);
     },
     skip: (step: 1 | -1) => neighbour(order(), current, step),

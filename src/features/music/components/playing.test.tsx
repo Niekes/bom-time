@@ -8,13 +8,17 @@ import type { Playing, PlayingData } from "@/features/music/types/playing";
 
 const { fetchPlaying, session } = vi.hoisted(() => ({
   fetchPlaying: vi.fn<(videoId: string, list: string | null) => Promise<PlayingData>>(),
-  session: { last: null as { data: PlayingData; actions: Playing } | null },
+  session: {
+    last: null as { videoId: string; data: PlayingData | null; actions: Playing } | null,
+  },
 }));
 vi.mock("@/features/music/api/saved-progress", () => ({ fetchPlaying }));
 vi.mock("@/features/music/components/playing-session", () => ({
-  PlayingSession: (props: { data: PlayingData; actions: Playing }) => {
+  PlayingSession: (props: { videoId: string; data: PlayingData | null; actions: Playing }) => {
     session.last = props;
-    return <div data-testid="session">{props.data.ok ? props.data.video.title : "failed"}</div>;
+    const { data } = props;
+    const label = data?.ok ? data.video.title : "failed";
+    return <div data-testid="session">{data ? label : "loading"}</div>;
   },
 }));
 
@@ -57,7 +61,17 @@ describe("PlayingProvider", () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(fetchPlaying).toHaveBeenCalledWith("aaaaaaaaaaa", "WL");
-    expect((await screen.findByTestId("session")).textContent).toBe("aaaaaaaaaaa");
+    expect(await screen.findByText("aaaaaaaaaaa")).toBeTruthy();
+  });
+
+  it("starts the session on the tap, before the video's details arrive", () => {
+    fetchPlaying.mockReturnValue(new Promise(() => undefined));
+    renderMusic();
+
+    click("watch");
+
+    expect(screen.getByTestId("session").textContent).toBe("loading");
+    expect(session.last?.videoId).toBe("aaaaaaaaaaa");
   });
 
   it.each([
@@ -114,7 +128,7 @@ describe("PlayingProvider: loading", () => {
       result.current.play("aaaaaaaaaaa", null);
       result.current.play("bbbbbbbbbbb", null);
     });
-    expect((await screen.findByTestId("session")).textContent).toBe("bbbbbbbbbbb");
+    expect(await screen.findByText("bbbbbbbbbbb")).toBeTruthy();
     await act(async () => {
       answerFirst(playing("aaaaaaaaaaa"));
       await Promise.resolve();
@@ -128,7 +142,7 @@ describe("PlayingProvider: loading", () => {
     renderMusic();
 
     click("watch");
-    expect((await screen.findByTestId("session")).textContent).toBe("failed");
+    expect(await screen.findByText("failed")).toBeTruthy();
     expect(session.last?.data).toMatchObject({ ok: false, reason: "upstream" });
 
     act(() => {

@@ -25,8 +25,11 @@ export const usePlaying = () => {
   return context;
 };
 
+/** The video asked for, and the details that arrived for it (or the list's video before). */
+type Current = { videoId: string; list: string | null; data: PlayingData | null };
+
 const usePlayingState = () => {
-  const [data, setData] = useState<PlayingData | null>(null);
+  const [current, setCurrent] = useState<Current | null>(null);
   const [open, setOpen] = useState(false);
   // Only the last video asked for plays, however the answers arrive
   const latest = useRef(0);
@@ -34,19 +37,21 @@ const usePlayingState = () => {
     latest.current += 1;
     const request = latest.current;
     if (openView) setOpen(true);
+    // The player starts now; the details follow. Within a list the last video's keep its queue
+    setCurrent((last) => ({ videoId, list, data: last?.list === list ? last.data : null }));
     void fetchPlaying(videoId, list)
       .catch((): PlayingData => ({ ok: false, reason: "upstream", videoId, list: null }))
       .then((next) => {
-        if (request === latest.current) setData(next);
+        if (request === latest.current) setCurrent((last) => last && { ...last, data: next });
       });
   }, []);
   const stop = useCallback(() => {
     latest.current += 1;
-    setData(null);
+    setCurrent(null);
     setOpen(false);
   }, []);
   const value = useMemo(() => ({ play, stop, open, setOpen }), [play, stop, open]);
-  return { data, value };
+  return { current, value };
 };
 
 const modified = (event: MouseEvent) =>
@@ -81,15 +86,20 @@ const usePlayFromLinks = ({ play, setOpen }: Playing) => {
  * with the mini bar at the bottom and the full view behind it.
  */
 export const PlayingProvider = ({ children }: { children: ReactNode }) => {
-  const { data, value } = usePlayingState();
+  const { current, value } = usePlayingState();
   usePlayFromLinks(value);
   return (
     <PlayingContext.Provider value={value}>
       {children}
-      {data && (
+      {current && (
         // A new list starts a new session (a fresh queue and Shuffle switch); within a list the
         // next video plays in the same player, as iOS needs on a locked phone
-        <PlayingSession key={data.list?.id ?? ""} data={data} actions={value} />
+        <PlayingSession
+          key={current.list ?? ""}
+          videoId={current.videoId}
+          data={current.data}
+          actions={value}
+        />
       )}
     </PlayingContext.Provider>
   );

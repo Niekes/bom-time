@@ -12,19 +12,27 @@ const { player } = vi.hoisted(() => ({
   player: {
     onSkip: undefined as ((step: 1 | -1) => boolean) | undefined,
     element: null as HTMLVideoElement | null,
+    shown: null as { videoId: string; video: unknown; open: boolean } | null,
   },
 }));
 vi.mock("@/features/music/components/music-player", async () => {
   const { useEffect } = await import("react");
   return {
     MusicPlayer: ({
+      videoId,
+      video,
+      open,
       onSkip,
       onElement,
     }: {
+      videoId: string;
+      video: unknown;
+      open: boolean;
       onSkip?: (step: 1 | -1) => boolean;
       onElement: (element: HTMLVideoElement | null) => void;
     }) => {
       player.onSkip = onSkip;
+      player.shown = { videoId, video, open };
       useEffect(() => {
         onElement(player.element);
       }, [onElement]);
@@ -65,9 +73,16 @@ const play = vi.fn<(videoId: string, list: string | null) => void>();
 const setOpen = vi.fn<(open: boolean) => void>();
 const stop = vi.fn<() => void>();
 const session = (data: PlayingData, open = false) =>
-  render(<PlayingSession data={data} actions={{ play, stop, open, setOpen }} />, {
-    wrapper: IntlWrapper,
-  });
+  render(
+    <PlayingSession
+      videoId={data.ok ? data.video.videoId : data.videoId}
+      data={data}
+      actions={{ play, stop, open, setOpen }}
+    />,
+    {
+      wrapper: IntlWrapper,
+    },
+  );
 
 beforeAll(() => {
   // jsdom has no modal dialogs
@@ -85,6 +100,7 @@ afterEach(() => {
   setOpen.mockClear();
   player.onSkip = undefined;
   player.element = null;
+  player.shown = null;
   vi.restoreAllMocks();
 });
 
@@ -133,6 +149,7 @@ describe("PlayingSession: videos that cannot play", () => {
     const { rerender } = session({ ok: false, reason: "unavailable", videoId: "b", list: WL });
     rerender(
       <PlayingSession
+        videoId="b"
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
         actions={{ play, stop, open: false, setOpen }}
       />,
@@ -146,6 +163,7 @@ describe("PlayingSession: videos that cannot play", () => {
     const { rerender } = session({ ok: false, reason: "unavailable", videoId: "a", list: WL });
     rerender(
       <PlayingSession
+        videoId="b"
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
         actions={{ play, stop, open: false, setOpen }}
       />,
@@ -162,6 +180,46 @@ describe("PlayingSession: videos that cannot play", () => {
 
     expect(play).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toMatch(/nicht erreichbar/);
+  });
+});
+
+const loading = (videoId: string, data: PlayingData | null) =>
+  render(
+    <PlayingSession videoId={videoId} data={data} actions={{ play, stop, open: false, setOpen }} />,
+    { wrapper: IntlWrapper },
+  );
+
+describe("PlayingSession: before the details arrive", () => {
+  it("starts the player with the video id alone, the mini bar saying it loads", () => {
+    loading("b", null);
+
+    expect(player.shown).toEqual({ videoId: "b", video: null, open: false });
+    expect(screen.getByRole("group", { name: "Läuft gerade" }).textContent).toContain(
+      "Wird geladen",
+    );
+  });
+
+  it("goes on through the list while the next video's details load", () => {
+    loading("b", { ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: WL });
+
+    expect(player.shown?.video).toBeNull();
+    player.onSkip?.(1);
+    expect(play).toHaveBeenLastCalledWith("c", "WL");
+  });
+
+  it("shuffles a Playlist that arrives after its first video started", () => {
+    const { rerender } = loading("a", null);
+    rerender(
+      <PlayingSession
+        videoId="a"
+        data={{ ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: playlist("PL-1") }}
+        actions={{ play, stop, open: true, setOpen }}
+      />,
+    );
+
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: "Zufällige Reihenfolge" }).checked,
+    ).toBe(true);
   });
 });
 
@@ -242,6 +300,7 @@ describe("PlayingSession: playing", () => {
     expect(setOpen).toHaveBeenCalledWith(false);
     rerender(
       <PlayingSession
+        videoId="b"
         data={{ ok: true, video: VIDEO, segments: [], list: null }}
         actions={{ play, stop, open: false, setOpen }}
       />,

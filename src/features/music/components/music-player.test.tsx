@@ -50,8 +50,10 @@ vi.mock("shaka-player/dist/shaka-player.ui", () => ({
 const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(null)));
 vi.stubGlobal("fetch", fetchMock);
 
+const ID = "dQw4w9WgXcQ";
+
 const meta = (captions: Caption[] = []): Video => ({
-  videoId: "dQw4w9WgXcQ",
+  videoId: ID,
   title: "Never Gonna Give You Up",
   description: "",
   author: "Rick Astley",
@@ -76,7 +78,7 @@ afterEach(() => {
 
 describe("MusicPlayer", () => {
   it("plays the proxied manifest in the user's language, with every caption", async () => {
-    render(<MusicPlayer video={meta(CAPTIONS)} segments={[]} />, {
+    render(<MusicPlayer videoId={ID} video={meta(CAPTIONS)} segments={[]} />, {
       wrapper: IntlWrapper,
     });
 
@@ -107,7 +109,7 @@ describe("MusicPlayer", () => {
   });
 
   it("leaves the caption track empty when the video has none", async () => {
-    render(<MusicPlayer video={meta()} segments={[]} />, {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
 
@@ -118,9 +120,32 @@ describe("MusicPlayer", () => {
   });
 });
 
+describe("MusicPlayer: before the details arrive", () => {
+  it("starts the stream before the details arrive, and adds their captions once they do", async () => {
+    const { rerender } = render(<MusicPlayer videoId={ID} video={null} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledWith(
+        "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
+        0,
+      );
+    });
+    expect(shaka.player.addTextTrackAsync).not.toHaveBeenCalled();
+
+    rerender(<MusicPlayer videoId={ID} video={meta(CAPTIONS)} segments={[]} />);
+
+    await waitFor(() => {
+      expect(shaka.player.addTextTrackAsync).toHaveBeenCalledTimes(2);
+    });
+    // The details do not restart the stream
+    expect(shaka.player.load).toHaveBeenCalledOnce();
+  });
+});
+
 describe("MusicPlayer: lifecycle", () => {
   it("tears the player down when the page leaves", async () => {
-    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
@@ -133,7 +158,7 @@ describe("MusicPlayer: lifecycle", () => {
   });
 
   it("does not start a player once the page has left", async () => {
-    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     unmount();
@@ -145,7 +170,7 @@ describe("MusicPlayer: lifecycle", () => {
   it("keeps playing when a caption track fails", async () => {
     shaka.player.addTextTrackAsync.mockRejectedValueOnce(new Error("bad caption"));
 
-    render(<MusicPlayer video={meta(CAPTIONS)} segments={[]} />, {
+    render(<MusicPlayer videoId={ID} video={meta(CAPTIONS)} segments={[]} />, {
       wrapper: IntlWrapper,
     });
 
@@ -161,7 +186,7 @@ describe("MusicPlayer: failures", () => {
   it("says so when playback fails", async () => {
     shaka.player.load.mockRejectedValueOnce(new Error("shaka error 1001"));
 
-    render(<MusicPlayer video={meta()} segments={[]} />, {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
 
@@ -171,7 +196,7 @@ describe("MusicPlayer: failures", () => {
   it("stays quiet about a failure after the page has left", async () => {
     let fail: (error: Error) => void = () => undefined;
     shaka.player.load.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
-    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
@@ -197,7 +222,7 @@ const playAt = (video: HTMLVideoElement, time: number) => {
 const OUTRO = { id: "b", category: "outro", start: 100, end: 120 } as const;
 
 const renderWithSegments = () => {
-  render(<MusicPlayer video={meta()} segments={[SPONSOR, OUTRO]} />, {
+  render(<MusicPlayer videoId={ID} video={meta()} segments={[SPONSOR, OUTRO]} />, {
     wrapper: IntlWrapper,
   });
   const video = document.querySelector("video");
@@ -274,7 +299,7 @@ describe("MusicPlayer: resume", () => {
   it("resumes at the saved position", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ position: 61, duration: 212 }));
 
-    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
 
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalledWith(
@@ -288,7 +313,7 @@ describe("MusicPlayer: resume", () => {
   it("starts at 0 when the saved position cannot be loaded", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
 
-    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
 
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 0);
@@ -298,7 +323,7 @@ describe("MusicPlayer: resume", () => {
   it("starts over once the video was watched", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ position: 205, duration: 212 }));
 
-    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
 
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 0);
@@ -308,7 +333,7 @@ describe("MusicPlayer: resume", () => {
 
 describe("MusicPlayer: saving Progress", () => {
   it("saves every 15 seconds of playback, on pause and on leaving, with the snapshot", () => {
-    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     const video = document.querySelector("video");
@@ -342,7 +367,7 @@ describe("MusicPlayer: saving Progress, failures", () => {
         ? Promise.reject(new TypeError("offline"))
         : Promise.resolve(Response.json(null)),
     );
-    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
     const video = document.querySelector("video");
     if (!video) throw new Error("no video");
 
@@ -357,7 +382,7 @@ describe("MusicPlayer: saving Progress, failures", () => {
   });
 
   it("saves nothing before the video's length is known", () => {
-    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     const video = document.querySelector("video");
@@ -374,7 +399,7 @@ describe("MusicPlayer: Audio-only mode", () => {
   const MANIFEST = "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ";
 
   it("switches to audio at the current position, and back to video", async () => {
-    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalledWith(MANIFEST, 0);
     });
@@ -395,16 +420,17 @@ describe("MusicPlayer: Audio-only mode", () => {
     expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 50);
   });
 
-  it("waits for the player before switching, and says so when the reload fails", async () => {
-    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+  it("loads the first stream as switched before the player was ready, and says so when a reload fails", async () => {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
     const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nur Audio" });
 
     fireEvent.click(toggle);
-    expect(toggle.checked).toBe(false);
+    expect(toggle.checked).toBe(true);
 
     await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalled();
+      expect(shaka.player.load).toHaveBeenCalledOnce();
     });
+    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
     shaka.player.load.mockRejectedValueOnce(new Error("gone"));
     fireEvent.click(toggle);
 
@@ -415,7 +441,9 @@ describe("MusicPlayer: Audio-only mode", () => {
 describe("MusicPlayer: Autoplay", () => {
   it("goes on to the next video in the list when this one ends", () => {
     const onSkip = vi.fn<(step: 1 | -1) => boolean>(() => true);
-    render(<MusicPlayer video={meta()} segments={[]} onSkip={onSkip} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} onSkip={onSkip} />, {
+      wrapper: IntlWrapper,
+    });
 
     fireEvent.ended(document.querySelector("video") as HTMLVideoElement);
 
@@ -424,11 +452,14 @@ describe("MusicPlayer: Autoplay", () => {
 
   it("keeps the lock screen's handlers when the list player hands a new callback", () => {
     const first = vi.fn<(step: 1 | -1) => boolean>(() => true);
-    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} onSkip={first} />, {
-      wrapper: IntlWrapper,
-    });
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} onSkip={first} />,
+      {
+        wrapper: IntlWrapper,
+      },
+    );
     const later = vi.fn<(step: 1 | -1) => boolean>(() => true);
-    rerender(<MusicPlayer video={meta()} segments={[]} onSkip={later} />);
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} onSkip={later} />);
 
     fireEvent.ended(document.querySelector("video") as HTMLVideoElement);
 
@@ -437,7 +468,7 @@ describe("MusicPlayer: Autoplay", () => {
   });
 
   it("keeps Audio-only mode on for the next video, switched before it loads", async () => {
-    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
@@ -447,7 +478,7 @@ describe("MusicPlayer: Autoplay", () => {
     unmount();
     shaka.player.configure.mockClear();
 
-    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
 
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Nur Audio" }).checked).toBe(
       true,
@@ -458,9 +489,50 @@ describe("MusicPlayer: Autoplay", () => {
   });
 });
 
+describe("MusicPlayer: picture only in the full view", () => {
+  it("leaves the picture out while the view is closed, and reloads with it where the user is", async () => {
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} open={false} />,
+      { wrapper: IntlWrapper },
+    );
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledOnce();
+    });
+    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
+    const element = document.querySelector("video") as HTMLVideoElement;
+    element.currentTime = 42;
+
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} open />);
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenLastCalledWith(
+        "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
+        42,
+      );
+    });
+    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", false);
+  });
+
+  it("keeps the picture out in Audio-only mode when the view opens", async () => {
+    audioOnlyChoice.on = true;
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} open={false} />,
+      { wrapper: IntlWrapper },
+    );
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledOnce();
+    });
+
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} open />);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(shaka.player.load).toHaveBeenCalledOnce();
+  });
+});
+
 describe("MusicPlayer: Audio-only mode, edge cases", () => {
   it("keeps a paused video paused, and ignores a load a quick second switch replaced", async () => {
-    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalled();
     });
@@ -513,7 +585,7 @@ describe("MusicPlayer: lock screen", () => {
   it("shows the video on the lock screen with working controls", () => {
     const { handlers, session } = fakeMediaSession();
 
-    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     const video = document.querySelector("video") as HTMLVideoElement;
@@ -551,7 +623,7 @@ describe("MusicPlayer: lock screen", () => {
 describe("MusicPlayer: lock screen in a list", () => {
   it("drops the 10-second skips when playing from a list, so iOS shows next and previous", () => {
     const { handlers } = fakeMediaSession();
-    render(<MusicPlayer video={meta()} segments={[]} onSkip={() => true} />, {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} onSkip={() => true} />, {
       wrapper: IntlWrapper,
     });
     expect(handlers.has("seekforward") || handlers.has("seekbackward")).toBe(false);
@@ -560,7 +632,9 @@ describe("MusicPlayer: lock screen in a list", () => {
   it("adds next and previous when playing from a list; previous on the first video restarts it", () => {
     const { handlers } = fakeMediaSession();
     const onSkip = vi.fn<(step: 1 | -1) => boolean>((step) => step === 1);
-    render(<MusicPlayer video={meta()} segments={[]} onSkip={onSkip} />, { wrapper: IntlWrapper });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} onSkip={onSkip} />, {
+      wrapper: IntlWrapper,
+    });
     const listed = document.querySelector("video") as HTMLVideoElement;
     Object.defineProperty(listed, "currentTime", { value: 30, writable: true });
     handlers.get("nexttrack")?.({ action: "nexttrack" });
@@ -583,7 +657,7 @@ const loaded = (manifest: string) =>
 
 describe("MusicPlayer: next video", () => {
   it("plays the next video in the same <video> and player, so a locked iPhone goes on", async () => {
-    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await loaded("/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ");
@@ -593,7 +667,7 @@ describe("MusicPlayer: next video", () => {
     const pause = vi.fn<() => void>();
     video.pause = pause;
 
-    rerender(<MusicPlayer video={NEXT} segments={[]} />);
+    rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
 
     await loaded(NEXT_MANIFEST);
     expect(document.querySelector("video")).toBe(video);
@@ -606,7 +680,7 @@ describe("MusicPlayer: next video", () => {
   });
 
   it("loads only the last video asked for, when the user skips on quickly", async () => {
-    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
@@ -615,8 +689,8 @@ describe("MusicPlayer: next video", () => {
     let answer: (response: Response) => void = () => undefined;
     fetchMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
 
-    rerender(<MusicPlayer video={NEXT} segments={[]} />);
-    rerender(<MusicPlayer video={meta()} segments={[]} />);
+    rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} />);
     answer(Response.json(null));
 
     await waitFor(() => {
@@ -629,12 +703,12 @@ describe("MusicPlayer: next video", () => {
 describe("MusicPlayer: player failures", () => {
   it("plays the next video after one that failed", async () => {
     shaka.player.load.mockRejectedValueOnce(new Error("shaka error 1001"));
-    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await screen.findByRole("alert");
 
-    rerender(<MusicPlayer video={NEXT} segments={[]} />);
+    rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
 
     await loaded(NEXT_MANIFEST);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -642,12 +716,12 @@ describe("MusicPlayer: player failures", () => {
 
   it("says so when the player cannot start, for every video after it too", async () => {
     shaka.player.attach.mockRejectedValueOnce(new Error("no MediaSource"));
-    const { rerender } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await screen.findByRole("alert");
 
-    rerender(<MusicPlayer video={NEXT} segments={[]} />);
+    rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
 
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(shaka.player.load).not.toHaveBeenCalled();
@@ -656,7 +730,7 @@ describe("MusicPlayer: player failures", () => {
   it("stays quiet about a player that fails after the page has left", async () => {
     let fail: (error: Error) => void = () => undefined;
     shaka.player.attach.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
-    const { unmount } = render(<MusicPlayer video={meta()} segments={[]} />, {
+    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     await waitFor(() => {
