@@ -11,6 +11,7 @@ import {
   AppAudioPlayerSeek,
   AppAudioPlayerTime,
 } from "@/components/app-audio-player";
+import { AppSkeleton } from "@/components/app-skeleton";
 import { ROUTES } from "@/const/routes";
 import { DownloadButtons } from "@/features/music/components/download-buttons";
 import { LocalCopyButtons } from "@/features/music/components/local-copy-buttons";
@@ -33,7 +34,11 @@ import { FEED_LIST } from "@/features/music/utils/feed";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
-  video: Video;
+  videoId: string;
+  /** The video's details, null while they load: the player starts without them */
+  video: Video | null;
+  /** Whether the full view is open, so the player shows the picture */
+  open: boolean;
   segments: SkipSegment[];
   list: PlaybackList | null;
   controller: AudioPlayerController;
@@ -71,24 +76,12 @@ const PlayerControls = ({ controller, onSkip }: Pick<Props, "controller" | "onSk
   );
 };
 
-/**
- * The full Playing view: the picture, title and channel, the controls, the list it plays
- * from, then Watch Later, Download and the description.
- */
-export const PlayingView = ({
-  video,
-  segments,
-  list,
-  controller,
-  onSkip,
-  onElement,
-  shuffle,
-}: Props) => {
+/** The title, channel, date, views and Subscribe. */
+const VideoHeading = ({ video }: { video: Video }) => {
   const t = useTranslations();
   const format = useFormatter();
   return (
     <>
-      <MusicPlayer video={video} segments={segments} onSkip={onSkip} onElement={onElement} />
       <h2 className="mt-3 text-lg font-semibold">{video.title}</h2>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
@@ -112,6 +105,38 @@ export const PlayingView = ({
           }}
         />
       </div>
+    </>
+  );
+};
+
+/**
+ * The full Playing view: the picture, title and channel, the controls, the list it plays
+ * from, then Watch Later, Download and the description. What needs the video's details
+ * shows once they are in.
+ */
+export const PlayingView = ({
+  videoId,
+  video,
+  open,
+  segments,
+  list,
+  controller,
+  onSkip,
+  onElement,
+  shuffle,
+}: Props) => {
+  const t = useTranslations();
+  return (
+    <>
+      <MusicPlayer
+        videoId={videoId}
+        video={video}
+        open={open}
+        segments={segments}
+        onSkip={onSkip}
+        onElement={onElement}
+      />
+      {video ? <VideoHeading video={video} /> : <AppSkeleton className="mt-3 h-12 w-full" />}
       <PlayerControls controller={controller} onSkip={onSkip} />
       {shuffle && (
         <PlayerSwitch label={t("music.shuffle")} checked={shuffle.on} onChange={shuffle.set} />
@@ -121,17 +146,21 @@ export const PlayingView = ({
           <h3 className="font-medium">
             {list.title ?? t(list.id === FEED_LIST ? "nav.feed" : "music.watchLaterTitle")}
           </h3>
-          <PlaylistVideos list={list} current={video.videoId} />
+          <PlaylistVideos list={list} current={videoId} />
         </section>
       )}
-      <div className="mt-6 flex flex-wrap gap-2">
-        <WatchLaterButton video={video} />
-        <DownloadButtons videoId={video.videoId} />
-        <LocalCopyButtons video={video} />
-      </div>
-      <div className="mt-4">
-        <VideoDescription text={video.description} />
-      </div>
+      {video && (
+        <>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <WatchLaterButton video={video} />
+            <DownloadButtons videoId={videoId} />
+            <LocalCopyButtons video={video} />
+          </div>
+          <div className="mt-4">
+            <VideoDescription text={video.description} />
+          </div>
+        </>
+      )}
     </>
   );
 };

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import DashboardLayout, { metadata as dashboardMetadata } from "@/app/dashboard/layout";
 import { AppNavLink } from "@/components/app-nav-link";
 import { ROUTES } from "@/const/routes";
+import { PreloadPlayer } from "@/features/music/components/preload-player";
 
 // Music shares the signed-in shell with the dashboard, plus its tabs
 export const metadata = dashboardMetadata;
@@ -32,6 +33,7 @@ const MusicLayout = ({ children }: { children: ReactNode }) => {
         ))}
       </nav>
       {children}
+      <PreloadPlayer />
     </DashboardLayout>
   );
 };

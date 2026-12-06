@@ -18,13 +18,14 @@ type Snapshot = Pick<ProgressInput, "title" | "author" | "authorId">;
 export const useSaveProgress = (
   video: RefObject<HTMLVideoElement | null>,
   videoId: string,
-  snapshot: Snapshot,
+  /** null while the video's details load: nothing is saved without its title */
+  snapshot: Snapshot | null,
 ) => {
   const last = useRef<Saved | null>(null);
   const savedAt = useRef(0);
 
   const save = () => {
-    if (!last.current) return;
+    if (!last.current || !snapshot) return;
     savedAt.current = last.current.position;
     void putProgress(videoId, { ...last.current, ...snapshot });
   };
