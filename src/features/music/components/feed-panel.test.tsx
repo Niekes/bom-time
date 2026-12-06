@@ -46,7 +46,7 @@ describe("FeedPanel", () => {
     });
 
     const link = await screen.findByRole("link");
-    expect(link.getAttribute("href")).toBe("/music/watch/dQw4w9WgXcQ");
+    expect(link.getAttribute("href")).toBe("/music/watch/dQw4w9WgXcQ?list=FEED");
     expect(fetchMock).toHaveBeenCalledWith("/api/music/feed", undefined);
   });
 

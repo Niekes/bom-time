@@ -21,7 +21,7 @@ export const ChannelVideos = ({ channelId }: { channelId: string }) => {
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((video) => (
           <li key={video.videoId}>
-            <VideoCard video={video} />
+            <VideoCard video={video} list={channelId} />
           </li>
         ))}
       </ul>
