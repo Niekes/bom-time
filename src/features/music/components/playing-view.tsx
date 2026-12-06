@@ -28,6 +28,7 @@ import { WatchLaterButton } from "@/features/music/components/watch-later-button
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
+import { FEED_LIST } from "@/features/music/utils/feed";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
@@ -116,7 +117,9 @@ export const PlayingView = ({
       )}
       {list && (
         <section className="mt-6 grid gap-2">
-          <h3 className="font-medium">{list.title ?? t("music.watchLaterTitle")}</h3>
+          <h3 className="font-medium">
+            {list.title ?? t(list.id === FEED_LIST ? "nav.feed" : "music.watchLaterTitle")}
+          </h3>
           <PlaylistVideos list={list} current={video.videoId} />
         </section>
       )}
