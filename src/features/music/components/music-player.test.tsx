@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MusicPlayer } from "@/features/music/components/music-player";
 import type { Caption, Video } from "@/features/music/types/video";
@@ -48,6 +48,12 @@ vi.mock("shaka-player/dist/shaka-player.ui", () => ({
   },
 }));
 
+// No Local Copy, unless a test says otherwise
+const { playableCopy } = vi.hoisted(() => ({
+  playableCopy: vi.fn<() => Promise<{ file: File; type: string } | null>>(),
+}));
+vi.mock("@/features/music/api/local-copy-store", () => ({ playableCopy }));
+
 // The saved Progress: none, unless a test says otherwise
 const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(null)));
 vi.stubGlobal("fetch", fetchMock);
@@ -69,6 +75,10 @@ const CAPTIONS = [
   { label: "English", languageCode: "en" },
   { label: "Deutsch (automatisch erzeugt)", languageCode: "de" },
 ];
+
+beforeEach(() => {
+  playableCopy.mockResolvedValue(null);
+});
 
 afterEach(() => {
   cleanup();
@@ -390,13 +400,17 @@ describe("MusicPlayer: Audio-only mode", () => {
     fireEvent.click(toggle);
 
     expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
-    expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 42);
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 42);
+    });
 
     video.currentTime = 50;
     fireEvent.click(toggle);
 
     expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", false);
-    expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 50);
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 50);
+    });
   });
 
   it("waits for the player before switching, and says so when the reload fails", async () => {
@@ -672,5 +686,32 @@ describe("MusicPlayer: player failures", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("MusicPlayer: Local Copy", () => {
+  it("plays the Local Copy from the phone and says so, and streams once it is gone", async () => {
+    const createObjectURL = vi.fn<(file: File) => string>(() => "blob:copy");
+    const revokeObjectURL = vi.fn<(url: string) => void>();
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const file = new File(["v"], "copy");
+    playableCopy.mockResolvedValueOnce({ file, type: "video/mp4" });
+    render(<MusicPlayer video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    expect(await screen.findByText("Spielt vom Gerät")).toBeTruthy();
+    expect(shaka.player.load).toHaveBeenCalledWith("blob:copy", 0, "video/mp4");
+    expect(playableCopy).toHaveBeenCalledWith("dQw4w9WgXcQ", false);
+
+    playableCopy.mockRejectedValueOnce(new Error("no storage"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nur Audio" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Spielt vom Gerät")).toBeNull();
+    });
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:copy");
+    expect(shaka.player.load).toHaveBeenLastCalledWith(
+      "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
+      0,
+    );
   });
 });
