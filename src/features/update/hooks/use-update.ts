@@ -4,12 +4,10 @@ import { useEventListener, useInterval, useMount } from "ahooks";
 import { useRef, useState } from "react";
 
 import { fetchJson } from "@/lib/fetch-json";
+import { mediaPlaying } from "@/lib/media";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
-
-const mediaPlaying = () =>
-  [...document.querySelectorAll<HTMLMediaElement>("video, audio")].some((media) => !media.paused);
 
 /**
  * Looks for an Update and reloads into it as soon as that interrupts no one: no video playing,

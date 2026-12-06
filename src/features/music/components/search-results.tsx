@@ -14,7 +14,7 @@ type VideoCardProps = {
   /** The line under the title; channel and upload date by default */
   detail?: string;
   /** The list the video plays from, with Autoplay */
-  list?: string;
+  list?: string | undefined;
 };
 
 // The watch page has no loading screen (it would cut off the player when a list skips), so the card shows the wait

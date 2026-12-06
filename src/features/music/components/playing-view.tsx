@@ -31,6 +31,7 @@ import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
 import { FEED_LIST } from "@/features/music/utils/feed";
+import { LOCAL_LIST } from "@/features/music/utils/offline";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
@@ -40,6 +41,8 @@ type Props = {
   /** Whether the full view is open, so the player shows the picture */
   open: boolean;
   segments: SkipSegment[];
+  /** Played from what a Local Copy keeps (Offline): no channel link, no buttons that need the server */
+  local: boolean;
   list: PlaybackList | null;
   controller: AudioPlayerController;
   /** Playing from a list: goes to the video after (1) or before (-1); false past an end */
@@ -109,6 +112,40 @@ const VideoHeading = ({ video }: { video: Video }) => {
   );
 };
 
+/** The title and channel; from a Local Copy only what it keeps; a placeholder while loading. */
+const Heading = ({ video, local }: { video: Video | null; local: boolean }) => {
+  if (!video) return <AppSkeleton className="mt-3 h-12 w-full" />;
+  if (!local) return <VideoHeading video={video} />;
+  return (
+    <>
+      <h2 className="mt-3 text-lg font-semibold">{video.title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{video.author}</p>
+    </>
+  );
+};
+
+/** Watch Later, Download, Local Copies and the description: all need the server. */
+const VideoActions = ({ video }: { video: Video }) => (
+  <>
+    <div className="mt-6 flex flex-wrap gap-2">
+      <WatchLaterButton video={video} />
+      <DownloadButtons videoId={video.videoId} />
+      <LocalCopyButtons video={video} />
+    </div>
+    <div className="mt-4">
+      <VideoDescription text={video.description} />
+    </div>
+  </>
+);
+
+// The lists without a title of their own, named in the user's language
+const LIST_NAMES = {
+  [FEED_LIST]: "nav.feed",
+  [LOCAL_LIST]: "nav.onDevice",
+} as const;
+const listName = (id: string) =>
+  id in LIST_NAMES ? LIST_NAMES[id as keyof typeof LIST_NAMES] : "music.watchLaterTitle";
+
 /**
  * The full Playing view: the picture, title and channel, the controls, the list it plays
  * from, then Watch Later, Download and the description. What needs the video's details
@@ -119,6 +156,7 @@ export const PlayingView = ({
   video,
   open,
   segments,
+  local,
   list,
   controller,
   onSkip,
@@ -136,31 +174,18 @@ export const PlayingView = ({
         onSkip={onSkip}
         onElement={onElement}
       />
-      {video ? <VideoHeading video={video} /> : <AppSkeleton className="mt-3 h-12 w-full" />}
+      <Heading video={video} local={local} />
       <PlayerControls controller={controller} onSkip={onSkip} />
       {shuffle && (
         <PlayerSwitch label={t("music.shuffle")} checked={shuffle.on} onChange={shuffle.set} />
       )}
       {list && (
         <section className="mt-6 grid gap-2">
-          <h3 className="font-medium">
-            {list.title ?? t(list.id === FEED_LIST ? "nav.feed" : "music.watchLaterTitle")}
-          </h3>
+          <h3 className="font-medium">{list.title ?? t(listName(list.id))}</h3>
           <PlaylistVideos list={list} current={videoId} />
         </section>
       )}
-      {video && (
-        <>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <WatchLaterButton video={video} />
-            <DownloadButtons videoId={videoId} />
-            <LocalCopyButtons video={video} />
-          </div>
-          <div className="mt-4">
-            <VideoDescription text={video.description} />
-          </div>
-        </>
-      )}
+      {video && !local && <VideoActions video={video} />}
     </>
   );
 };

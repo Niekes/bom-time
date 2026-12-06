@@ -8,6 +8,7 @@ const store = vi.hoisted(() => ({
   localCopyKey: ({ videoId, kind }: { videoId: string; kind: string }) => `${videoId}-${kind}`,
   listLocalCopies: vi.fn<() => Promise<LocalCopy[]>>(),
   deleteLocalCopy: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  completeLocalCopies: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   transfer:
     vi.fn<
       (
@@ -181,6 +182,10 @@ describe("useResumeLocalCopies", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     await waitFor(() => {
       expect(store.transfer).toHaveBeenCalledOnce();
+    });
+    // Then copies from before Offline get what it needs
+    await waitFor(() => {
+      expect(store.completeLocalCopies).toHaveBeenCalledOnce();
     });
 
     Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });

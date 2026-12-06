@@ -143,7 +143,7 @@ export const de = {
     storage: "{used} belegt, {free} frei",
     keptKind: "{kind, select, video {Video} other {Audio}} · {size}",
     keptPartly: "{kind, select, video {Video} other {Audio}} · {share, number, percent}",
-    removeFromDevice: "„{title}“ vom Gerät löschen",
+    removeFromDevice: "{kind, select, video {Video} other {Audio}} von „{title}“ vom Gerät löschen",
     kinds: {
       sponsor: "Sponsor",
       selfpromo: "Eigenwerbung",
@@ -157,6 +157,13 @@ export const de = {
     retry: "Erneut versuchen",
     notFound: "Seite nicht gefunden",
     toStart: "Zur Startseite",
+  },
+  offline: {
+    title: "Offline",
+    intro: "Ohne Netz spielt Bom Time, was auf diesem Gerät ist.",
+    bar: "Offline: Was auf dem Gerät ist, spielt weiter.",
+    toLocalCopies: "Zu den Videos auf dem Gerät",
+    backOnline: "Wieder online",
   },
   update: { apply: "Aktualisieren" },
 };

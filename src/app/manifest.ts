@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { ROUTES } from "@/const/routes";
 
-// Installable on a phone's home screen; no service worker, so no offline mode
+// Installable on a phone's home screen; Offline, the service worker serves the offline page (ADR 0012)
 const manifest = (): MetadataRoute.Manifest => ({
   name: "Bom Time",
   short_name: "Bom Time",

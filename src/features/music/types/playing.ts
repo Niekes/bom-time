@@ -4,7 +4,14 @@ import type { Video } from "@/features/music/types/video";
 
 /** Playing (glossary): a video ready to play, or why it cannot, with the list it plays from. */
 export type PlayingData =
-  | { ok: true; video: Video; segments: SkipSegment[]; list: PlaybackList | null }
+  | {
+      ok: true;
+      video: Video;
+      segments: SkipSegment[];
+      list: PlaybackList | null;
+      /** Built on the phone from a Local Copy (Offline): only what is kept with the copy */
+      local?: true;
+    }
   | {
       ok: false;
       reason: "notFound" | "unavailable" | "upstream";

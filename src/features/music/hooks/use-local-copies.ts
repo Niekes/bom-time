@@ -4,6 +4,7 @@ import { useEventListener, useMount } from "ahooks";
 import { useSyncExternalStore } from "react";
 
 import {
+  completeLocalCopies,
   deleteLocalCopy,
   listLocalCopies,
   type LocalCopy,
@@ -134,10 +135,17 @@ const resume = () => {
   }
 };
 
-/** Goes on with unfinished transfers when the app opens or comes back to the front. */
+/**
+ * Goes on with unfinished transfers when the app opens or comes back to the front, and completes
+ * older copies for Offline.
+ */
 export const useResumeLocalCopies = () => {
   useMount(() => {
-    void reload().then(resume);
+    // Online, copies kept before Offline existed get what it needs
+    void reload()
+      .then(resume)
+      .then(completeLocalCopies)
+      .catch(() => undefined);
   });
   useEventListener(
     "visibilitychange",

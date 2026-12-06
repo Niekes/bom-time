@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
+import { keptProgress } from "@/features/music/api/kept-progress";
 import { playableCopy } from "@/features/music/api/local-copy-store";
 import { fetchSavedProgress } from "@/features/music/api/saved-progress";
 import { PlayerSwitch } from "@/features/music/components/player-switch";
@@ -158,8 +159,9 @@ const useLoad = (
     let cancelled = false;
     // The video before plays on until this one loads; its position is not this one's Progress
     if (!element.paused) element.pause();
-    // Without the saved position the video starts at 0
+    // Without the saved position the video starts at 0; Offline, the one kept on the phone
     fetchSavedProgress(videoId)
+      .then(async (saved) => saved ?? (await keptProgress(videoId).catch(() => null)))
       .then((saved) => {
         if (cancelled) return;
         track.apply(player);

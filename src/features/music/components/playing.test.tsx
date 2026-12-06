@@ -6,13 +6,17 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PlayingProvider, usePlaying } from "@/features/music/components/playing";
 import type { Playing, PlayingData } from "@/features/music/types/playing";
 
-const { fetchPlaying, session } = vi.hoisted(() => ({
+const { fetchPlaying, localPlaying, session } = vi.hoisted(() => ({
   fetchPlaying: vi.fn<(videoId: string, list: string | null) => Promise<PlayingData>>(),
+  localPlaying: vi.fn<(videoId: string, list: string | null) => Promise<PlayingData | null>>(() =>
+    Promise.resolve(null),
+  ),
   session: {
     last: null as { videoId: string; data: PlayingData | null; actions: Playing } | null,
   },
 }));
 vi.mock("@/features/music/api/saved-progress", () => ({ fetchPlaying }));
+vi.mock("@/features/music/api/local-copy-store", () => ({ localPlaying }));
 vi.mock("@/features/music/components/playing-session", () => ({
   PlayingSession: (props: { videoId: string; data: PlayingData | null; actions: Playing }) => {
     session.last = props;
@@ -29,6 +33,7 @@ const renderMusic = () =>
   render(
     <PlayingProvider>
       <Link href="/music/watch/aaaaaaaaaaa?list=WL">watch</Link>
+      <Link href="/music/watch/aaaaaaaaaaa?list=LOCAL">on device</Link>
       <Link href="/music/channel/UCuAXFkgsw1L7xaCfnd5JJOw">channel</Link>
       <Link href="/music/watch/aaaaaaaaaaa" target="_blank">
         new tab
@@ -50,6 +55,32 @@ afterEach(() => {
   cleanup();
   fetchPlaying.mockReset();
   session.last = null;
+});
+
+describe("PlayingProvider: Offline", () => {
+  it("plays the video's Local Copy when the server is out of reach, and says when there is none", async () => {
+    fetchPlaying.mockRejectedValue(new TypeError("offline"));
+    localPlaying.mockResolvedValueOnce(playing("aaaaaaaaaaa"));
+    renderMusic();
+
+    click("watch");
+    expect(await screen.findByText("aaaaaaaaaaa")).toBeTruthy();
+    expect(localPlaying).toHaveBeenCalledWith("aaaaaaaaaaa", "WL");
+
+    click("watch");
+    expect(await screen.findByText("failed")).toBeTruthy();
+  });
+
+  it("plays the phone's own list without asking the server", async () => {
+    localPlaying.mockResolvedValueOnce(playing("aaaaaaaaaaa"));
+    renderMusic();
+
+    click("on device");
+
+    expect(await screen.findByText("aaaaaaaaaaa")).toBeTruthy();
+    expect(localPlaying).toHaveBeenCalledWith("aaaaaaaaaaa", "LOCAL");
+    expect(fetchPlaying).not.toHaveBeenCalled();
+  });
 });
 
 describe("PlayingProvider", () => {

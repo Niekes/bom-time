@@ -3,6 +3,7 @@
 import { useEventListener, useUnmount } from "ahooks";
 import { type RefObject, useRef } from "react";
 
+import { keepProgress } from "@/features/music/api/kept-progress";
 import type { ProgressInput } from "@/features/music/api/progress-input";
 import { putProgress } from "@/features/music/api/saved-progress";
 import type { Saved } from "@/features/music/utils/progress";
@@ -13,7 +14,8 @@ type Snapshot = Pick<ProgressInput, "title" | "author" | "authorId">;
 
 /**
  * Saves the user's Progress in the video: every 15 seconds of playback, on pause, and when
- * they leave (another page, a closed tab). A lost save only costs a few seconds.
+ * they leave (another page, a closed tab). A lost save only costs a few seconds; one that cannot
+ * reach the server is kept on the phone until the network is back.
  */
 export const useSaveProgress = (
   video: RefObject<HTMLVideoElement | null>,
@@ -27,7 +29,11 @@ export const useSaveProgress = (
   const save = () => {
     if (!last.current || !snapshot) return;
     savedAt.current = last.current.position;
-    void putProgress(videoId, { ...last.current, ...snapshot });
+    const body = { ...last.current, ...snapshot };
+    // Offline it stays on the phone until the network is back (ADR 0012)
+    void putProgress(videoId, body).then((result) =>
+      result === "later" ? keepProgress(videoId, body) : undefined,
+    );
   };
 
   useEventListener(

@@ -54,7 +54,7 @@ starts one with its companion on `127.0.0.1:3100`, which `.env.example` already 
 
 Open <http://localhost:3000/sign-up> and sign up with a passkey (Chrome
 DevTools' WebAuthn panel can emulate one if you need it). On a
-phone, "Add to Home Screen" installs it as an app (there is no offline mode).
+phone, "Add to Home Screen" installs it as an app (Offline it still plays the videos kept on the phone, see ADR 0012).
 
 ## Languages
 
