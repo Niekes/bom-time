@@ -17,6 +17,7 @@ const { shaka } = vi.hoisted(() => {
   const localization = { changeLocale: vi.fn<(locales: string[]) => void>() };
   const ui = {
     getControls: () => ({ getLocalization: () => localization }),
+    configure: vi.fn<(key: string, value: unknown) => void>(),
     destroy: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   };
   const created = vi.fn<() => void>();
@@ -33,6 +34,7 @@ const { shaka } = vi.hoisted(() => {
   }
   class Overlay {
     getControls = ui.getControls;
+    configure = ui.configure;
     destroy = ui.destroy;
   }
   return { shaka: { player, localization, ui, created, installAll, Player, Overlay } };
@@ -85,6 +87,8 @@ describe("MusicPlayer", () => {
     });
     expect(shaka.installAll).toHaveBeenCalled();
     expect(shaka.localization.changeLocale).toHaveBeenCalledWith(["de"]);
+    // shaka's own Media Session would blank the lock screen's artwork on every next video
+    expect(shaka.ui.configure).toHaveBeenCalledWith("mediaSession.enabled", false);
     expect(shaka.player.load).toHaveBeenCalledWith(
       "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
       0,

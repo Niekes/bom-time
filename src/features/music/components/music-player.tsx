@@ -42,6 +42,8 @@ const createPlayer = (
   const player = new shaka.Player();
   const ui = new shaka.ui.Overlay(player, container, video);
   ui.getControls()?.getLocalization()?.changeLocale([locale]);
+  // useMediaSession owns the lock screen; shaka's own would blank its artwork on every load
+  ui.configure("mediaSession.enabled", false);
   return { player, ui };
 };
 
