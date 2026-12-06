@@ -18,6 +18,8 @@ export const progressInput = z.object({
   title: z.string().max(500),
   author: z.string().max(200),
   authorId: z.string().regex(CHANNEL_ID_ONLY),
+  /** When it was saved, in Unix milliseconds: only Progress kept Offline and sent later has it */
+  at: z.number().int().positive().optional(),
 });
 
 export type ProgressInput = z.infer<typeof progressInput>;

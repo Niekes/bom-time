@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { AppNavLink } from "@/components/app-nav-link";
 import { ROUTES } from "@/const/routes";
 import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer";
+import { OfflineSupport } from "@/features/music/components/offline-support";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -85,6 +86,8 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
       </nav>
       {/* The home-screen app opens here, so unfinished Local Copies resume on every signed-in page */}
       <LocalCopyResumer />
+      {/* The build ID is read on the server, as in the root layout (docs/adr/0008) */}
+      <OfflineSupport build={process.env.NEXT_DEPLOYMENT_ID} />
       {/* On phones the bar covers the bottom: keep content and focused elements clear of it */}
       <main className="flex flex-1 flex-col max-md:pb-[calc(3rem+env(safe-area-inset-bottom,0px))]">
         {children}

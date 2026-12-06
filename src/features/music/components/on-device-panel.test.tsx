@@ -35,9 +35,9 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     <IntlWrapper>{children}</IntlWrapper>
   </QueryClientProvider>
 );
-const show = (copies: LocalCopies["copies"]) => {
+const show = (copies: LocalCopies["copies"], list?: string) => {
   local.state = { ...local.state, copies };
-  return render(<OnDevicePanel />, { wrapper });
+  return render(<OnDevicePanel {...(list ? { list } : {})} />, { wrapper });
 };
 
 afterEach(() => {
@@ -45,27 +45,51 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const FINISHED = { ...COPY, stored: 1_234_000_000, size: 1_234_000_000 };
+
 describe("OnDevicePanel", () => {
-  it("lists the copies with their size or how far they are, and deletes one", async () => {
+  it("lists one card per video with each copy's size or how far it is, and deletes one", async () => {
     estimate.mockResolvedValue({ usage: 1_500_000_000, quota: 60_000_000_000 });
-    show([
-      { ...COPY, stored: 1_234_000_000, size: 1_234_000_000 },
-      { ...COPY, kind: "audio", stored: 21_000_000, size: 84_000_000 },
-      { ...COPY, videoId: "other", stored: 0, size: null },
-    ]);
+    show(
+      [
+        FINISHED,
+        { ...COPY, kind: "audio", stored: 21_000_000, size: 84_000_000 },
+        { ...COPY, videoId: "other", stored: 0, size: null },
+      ],
+      "LOCAL",
+    );
 
     expect(await screen.findByText("1,5 GB belegt, 58,5 GB frei")).toBeTruthy();
     expect(screen.getByText("Video · 1,2 GB")).toBeTruthy();
     expect(screen.getByText("Audio · 25 %")).toBeTruthy();
     expect(screen.getByText("Video · 0 %")).toBeTruthy();
+    // One card per video; a finished one plays from the list given (Offline: the phone's copies)
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/music/watch/dQw4w9WgXcQ?list=LOCAL",
+      "/music/watch/other",
+    ]);
+    expect(screen.getByRole("button", { name: "Audio von „Song“ vom Gerät löschen" })).toBeTruthy();
     fireEvent.click(
-      screen.getAllByRole("button", { name: "„Song“ vom Gerät löschen" })[0] as HTMLElement,
+      screen.getAllByRole("button", {
+        name: "Video von „Song“ vom Gerät löschen",
+      })[0] as HTMLElement,
     );
-    expect(local.removeLocalCopy).toHaveBeenCalledWith({
-      ...COPY,
-      stored: 1_234_000_000,
-      size: 1_234_000_000,
-    });
+    expect(local.removeLocalCopy).toHaveBeenCalledWith(FINISHED);
+  });
+
+  it("puts the finished copies first, in Autoplay's order, and plays each alone without a list", () => {
+    estimate.mockReturnValue(new Promise(() => {}));
+    show([
+      { ...COPY, videoId: "other", stored: 0, size: null },
+      { ...COPY, stored: 1, size: 1 },
+      { ...COPY, videoId: "aaaaaaaaaaa", title: "Another", stored: 1, size: 1 },
+    ]);
+
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/music/watch/aaaaaaaaaaa",
+      "/music/watch/dQw4w9WgXcQ",
+      "/music/watch/other",
+    ]);
   });
 
   it("says when there is nothing, and leaves out a missing estimate", async () => {

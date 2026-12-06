@@ -11,9 +11,11 @@ import {
   useState,
 } from "react";
 
+import { localPlaying } from "@/features/music/api/local-copy-store";
 import { fetchPlaying } from "@/features/music/api/saved-progress";
 import { PlayingSession } from "@/features/music/components/playing-session";
 import type { Playing, PlayingData } from "@/features/music/types/playing";
+import { LOCAL_LIST } from "@/features/music/utils/offline";
 import { watchTarget } from "@/features/music/utils/paths";
 
 const PlayingContext = createContext<Playing | null>(null);
@@ -39,11 +41,14 @@ const usePlayingState = () => {
     if (openView) setOpen(true);
     // The player starts now; the details follow. Within a list the last video's keep its queue
     setCurrent((last) => ({ videoId, list, data: last?.list === list ? last.data : null }));
-    void fetchPlaying(videoId, list)
-      .catch((): PlayingData => ({ ok: false, reason: "upstream", videoId, list: null }))
-      .then((next) => {
+    // Offline (or the server failing) a Local Copy still plays; the phone's own list never asks
+    const failed = (): PlayingData => ({ ok: false, reason: "upstream", videoId, list: null });
+    const fromPhone = () => localPlaying(videoId, list).then((local) => local ?? failed(), failed);
+    void (list === LOCAL_LIST ? fromPhone() : fetchPlaying(videoId, list).catch(fromPhone)).then(
+      (next) => {
         if (request === latest.current) setCurrent((last) => last && { ...last, data: next });
-      });
+      },
+    );
   }, []);
   const stop = useCallback(() => {
     latest.current += 1;

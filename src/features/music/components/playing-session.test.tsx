@@ -350,4 +350,20 @@ describe("PlayingSession list names", () => {
     session({ ok: true, video: VIDEO, segments: [], list: { ...WL, id: "FEED" } }, true);
     expect(screen.getByRole("heading", { name: "Feed" })).toBeTruthy();
   });
+
+  it("plays from a Local Copy with only what it keeps: no channel link, the phone's list by name", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: WL }, true);
+    expect(screen.getByRole("link", { name: "Rick Astley" })).toBeTruthy();
+    cleanup();
+
+    session(
+      { ok: true, local: true, video: VIDEO, segments: [], list: { ...WL, id: "LOCAL" } },
+      true,
+    );
+
+    expect(screen.getByRole("heading", { name: VIDEO.title })).toBeTruthy();
+    expect(screen.getAllByText("Rick Astley")).toHaveLength(2);
+    expect(screen.queryByRole("link", { name: "Rick Astley" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Auf dem Gerät" })).toBeTruthy();
+  });
 });

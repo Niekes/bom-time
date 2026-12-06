@@ -101,7 +101,7 @@ const useSkipUnplayable = (
   }, [unplayable, videoId]);
 };
 
-type BodyProps = Omit<ComponentProps<typeof PlayingView>, "video" | "segments"> & {
+type BodyProps = Omit<ComponentProps<typeof PlayingView>, "video" | "segments" | "local"> & {
   details: PlayingData | null;
 };
 
@@ -120,6 +120,7 @@ const SessionBody = ({ details, ...props }: BodyProps) => {
     <PlayingView
       video={details?.video ?? null}
       segments={details?.segments ?? NO_SEGMENTS}
+      local={details?.local === true}
       {...props}
     />
   );

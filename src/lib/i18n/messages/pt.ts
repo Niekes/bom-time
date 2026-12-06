@@ -142,7 +142,8 @@ export const pt: Messages = {
     storage: "{used} usados, {free} livres",
     keptKind: "{kind, select, video {Vídeo} other {Áudio}} · {size}",
     keptPartly: "{kind, select, video {Vídeo} other {Áudio}} · {share, number, percent}",
-    removeFromDevice: "Apagar “{title}” do aparelho",
+    removeFromDevice:
+      "Apagar o {kind, select, video {vídeo} other {áudio}} de “{title}” do aparelho",
     kinds: {
       sponsor: "Patrocínio",
       selfpromo: "Autopromoção",
@@ -156,6 +157,13 @@ export const pt: Messages = {
     retry: "Tentar de novo",
     notFound: "Página não encontrada",
     toStart: "Ir para o início",
+  },
+  offline: {
+    title: "Offline",
+    intro: "Sem rede, o Bom Time toca o que está neste aparelho.",
+    bar: "Offline: o que está no aparelho continua tocando.",
+    toLocalCopies: "Ir para os vídeos no aparelho",
+    backOnline: "De volta online",
   },
   update: { apply: "Atualizar" },
 };

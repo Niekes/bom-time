@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, lt } from "drizzle-orm";
 
 import type { ProgressInput } from "@/features/music/api/progress-input";
 import { removeFromWatchLater } from "@/features/music/server/watch-later";
@@ -15,17 +15,24 @@ const own = (userId: string, videoId: string) =>
   and(eq(progress.userId, userId), eq(progress.videoId, videoId));
 
 /**
- * Saves where the user is in the video; the newest save is the one that counts. A video
- * watched to the end leaves the user's Watch Later.
+ * Saves where the user is in the video; the newest save is the one that counts, so Progress
+ * kept Offline and sent later (with its time, never one ahead of now) loses to a newer one.
+ * A video watched to the end leaves the user's Watch Later.
  */
-export const saveProgress = async (userId: string, videoId: string, input: ProgressInput) => {
+export const saveProgress = async (
+  userId: string,
+  videoId: string,
+  { at, ...input }: ProgressInput,
+) => {
+  const updatedAt = new Date(Math.min(at ?? Date.now(), Date.now()));
   await db
     .insert(progress)
-    .values({ userId, videoId, ...input })
+    .values({ userId, videoId, ...input, updatedAt })
     .onConflictDoUpdate({
       target: [progress.userId, progress.videoId],
       // $onUpdate does not run on an upsert's update
-      set: { ...input, updatedAt: new Date() },
+      set: { ...input, updatedAt },
+      setWhere: lt(progress.updatedAt, updatedAt),
     });
   if (isWatched(input)) await removeFromWatchLater(userId, videoId);
 };

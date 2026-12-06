@@ -1,6 +1,6 @@
 # 0008 — Updates without a service worker
 
-- Status: accepted
+- Status: accepted; its "no service worker" part superseded by [ADR 0012](0012-offline-plays-local-copies.md)
 - Date: 2026-12-05
 
 ## Context

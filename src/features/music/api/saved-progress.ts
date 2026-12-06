@@ -19,14 +19,23 @@ export const deleteProgress = (videoId: string) => fetchJson(url(videoId), { met
 export const fetchSavedProgress = (videoId: string) =>
   fetchJson<Saved | null>(url(videoId)).catch(() => null);
 
-/** Saves the user's position; keepalive, so it survives the page closing. Failures are dropped. */
+/**
+ * Saves the user's position; keepalive, so it survives the page closing. "later" when it did
+ * not arrive (no network, nobody signed in), so it can be kept; "refused" when the server said no.
+ */
 export const putProgress = (videoId: string, body: ProgressInput) =>
   fetchJson(url(videoId), {
     method: "PUT",
     keepalive: true,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-  }).catch(() => undefined);
+  }).then(
+    () => "saved" as const,
+    (error: unknown) => {
+      const { status } = error as { status?: number };
+      return status === undefined || status === 401 ? ("later" as const) : ("refused" as const);
+    },
+  );
 
 // The watch page's other per-video fetchers live here too: one importer of fetch-json fewer (fallow's coupling cap)
 /** The video's Downloads: size, quality and how far each is. */

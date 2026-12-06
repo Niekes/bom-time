@@ -43,11 +43,39 @@ describe("saveProgress", () => {
       position: 61,
       duration: 212,
       ...SNAPSHOT,
+      updatedAt: expect.any(Date) as unknown,
     });
     expect(mocks.calls[2]?.args[0]).toEqual({
       target: expect.any(Array) as unknown,
       set: { position: 61, duration: 212, ...SNAPSHOT, updatedAt: expect.any(Date) as unknown },
+      setWhere: expect.anything() as unknown,
     });
+  });
+
+  it("stamps Progress kept Offline with its own time, never one ahead of now, and only over an older save", async () => {
+    const at = Date.now() - 3_600_000;
+    await saveProgress("u1", "dQw4w9WgXcQ", { position: 61, duration: 212, ...SNAPSHOT, at });
+    await saveProgress("u1", "dQw4w9WgXcQ", {
+      position: 61,
+      duration: 212,
+      ...SNAPSHOT,
+      at: Date.now() + 3_600_000,
+    });
+
+    const [kept, ahead] = mocks.calls.filter((c) => c.method === "onConflictDoUpdate");
+    const { set, setWhere } = (kept as (typeof mocks.calls)[number]).args[0] as {
+      set: { updatedAt: Date };
+      setWhere: SQL;
+    };
+    expect(set).not.toHaveProperty("at");
+    expect(set.updatedAt).toEqual(new Date(at));
+    expect(new PgDialect().sqlToQuery(setWhere)).toMatchObject({
+      sql: expect.stringContaining('"updated_at" <') as unknown,
+      params: [new Date(at).toISOString()],
+    });
+    const later = ((ahead as (typeof mocks.calls)[number]).args[0] as { set: { updatedAt: Date } })
+      .set.updatedAt;
+    expect(later.getTime()).toBeLessThanOrEqual(Date.now());
   });
 });
 

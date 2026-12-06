@@ -49,10 +49,13 @@ vi.mock("shaka-player/dist/shaka-player.ui", () => ({
 }));
 
 // No Local Copy, unless a test says otherwise
-const { playableCopy } = vi.hoisted(() => ({
+const { playableCopy, keptProgress, keepProgress } = vi.hoisted(() => ({
   playableCopy: vi.fn<() => Promise<{ file: File; type: string } | null>>(),
+  keptProgress: vi.fn<() => Promise<{ position: number; duration: number } | null>>(),
+  keepProgress: vi.fn<(videoId: string, body: unknown) => Promise<void>>(),
 }));
 vi.mock("@/features/music/api/local-copy-store", () => ({ playableCopy }));
+vi.mock("@/features/music/api/kept-progress", () => ({ keptProgress, keepProgress }));
 
 // The saved Progress: none, unless a test says otherwise
 const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(null)));
@@ -80,6 +83,8 @@ const CAPTIONS = [
 
 beforeEach(() => {
   playableCopy.mockResolvedValue(null);
+  keptProgress.mockResolvedValue(null);
+  keepProgress.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -349,6 +354,28 @@ describe("MusicPlayer: resume", () => {
     });
   });
 
+  it("resumes Offline at the position kept with the Local Copy", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    keptProgress.mockResolvedValueOnce({ position: 30, duration: 212 });
+
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 30);
+    });
+  });
+
+  it("starts at 0 Offline when nothing was kept, or the app's storage is missing", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    keptProgress.mockRejectedValueOnce(new TypeError("no storage"));
+
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 0);
+    });
+  });
+
   it("starts over once the video was watched", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ position: 205, duration: 212 }));
 
@@ -407,6 +434,10 @@ describe("MusicPlayer: saving Progress, failures", () => {
       expect(saves()).toHaveLength(1);
     });
     expect(screen.queryByRole("alert")).toBeNull();
+    // Offline it stays with the Local Copy for later
+    await waitFor(() => {
+      expect(keepProgress).toHaveBeenCalledWith(ID, expect.objectContaining({ position: 16 }));
+    });
     fetchMock.mockImplementation(() => Promise.resolve(Response.json(null)));
   });
 

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { ROUTES } from "@/const/routes";
-import { localCopyKey } from "@/features/music/api/local-copy-store";
+import { type LocalCopy, localVideos } from "@/features/music/api/local-copy-store";
 import { VideoCard } from "@/features/music/components/search-results";
 import { VideoGridSkeleton } from "@/features/music/components/skeletons";
 import { removeLocalCopy, useLocalCopies } from "@/features/music/hooks/use-local-copies";
@@ -31,13 +31,47 @@ const StorageLine = ({ count }: { count: number }) => {
   );
 };
 
-/** The Local Copies on this phone, each with its size (or how far it is) and a delete button. */
-export const OnDevicePanel = () => {
+/** One Local Copy of a video: its kind and size (or how far it is), and a delete button. */
+const CopyLine = ({ copy }: { copy: LocalCopy }) => {
   const t = useTranslations();
   const format = useFormatter();
+  return (
+    <p className="flex items-center gap-3 text-sm">
+      <span>
+        {copy.stored === copy.size
+          ? t("music.keptKind", { kind: copy.kind, size: formatBytes(format, copy.stored) })
+          : t("music.keptPartly", {
+              kind: copy.kind,
+              share: copy.size ? copy.stored / copy.size : 0,
+            })}
+      </span>
+      <button
+        type="button"
+        aria-label={t("music.removeFromDevice", { title: copy.title, kind: copy.kind })}
+        onClick={() => {
+          void removeLocalCopy(copy);
+        }}
+        className="text-muted-foreground underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        {t("music.remove")}
+      </button>
+    </p>
+  );
+};
+
+/**
+ * The Local Copies on this phone, one card per video, each copy with its size (or how far it
+ * is) and a delete button. A finished one plays from `list` if given (Offline: LOCAL_LIST,
+ * Autoplay through them all), else alone.
+ */
+export const OnDevicePanel = ({ list }: { list?: string }) => {
+  const t = useTranslations();
   const { copies } = useLocalCopies();
 
   if (!copies) return <VideoGridSkeleton />;
+  // The finished ones in the order Autoplay goes through them, then those still coming
+  const playable = new Set(localVideos(copies).map((copy) => copy.videoId));
+  const videos = [...new Set([...playable, ...copies.map((copy) => copy.videoId)])];
   return (
     <>
       <StorageLine count={copies.length} />
@@ -45,39 +79,27 @@ export const OnDevicePanel = () => {
         <p>{t("music.onDeviceEmpty")}</p>
       ) : (
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {copies.map((copy) => (
-            <li key={localCopyKey(copy)} className="grid gap-2">
-              <VideoCard
-                video={{
-                  ...copy,
-                  type: "video",
-                  published: 0,
-                  thumbnail: `${ROUTES.musicStream}/vi/${copy.videoId}/mqdefault.jpg`,
-                }}
-                detail={
-                  copy.stored === copy.size
-                    ? t("music.keptKind", {
-                        kind: copy.kind,
-                        size: formatBytes(format, copy.stored),
-                      })
-                    : t("music.keptPartly", {
-                        kind: copy.kind,
-                        share: copy.size ? copy.stored / copy.size : 0,
-                      })
-                }
-              />
-              <button
-                type="button"
-                aria-label={t("music.removeFromDevice", { title: copy.title })}
-                onClick={() => {
-                  void removeLocalCopy(copy);
-                }}
-                className="justify-self-start text-sm text-muted-foreground underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                {t("music.remove")}
-              </button>
-            </li>
-          ))}
+          {videos.map((videoId) => {
+            const kinds = copies.filter((copy) => copy.videoId === videoId);
+            const [first] = kinds as [LocalCopy, ...LocalCopy[]];
+            return (
+              <li key={videoId} className="grid content-start gap-2">
+                <VideoCard
+                  video={{
+                    ...first,
+                    type: "video",
+                    published: 0,
+                    thumbnail: `${ROUTES.musicStream}/vi/${videoId}/mqdefault.jpg`,
+                  }}
+                  detail={first.author}
+                  list={playable.has(videoId) ? list : undefined}
+                />
+                {kinds.map((copy) => (
+                  <CopyLine key={copy.kind} copy={copy} />
+                ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

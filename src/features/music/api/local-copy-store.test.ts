@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  completeLocalCopies,
   deleteLocalCopy,
   listLocalCopies,
+  localPlaying,
   playableCopy,
   transfer,
 } from "@/features/music/api/local-copy-store";
 import type { WritePiece } from "@/features/music/api/local-copy-worker";
+import { LOCAL_LIST } from "@/features/music/utils/offline";
 
 // The worker's global scope, before the worker module registers its handler on it
 const worker = vi.hoisted(() => {
@@ -89,15 +92,29 @@ const dir = {
 };
 const estimate = vi.fn<() => Promise<StorageEstimate>>();
 const persist = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
-vi.stubGlobal("navigator", {
+const network = { onLine: true };
+const navigatorStub = {
+  get onLine() {
+    return network.onLine;
+  },
   storage: {
     getDirectory: () => Promise.resolve({ getDirectoryHandle: () => Promise.resolve(dir) }),
     estimate,
     persist,
   },
-});
+};
+vi.stubGlobal("navigator", navigatorStub);
 const fetchMock = vi.fn<typeof fetch>();
-vi.stubGlobal("fetch", fetchMock);
+// What Playing says about the video, asked once per copy for what Offline needs
+const SEGMENT = { id: "s1", category: "sponsor", start: 1, end: 2 };
+const playingMock = vi.fn<typeof fetch>(() =>
+  Promise.resolve(
+    Response.json({ ok: true, video: { authorId: "UCrick" }, segments: [SEGMENT], list: null }),
+  ),
+);
+const fetchStub = (input: string, init?: RequestInit) =>
+  input.startsWith("/api/music/playing") ? playingMock(input, init) : fetchMock(input, init);
+vi.stubGlobal("fetch", fetchStub);
 
 const META = {
   videoId: "dQw4w9WgXcQ",
@@ -134,6 +151,7 @@ afterEach(() => {
   locked.clear();
   lockedReads = false;
   crash = false;
+  network.onLine = true;
   vi.clearAllMocks();
   vi.useRealTimers();
 });
@@ -150,7 +168,9 @@ describe("transfer", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(URL_AUDIO);
     expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual({ range: "bytes=0-7999999" });
     expect(persist).toHaveBeenCalled();
-    expect(await listLocalCopies()).toEqual([{ ...META, stored: 3, size: 3 }]);
+    expect(await listLocalCopies()).toEqual([
+      { ...META, authorId: "UCrick", segments: [SEGMENT], stored: 3, size: 3 },
+    ]);
   });
 
   it("goes on where it stopped, if the server's file is still the same", async () => {
@@ -245,12 +265,12 @@ describe("transfer, with little room", () => {
   });
 });
 
-describe("playableCopy", () => {
-  const keep = async (kind: "audio" | "video", body: string, total: number) => {
-    fetchMock.mockReturnValueOnce(part(body, 0, total));
-    await transfer({ ...META, kind }, () => {}, new AbortController().signal).catch(() => {});
-  };
+const keep = async (kind: "audio" | "video", body: string, total: number, meta = META) => {
+  fetchMock.mockReturnValueOnce(part(body, 0, total));
+  await transfer({ ...meta, kind }, () => {}, new AbortController().signal).catch(() => {});
+};
 
+describe("playableCopy", () => {
   it("plays the picture copy, and in Audio-only mode the sound copy first", async () => {
     await keep("video", "v", 1);
     await keep("audio", "a", 1);
@@ -263,6 +283,14 @@ describe("playableCopy", () => {
     await keep("video", "v", 1);
 
     expect((await playableCopy(META.videoId, true))?.type).toBe("video/mp4");
+  });
+
+  it("plays the sound copy Offline when there is no picture copy, but streams the picture online", async () => {
+    await keep("audio", "a", 1);
+
+    expect(await playableCopy(META.videoId, false)).toBeNull();
+    network.onLine = false;
+    expect((await playableCopy(META.videoId, false))?.type).toBe("audio/mp4");
   });
 
   it("streams when the copy is unfinished or missing", async () => {
@@ -293,7 +321,9 @@ describe("transfer, when the phone cannot write", () => {
     await expect(run().result).rejects.toThrow("NoModificationAllowedError: locked");
 
     lockedReads = true;
-    expect(await listLocalCopies()).toEqual([{ ...META, stored: 0, size: 3 }]);
+    expect(await listLocalCopies()).toEqual([
+      { ...META, authorId: "UCrick", segments: [SEGMENT], stored: 0, size: 3 },
+    ]);
   });
 });
 
@@ -308,5 +338,83 @@ describe("transfer, when the writer fails", () => {
     fetchMock.mockReturnValueOnce(part("abc", 0, 3));
     expect(await run().result).toBe("done");
     expect(started.mock.calls.length).toBe(before + 1);
+  });
+});
+
+describe("localPlaying", () => {
+  it("plays a finished copy from what is kept with it, through the phone's copies by title", async () => {
+    await keep("video", "v", 1);
+    await keep("audio", "a", 1);
+    await keep("audio", "a", 1, { ...META, videoId: "aaaaaaaaaaa", title: "Another" });
+    await keep("audio", "a", 2, { ...META, videoId: "bbbbbbbbbbb", title: "Half" });
+
+    const playing = await localPlaying(META.videoId, LOCAL_LIST);
+
+    expect(playing).toMatchObject({
+      ok: true,
+      local: true,
+      video: { videoId: META.videoId, title: "Song", author: "Rick", authorId: "UCrick" },
+      segments: [SEGMENT],
+      list: { id: LOCAL_LIST, shuffles: false },
+    });
+    expect(playing?.list?.videos.map((video) => video.videoId)).toEqual([
+      "aaaaaaaaaaa",
+      META.videoId,
+    ]);
+    expect((await localPlaying(META.videoId, "WL"))?.list).toBeNull();
+    expect(await localPlaying("bbbbbbbbbbb", LOCAL_LIST)).toBeNull();
+  });
+
+  it("plays a copy kept while Playing was out of reach without channel or segments", async () => {
+    playingMock.mockRejectedValueOnce(new TypeError("offline"));
+    await keep("audio", "a", 1, { ...META, videoId: "ccccccccccc", title: "Old" });
+    expect(await localPlaying("ccccccccccc", null)).toMatchObject({
+      video: { authorId: "" },
+      segments: [],
+    });
+  });
+});
+
+describe("thumbnails", () => {
+  it("keeps a copy's thumbnails for Offline, and drops them with the video's last copy", async () => {
+    const cache = {
+      addAll: vi.fn<(urls: string[]) => Promise<void>>(() => Promise.resolve()),
+      delete: vi.fn<(url: string) => Promise<boolean>>(() => Promise.resolve(true)),
+    };
+    vi.stubGlobal("caches", { open: () => Promise.resolve(cache) });
+    const THUMBS = [
+      "/api/music/stream/vi/dQw4w9WgXcQ/mqdefault.jpg",
+      "/api/music/stream/vi/dQw4w9WgXcQ/hqdefault.jpg",
+    ];
+    await keep("video", "v", 1);
+    await keep("audio", "a", 1);
+    expect(cache.addAll).toHaveBeenCalledWith(THUMBS);
+
+    await deleteLocalCopy({ ...META, kind: "video" });
+    expect(cache.delete).not.toHaveBeenCalled();
+    await deleteLocalCopy(META);
+    expect(cache.delete.mock.calls.map(([url]) => url)).toEqual(THUMBS);
+    vi.unstubAllGlobals();
+    vi.stubGlobal("navigator", navigatorStub);
+    vi.stubGlobal("fetch", fetchStub);
+  });
+});
+
+describe("completeLocalCopies", () => {
+  it("adds the channel and Skip Segments to a copy kept before, and leaves it while the server is away", async () => {
+    files.set(
+      "dQw4w9WgXcQ-audio.json",
+      new Blob([JSON.stringify({ ...META, size: 1, etag: null })]),
+    );
+    playingMock.mockRejectedValueOnce(new TypeError("offline"));
+    await completeLocalCopies();
+    playingMock.mockResolvedValueOnce(Response.json({ ok: false, reason: "unavailable" }));
+    await completeLocalCopies();
+    expect(await listLocalCopies()).toEqual([{ ...META, stored: 0, size: 1 }]);
+
+    await completeLocalCopies();
+    expect(await listLocalCopies()).toEqual([
+      { ...META, authorId: "UCrick", segments: [SEGMENT], stored: 0, size: 1 },
+    ]);
   });
 });

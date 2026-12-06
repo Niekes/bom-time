@@ -102,7 +102,8 @@ from a list the user can see: a **Playlist**, **Watch Later**, the **Feed** or
 a **Channel**'s newest videos. It follows the order the list shows and stops
 at its end; a single video, a search result or one from history just stops.
 **Watch Later** and the **Feed** pass over videos the user already watched; a
-**Channel** does not. It keeps going in **Audio-only mode** with the phone locked.
+**Channel** does not. **Offline**, it goes through the phone's **Local Copies**
+in the order they are listed. It keeps going in **Audio-only mode** with the phone locked.
 _Avoid_: up next, continuous play, recommendations
 
 **Shuffle**:
@@ -113,12 +114,15 @@ _Avoid_: random mode
 How far a user got in a video and when they last watched it. Watching resumes
 from it, unless the user saw 95% or more: then the video counts as watched and
 starts over. A user's progress entries, newest first, are their history.
+**Offline**, the phone remembers it and hands it on once the network is back,
+unless a newer one is already there.
 _Avoid_: watch history and playback position (as separate things)
 
 **Skip Segment**:
 A part of a video that the SponsorBlock community marked as a sponsor,
 self-promotion, interaction reminder, intro or outro, and that is skipped
-automatically. Each user chooses which of these kinds are skipped.
+automatically. Each user chooses which of these kinds are skipped. A **Local
+Copy** keeps its segments, so they are skipped **Offline** too.
 _Avoid_: ad (that is YouTube's own advertising), sponsor (for all kinds)
 
 **Download**:
@@ -131,3 +135,9 @@ A video kept inside Bom Time on one phone, with picture and sound or with sound 
 plays from the phone instead of streaming. It belongs to that phone, not to the **User**, and
 stays until the **User** deletes it. Unlike a **Download**, it never leaves Bom Time.
 _Avoid_: download, offline mode, cache, save
+
+**Offline**:
+Bom Time on a phone with no network. It then only plays that phone's **Local
+Copies**, without asking anyone to sign in; everything else waits for the
+network. It begins and ends on its own, never switched on by hand.
+_Avoid_: offline mode, flight mode, airplane mode

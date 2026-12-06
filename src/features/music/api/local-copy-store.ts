@@ -1,17 +1,28 @@
+import { ROUTES } from "@/const/routes";
 import type { DownloadKind } from "@/features/music/api/download-input";
 import {
   fetchDownloadPart,
   fetchDownloads,
+  fetchPlaying,
   startDownload,
 } from "@/features/music/api/saved-progress";
+import type { PlayingData } from "@/features/music/types/playing";
+import type { PlaybackList } from "@/features/music/types/playlist";
+import type { SkipSegment } from "@/features/music/types/skip";
+import { LOCAL_LIST } from "@/features/music/utils/offline";
 
-/** What a Local Copy is of; kept next to it, so the list needs no server. */
+/**
+ * What a Local Copy is of; kept next to it, so the list and Offline need no server. The channel
+ * id (for Progress) and the Skip Segments come with the copy; copies from before they did lack them.
+ */
 export type LocalCopyMeta = {
   videoId: string;
   kind: DownloadKind;
   title: string;
   author: string;
   lengthSeconds: number;
+  authorId?: string;
+  segments?: SkipSegment[];
 };
 
 /** A Local Copy: the bytes on the phone so far and, once the server said, its whole size. */
@@ -31,6 +42,12 @@ const DATA = ".data";
 
 // The folder in the app's private storage that holds every Local Copy
 const LOCAL_COPIES_FOLDER = "local-copies";
+
+// The thumbnails of Local Copies, which the service worker (utils/service-worker.ts) serves Offline
+const THUMBNAILS = "thumbnails";
+// The two sizes the app shows (utils/paths.ts videoThumbnail), written out: paths has fan-in enough
+const thumbnailsOf = (videoId: string) =>
+  ["mqdefault", "hqdefault"].map((size) => `${ROUTES.musicStream}/vi/${videoId}/${size}.jpg`);
 
 const folder = async () =>
   (await navigator.storage.getDirectory()).getDirectoryHandle(LOCAL_COPIES_FOLDER, {
@@ -83,10 +100,12 @@ const finished = async (videoId: string, kind: DownloadKind) => {
 
 /**
  * The finished Local Copy to play: the picture one, or in Audio-only mode the sound one and
- * else the picture one's sound. null to stream.
+ * else the picture one's sound; Offline, the sound one when there is no picture one. null to stream.
  */
 export const playableCopy = async (videoId: string, audioOnly: boolean) => {
-  const order: DownloadKind[] = audioOnly ? ["audio", "video"] : ["video"];
+  let order: DownloadKind[] = ["video"];
+  if (audioOnly) order = ["audio", "video"];
+  else if (!navigator.onLine) order = ["video", "audio"];
   for (const kind of order) {
     const file = await finished(videoId, kind).catch(() => null);
     if (file) return { file, type: kind === "video" ? "video/mp4" : "audio/mp4" };
@@ -94,11 +113,92 @@ export const playableCopy = async (videoId: string, audioOnly: boolean) => {
   return null;
 };
 
-/** Deletes a Local Copy, finished or not. */
+/** The finished Local Copies, one per video (whatever its kinds), by title: the list Offline shows. */
+export const localVideos = <C extends LocalCopy>(copies: C[]) =>
+  [...new Map(copies.filter((c) => c.stored === c.size).map((c) => [c.videoId, c])).values()].sort(
+    (a, b) => a.title.localeCompare(b.title),
+  );
+
+/**
+ * Playing for a video with a finished Local Copy, from what is kept with it; null without one.
+ * Played from LOCAL_LIST, Autoplay goes through the phone's Local Copies.
+ */
+export const localPlaying = async (
+  videoId: string,
+  listId: string | null,
+): Promise<PlayingData | null> => {
+  const videos = localVideos(await listLocalCopies());
+  const copy = videos.find((c) => c.videoId === videoId);
+  if (!copy) return null;
+  const list: PlaybackList | null =
+    listId === LOCAL_LIST ? { id: LOCAL_LIST, title: null, videos, shuffles: false } : null;
+  return {
+    ok: true,
+    local: true,
+    video: {
+      videoId,
+      title: copy.title,
+      author: copy.author,
+      authorId: copy.authorId ?? "",
+      authorThumbnail: null,
+      description: "",
+      lengthSeconds: copy.lengthSeconds,
+      published: 0,
+      viewCount: 0,
+      captions: [],
+    },
+    segments: copy.segments ?? [],
+    list,
+  };
+};
+
+// The Cache API is missing outside a secure context (and in tests); thumbnails are a nicety
+const thumbnails = () =>
+  typeof caches === "undefined" ? Promise.reject(new Error("No caches")) : caches.open(THUMBNAILS);
+
+/** Deletes a Local Copy, finished or not, and its video's thumbnails once no copy is left. */
 export const deleteLocalCopy = async (copy: Pick<LocalCopyMeta, "videoId" | "kind">) => {
   const dir = await folder();
   for (const suffix of [ENTRY, DATA]) {
     await dir.removeEntry(nameOf(copy) + suffix).catch(() => undefined);
+  }
+  if ((await listLocalCopies()).some((c) => c.videoId === copy.videoId)) return;
+  await thumbnails()
+    .then((cache) => Promise.all(thumbnailsOf(copy.videoId).map((url) => cache.delete(url))))
+    .catch(() => undefined);
+};
+
+/**
+ * Adds what Offline needs to a copy's entry: the channel id, the Skip Segments with the user's
+ * choices now, and the thumbnails. Fails (to be tried again later) while the server is out of reach.
+ */
+const completed = async (entry: Entry): Promise<Entry> => {
+  if (entry.segments) return entry;
+  const playing = await fetchPlaying(entry.videoId, null);
+  await thumbnails()
+    .then((cache) => cache.addAll(thumbnailsOf(entry.videoId)))
+    .catch(() => undefined);
+  return playing.ok
+    ? { ...entry, authorId: playing.video.authorId, segments: playing.segments }
+    : entry;
+};
+
+// Every entry (one per kind) with its folder, for the changes below
+const entries = async () => {
+  const dir = await folder();
+  const found: { dir: FileSystemDirectoryHandle; entry: Entry }[] = [];
+  for await (const name of dir.keys()) {
+    if (name.endsWith(ENTRY))
+      found.push({ dir, entry: await readEntry(dir, name.slice(0, -ENTRY.length)) });
+  }
+  return found;
+};
+
+/** Completes the copies kept before they came with their channel, Skip Segments and thumbnails. */
+export const completeLocalCopies = async () => {
+  for (const { dir, entry } of await entries()) {
+    const next = await completed(entry).catch(() => entry);
+    if (next !== entry) await writeEntry(dir, next);
   }
 };
 
@@ -195,6 +295,7 @@ export const transfer = async (
   const dir = await folder();
   const name = nameOf(meta);
   let entry = await readEntry(dir, name).catch((): Entry => ({ ...meta, size: null, etag: null }));
+  entry = await completed(entry).catch(() => entry);
   await writeEntry(dir, entry);
   // Asks iOS to keep the files; for a home-screen app it agrees without a dialog
   void navigator.storage.persist();
