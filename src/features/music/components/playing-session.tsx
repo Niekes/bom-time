@@ -1,5 +1,6 @@
 "use client";
 
+import { Drawer } from "@base-ui/react/drawer";
 import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
@@ -24,8 +25,11 @@ const NO_LIST: PlaybackList = { id: "", title: null, videos: [], shuffles: false
 
 type Props = { data: PlayingData; actions: Playing };
 
-/** The full view as a modal <dialog>: closing it keeps the video playing behind the mini bar. */
-const PlayingDialog = ({
+/**
+ * The full view as a drawer pulled down to close. It stays mounted while closed, so the <video>
+ * inside keeps playing behind the mini bar (a locked phone plays on only in that same element).
+ */
+const PlayingDrawer = ({
   open,
   setOpen,
   children,
@@ -33,36 +37,35 @@ const PlayingDialog = ({
   children: ReactNode;
 }) => {
   const t = useTranslations();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element || open === element.open) return;
-    if (open) element.showModal();
-    else element.close();
-  }, [open]);
   return (
-    <dialog
-      ref={dialog}
-      aria-label={t("music.playing")}
-      onClose={() => {
-        setOpen(false);
+    <Drawer.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
       }}
-      className="m-0 size-full max-h-none max-w-none overflow-y-auto bg-background p-0 text-foreground"
     >
-      <div className="mx-auto max-w-3xl px-4 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
-        <AppButton
-          variant="ghost"
-          size="icon"
-          aria-label={t("music.closePlaying")}
-          onClick={() => {
-            setOpen(false);
-          }}
-        >
-          <CloseIcon />
-        </AppButton>
-        {children}
-      </div>
-    </dialog>
+      <Drawer.Portal keepMounted>
+        <Drawer.Backdrop className="fixed inset-0 z-30 bg-black opacity-[calc(0.5*(1-var(--drawer-swipe-progress)))] transition-opacity duration-500 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0" />
+        {/* Above the mini bar, the icon bar and the Update bar */}
+        <Drawer.Viewport className="fixed inset-0 z-30 flex items-end">
+          <Drawer.Popup
+            aria-label={t("music.playing")}
+            className="h-[calc(100dvh-1.5rem-env(safe-area-inset-top,0px))] w-full translate-y-(--drawer-swipe-movement-y) touch-auto overflow-y-auto overscroll-contain rounded-t-xl bg-background text-foreground transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] outline-none data-ending-style:translate-y-full data-starting-style:translate-y-full data-swiping:select-none motion-reduce:transition-none"
+          >
+            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-muted" />
+            <Drawer.Content className="mx-auto max-w-3xl px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+              <Drawer.Close
+                render={<AppButton variant="ghost" size="icon" />}
+                aria-label={t("music.closePlaying")}
+              >
+                <CloseIcon />
+              </Drawer.Close>
+              {children}
+            </Drawer.Content>
+          </Drawer.Popup>
+        </Drawer.Viewport>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 };
 
@@ -139,7 +142,7 @@ export const PlayingSession = ({ data, actions }: Props) => {
           setOpen(true);
         }}
       />
-      <PlayingDialog open={open} setOpen={setOpen}>
+      <PlayingDrawer open={open} setOpen={setOpen}>
         <SessionBody
           data={data}
           controller={controller}
@@ -147,7 +150,7 @@ export const PlayingSession = ({ data, actions }: Props) => {
           onElement={setElement}
           shuffle={list?.shuffles ? { on: queue.shuffle, set: queue.setShuffle } : null}
         />
-      </PlayingDialog>
+      </PlayingDrawer>
     </>
   );
 };
