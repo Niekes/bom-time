@@ -6,16 +6,11 @@ import { metadata as dashboardMetadata } from "@/app/dashboard/layout";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/music/library/watch-later" }));
-vi.mock("@/features/music/components/playing", () => ({
-  PlayingProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="playing">{children}</div>
-  ),
-}));
 
 const { default: MusicLayout, metadata } = await import("@/app/music/layout");
 
 describe("MusicLayout", () => {
-  it("puts Feed, Search and Library above every Music page, with Playing, in the signed-in shell", () => {
+  it("puts Feed, Search and Library above every Music page, in the signed-in shell", () => {
     render(<MusicLayout>page</MusicLayout>, { wrapper: IntlWrapper });
 
     const tabs = within(screen.getByRole("navigation", { name: "Musik-Bereiche" }));
@@ -29,7 +24,7 @@ describe("MusicLayout", () => {
     expect(tabs.getByRole("link", { name: "Bibliothek" }).getAttribute("aria-current")).toBe(
       "page",
     );
-    expect(screen.getByTestId("playing").textContent).toBe("page");
+    expect(screen.getByRole("main").textContent).toMatch(/page$/);
     expect(metadata).toBe(dashboardMetadata);
   });
 });

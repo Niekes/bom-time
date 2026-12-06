@@ -4,9 +4,8 @@ import type { ReactNode } from "react";
 import DashboardLayout, { metadata as dashboardMetadata } from "@/app/dashboard/layout";
 import { AppNavLink } from "@/components/app-nav-link";
 import { ROUTES } from "@/const/routes";
-import { PlayingProvider } from "@/features/music/components/playing";
 
-// Music shares the signed-in shell with the dashboard, plus its tabs and Playing on every page
+// Music shares the signed-in shell with the dashboard, plus its tabs
 export const metadata = dashboardMetadata;
 
 const TABS = [
@@ -32,7 +31,7 @@ const MusicLayout = ({ children }: { children: ReactNode }) => {
           </AppNavLink>
         ))}
       </nav>
-      <PlayingProvider>{children}</PlayingProvider>
+      {children}
     </DashboardLayout>
   );
 };

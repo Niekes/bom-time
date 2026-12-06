@@ -63,8 +63,9 @@ const WL: PlaybackList = {
 
 const play = vi.fn<(videoId: string, list: string | null) => void>();
 const setOpen = vi.fn<(open: boolean) => void>();
+const stop = vi.fn<() => void>();
 const session = (data: PlayingData, open = false) =>
-  render(<PlayingSession data={data} actions={{ play, open, setOpen }} />, {
+  render(<PlayingSession data={data} actions={{ play, stop, open, setOpen }} />, {
     wrapper: IntlWrapper,
   });
 
@@ -133,7 +134,7 @@ describe("PlayingSession: videos that cannot play", () => {
     rerender(
       <PlayingSession
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
-        actions={{ play, open: false, setOpen }}
+        actions={{ play, stop, open: false, setOpen }}
       />,
     );
 
@@ -242,7 +243,7 @@ describe("PlayingSession: playing", () => {
     rerender(
       <PlayingSession
         data={{ ok: true, video: VIDEO, segments: [], list: null }}
-        actions={{ play, open: false, setOpen }}
+        actions={{ play, stop, open: false, setOpen }}
       />,
     );
     expect(dialog.open).toBe(false);
