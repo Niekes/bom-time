@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { PlayingSession } from "@/features/music/components/playing-session";
 import type { PlayingData } from "@/features/music/types/playing";
@@ -69,16 +69,6 @@ const session = (data: PlayingData, open = false) =>
     wrapper: IntlWrapper,
   });
 
-beforeAll(() => {
-  // jsdom has no modal dialogs
-  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-    this.open = false;
-  };
-});
-
 afterEach(() => {
   cleanup();
   play.mockClear();
@@ -108,14 +98,15 @@ describe("PlayingSession", () => {
   });
 
   it("goes through its list: next in the mini bar, and Autoplay when a video ends", () => {
-    session({ ok: true, video: VIDEO, segments: [], list: WL }, true);
+    session({ ok: true, video: VIDEO, segments: [], list: WL });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Nächstes Video" })[0] as HTMLElement);
+    // Closed, the full view is hidden: the only next button left is the mini bar's
+    fireEvent.click(screen.getByRole("button", { name: "Nächstes Video" }));
     expect(play).toHaveBeenLastCalledWith("c", "WL");
     expect(player.onSkip?.(-1)).toBe(true);
     expect(play).toHaveBeenLastCalledWith("a", "WL");
     // The full view lists the videos with the one playing marked
-    expect(screen.getByRole("link", { current: true }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { current: true, hidden: true }).getAttribute("href")).toBe(
       "/music/watch/b?list=WL",
     );
   });
@@ -210,9 +201,10 @@ describe("PlayingSession: Shuffle", () => {
       { ok: true, video: { ...VIDEO, videoId: "c" }, segments: [], list: playlist("PL-2") },
       true,
     );
-    fireEvent.click(screen.getAllByRole("button", { name: "Vorheriges Video" })[0] as HTMLElement);
+    // The open drawer hides the mini bar behind it, so these are the full view's buttons
+    fireEvent.click(screen.getByRole("button", { name: "Vorheriges Video" }));
     expect(play).toHaveBeenLastCalledWith("a", "PL-2");
-    fireEvent.click(screen.getAllByRole("button", { name: "Nächstes Video" })[1] as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "Nächstes Video" }));
     expect(play).toHaveBeenLastCalledWith("d", "PL-2");
   });
 });
@@ -233,12 +225,11 @@ describe("PlayingSession: playing", () => {
     expect(line?.style.scale).toBe("0.25 1");
   });
 
-  it("opens and closes the dialog with the full view, and hears it close itself (Escape)", () => {
+  it("closes the full view on Escape, and keeps it mounted so the <video> plays on", () => {
     const { rerender } = session({ ok: true, video: VIDEO, segments: [], list: null }, true);
-    const dialog = screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
-    expect(dialog.open).toBe(true);
+    const sheet = screen.getByRole("dialog", { name: "Läuft gerade" });
 
-    fireEvent(dialog, new Event("close"));
+    fireEvent.keyDown(sheet, { key: "Escape" });
     expect(setOpen).toHaveBeenCalledWith(false);
     rerender(
       <PlayingSession
@@ -246,7 +237,8 @@ describe("PlayingSession: playing", () => {
         actions={{ play, stop, open: false, setOpen }}
       />,
     );
-    expect(dialog.open).toBe(false);
+    expect(sheet.isConnected).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
