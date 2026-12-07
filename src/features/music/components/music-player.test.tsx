@@ -426,61 +426,17 @@ const at = (video: HTMLVideoElement, currentTime: number, duration = 212) => {
   fireEvent.timeUpdate(video);
 };
 
-describe("MusicPlayer: resume", () => {
-  it("resumes at the saved position", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ position: 61, duration: 212 }));
-
+describe("MusicPlayer: start", () => {
+  it("starts every video from the beginning, without asking for its Progress", async () => {
     render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
 
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalledWith(
         "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
-        61,
+        0,
       );
     });
-    expect(fetchMock).toHaveBeenCalledWith(PROGRESS_URL, undefined);
-  });
-
-  it("starts at 0 when the saved position cannot be loaded", async () => {
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
-
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 0);
-    });
-  });
-
-  it("resumes Offline at the position kept with the Local Copy", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
-    keptProgress.mockResolvedValueOnce({ position: 30, duration: 212 });
-
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 30);
-    });
-  });
-
-  it("starts at 0 Offline when nothing was kept, or the app's storage is missing", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
-    keptProgress.mockRejectedValueOnce(new TypeError("no storage"));
-
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 0);
-    });
-  });
-
-  it("starts over once the video was watched", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ position: 205, duration: 212 }));
-
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledWith(expect.any(String), 0);
-    });
+    expect(fetchMock).not.toHaveBeenCalledWith(PROGRESS_URL, undefined);
   });
 });
 
@@ -779,12 +735,12 @@ describe("MusicPlayer: next video", () => {
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalled();
     });
-    let answer: (response: Response) => void = () => undefined;
-    fetchMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    let answer: (copy: null) => void = () => undefined;
+    playableCopy.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
 
     rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
     rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} />);
-    answer(Response.json(null));
+    answer(null);
 
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalledTimes(2);

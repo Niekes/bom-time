@@ -6,9 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
-import { keptProgress } from "@/features/music/api/kept-progress";
 import { playableCopy } from "@/features/music/api/local-copy-store";
-import { fetchSavedProgress } from "@/features/music/api/saved-progress";
 import { SkipNotice } from "@/features/music/components/skip-notice";
 import { useMediaSession } from "@/features/music/hooks/use-media-session";
 import { useSaveProgress } from "@/features/music/hooks/use-save-progress";
@@ -16,7 +14,6 @@ import { useSkipSegments } from "@/features/music/hooks/use-skip-segments";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Caption, Video } from "@/features/music/types/video";
 import { videoCover, videoThumbnail } from "@/features/music/utils/paths";
-import { resumeAt } from "@/features/music/utils/progress";
 import { loadShaka } from "@/features/music/utils/shaka";
 
 const captionUrl = (videoId: string, caption: Caption) =>
@@ -54,16 +51,19 @@ const createPlayer = (
 let localUrl: string | null = null;
 
 /**
- * Loads the video's Local Copy if it has one (ADR 0011), else the stream; true for the copy.
- * Needs only the id, so it starts while the video's details are still loading.
+ * Loads the video's Local Copy if it has one (ADR 0011), else the stream, from the start; true for
+ * the copy. Needs only the id, so it starts while the video's details are still loading.
  */
-const loadVideo = async (player: Player, videoId: string, startAt: number, audioOnly: boolean) => {
-  const copy = await playableCopy(videoId, audioOnly).catch(() => null);
+const loadVideo = async (
+  player: Player,
+  videoId: string,
+  copy: Awaited<ReturnType<typeof playableCopy>>,
+) => {
   if (localUrl) URL.revokeObjectURL(localUrl);
   localUrl = copy && URL.createObjectURL(copy.file);
   await (copy && localUrl
-    ? player.load(localUrl, startAt, copy.type)
-    : player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, startAt));
+    ? player.load(localUrl, 0, copy.type)
+    : player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, 0));
   return copy !== null;
 };
 
@@ -136,7 +136,7 @@ type Loading = {
   setLocal: (local: boolean) => void;
 };
 
-/** Loads the video's sound into the player (Music plays no picture, ADR 0015), at the user's saved position. */
+/** Loads the video's sound into the player (Music plays no picture, ADR 0015), from the beginning (glossary: Progress). */
 const useLoad = (
   video: RefObject<HTMLVideoElement | null>,
   player: Player | null,
@@ -152,13 +152,13 @@ const useLoad = (
     if (!element.paused) element.pause();
     // A pause during the last load turned the autoplay attribute off; this video starts by itself again
     element.toggleAttribute("autoplay", true);
-    // Without the saved position the video starts at 0; Offline, the one kept on the phone
-    fetchSavedProgress(videoId)
-      .then(async (saved) => saved ?? (await keptProgress(videoId).catch(() => null)))
-      .then((saved) => {
+    // Skipped on before its Local Copy was looked up: the newer video loads, not this one
+    playableCopy(videoId, true)
+      .catch(() => null)
+      .then((copy) => {
         if (cancelled) return;
         player.configure("manifest.disableVideo", true);
-        return loadVideo(player, videoId, resumeAt(saved), true);
+        return loadVideo(player, videoId, copy);
       })
       .then((local) => {
         if (cancelled) return;

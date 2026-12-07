@@ -34,15 +34,6 @@ export const saveProgress = async (
     });
 };
 
-/** The user's saved position in the video, or null. */
-export const getProgress = async (userId: string, videoId: string) => {
-  const [row] = await db
-    .select({ position: progress.position, duration: progress.duration })
-    .from(progress)
-    .where(own(userId, videoId));
-  return row ?? null;
-};
-
 /** The user's history: their Progress, newest first. */
 export const listProgress = async (userId: string): Promise<HistoryEntry[]> => {
   const rows = await db

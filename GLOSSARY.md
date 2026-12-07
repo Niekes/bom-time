@@ -163,9 +163,9 @@ Playing a **Playlist** or the **Favourites** in random order. On unless the user
 _Avoid_: random mode
 
 **Progress**:
-How far a user got in a video and when they last watched it. Watching resumes
-from it, unless the user saw 95% or more: then the video counts as watched and
-starts over. A user's progress entries, newest first, are their history.
+How far a user got in a video and when they last watched it. It only records:
+every video starts from the beginning, however it was picked, online or
+**Offline**. A user's progress entries, newest first, are their history.
 **Offline**, the phone remembers it and hands it on once the network is back,
 unless a newer one is already there.
 _Avoid_: watch history and playback position (as separate things)
