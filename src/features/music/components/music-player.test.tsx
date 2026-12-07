@@ -225,6 +225,20 @@ describe("MusicPlayer: failures", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/Wiedergabe ist fehlgeschlagen/);
   });
 
+  it("stays quiet about a load a newer one replaced", async () => {
+    shaka.player.load.mockRejectedValueOnce(
+      Object.assign(new Error("interrupted"), { code: 7000 }),
+    );
+
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalled();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("stays quiet about a failure after the page has left", async () => {
     let fail: (error: Error) => void = () => undefined;
     shaka.player.load.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));

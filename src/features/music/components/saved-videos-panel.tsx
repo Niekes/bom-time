@@ -5,22 +5,28 @@ import { useTranslations } from "next-intl";
 import { AppButton } from "@/components/app-button";
 import { ROUTES } from "@/const/routes";
 import { useSavedVideos, useSetSavedVideo } from "@/features/music/api/use-saved-videos";
+import { MoveToFolder } from "@/features/music/components/move-to-folder";
 import { VideoCard } from "@/features/music/components/search-results";
 import { VideoGridSkeleton } from "@/features/music/components/skeletons";
 import { SAVED_VIDEOS_LIST } from "@/features/music/utils/paths";
 
-/** The user's Saved Videos list, newest saved first, each video removable; playing one plays on down the list. */
-export const SavedVideosPanel = () => {
+/**
+ * The user's Saved Videos, newest saved first, each removable and movable into a Folder; playing
+ * one plays on down the list. All of them, or with `folderId` only that Folder's (then nothing
+ * when it holds none).
+ */
+export const SavedVideosPanel = ({ folderId }: { folderId?: string }) => {
   const t = useTranslations();
   const list = useSavedVideos();
   const setSaved = useSetSavedVideo();
 
   if (list.isPending) return <VideoGridSkeleton />;
   if (!list.data) return <p role="alert">{t("music.songsFailed")}</p>;
-  if (list.data.length === 0) return <p>{t("music.songsEmpty")}</p>;
+  const here = folderId ? list.data.filter((entry) => entry.folderId === folderId) : list.data;
+  if (here.length === 0) return folderId ? null : <p>{t("music.songsEmpty")}</p>;
   return (
     <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {list.data.map((entry) => (
+      {here.map((entry) => (
         <li key={entry.videoId} className="grid gap-2">
           <VideoCard
             video={{
@@ -44,6 +50,11 @@ export const SavedVideosPanel = () => {
           >
             {t("music.remove")}
           </AppButton>
+          <MoveToFolder
+            item={{ kind: "video", id: entry.videoId }}
+            title={entry.title}
+            current={entry.folderId}
+          />
         </li>
       ))}
     </ul>

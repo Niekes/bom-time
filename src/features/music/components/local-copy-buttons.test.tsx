@@ -87,6 +87,13 @@ describe("LocalCopyButtons", () => {
     expect(local.removeLocalCopy).toHaveBeenCalledWith({ ...VIDEO, kind: "audio" });
   });
 
+  it("starts a running transfer at 0 until its size is known", async () => {
+    local.state = { copies: [], running: new Set([`${ID}-audio`]), problems: new Map() };
+    show();
+
+    expect(await screen.findByText(/Wird aufs Gerät geladen … 0/)).toBeTruthy();
+  });
+
   it("shows a finished copy", async () => {
     local.state = { copies: [copy("audio", 5, 5)], running: new Set(), problems: new Map() };
     show();

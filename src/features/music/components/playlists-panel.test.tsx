@@ -9,18 +9,27 @@ import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
+// The folder picker asks for the user's Folders (none); every other call gets the next queued answer
+const queued: Promise<Response>[] = [];
+fetchMock.mockImplementation((url) =>
+  url === "/api/music/folders"
+    ? Promise.resolve(Response.json([]))
+    : (queued.shift() ?? Promise.resolve(Response.json({}, { status: 500 }))),
+);
 
 const NEWEST = {
   playlistId: "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17",
   title: "Newest",
   author: "Top Charts",
   available: true,
+  folderId: null,
 };
 const OLDER = {
   playlistId: "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV",
   title: "Older",
   author: "B",
   available: false,
+  folderId: null,
 };
 const answer = (body: unknown, status = 200) => Promise.resolve(Response.json(body, { status }));
 const showList = () =>
@@ -41,10 +50,7 @@ afterEach(() => {
 
 describe("PlaylistsPanel", () => {
   it("lists the Saved Playlists in the order saved, each opening its page, marks one that no longer loads, and removes one", async () => {
-    fetchMock
-      .mockReturnValueOnce(answer([NEWEST, OLDER]))
-      .mockReturnValueOnce(answer({ ok: true }))
-      .mockReturnValueOnce(answer([OLDER]));
+    queued.push(answer([NEWEST, OLDER]), answer({ ok: true }), answer([OLDER]));
 
     showList();
     const links = await screen.findAllByRole("link");
@@ -66,12 +72,12 @@ describe("PlaylistsPanel", () => {
   });
 
   it("says when there are none or they cannot be loaded", async () => {
-    fetchMock.mockReturnValueOnce(answer([]));
+    queued.push(answer([]));
     showList();
     expect(await screen.findByText(/die du speicherst/)).toBeTruthy();
     cleanup();
 
-    fetchMock.mockReturnValueOnce(answer({}, 502));
+    queued.push(answer({}, 502));
     showList();
     expect((await screen.findByRole("alert")).textContent).toMatch(/nicht geladen/);
   });

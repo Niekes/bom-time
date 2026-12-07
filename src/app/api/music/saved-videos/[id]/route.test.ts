@@ -8,9 +8,13 @@ const { mockGetUser, store } = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
+const { mockFile } = vi.hoisted(() => ({
+  mockFile: vi.fn<(userId: string, id: string, input: unknown) => Promise<unknown>>(),
+}));
+vi.mock("@/features/music/server/folders", () => ({ fileVideo: mockFile }));
 vi.mock("@/features/music/server/saved-videos", () => store);
 
-const { DELETE, PUT } = await import("@/app/api/music/saved-videos/[id]/route");
+const { DELETE, PATCH, PUT } = await import("@/app/api/music/saved-videos/[id]/route");
 
 const ID = "dQw4w9WgXcQ";
 const SNAPSHOT = {
@@ -57,5 +61,27 @@ describe("/api/music/saved-videos/[id]", () => {
   it("removes the video for the user", async () => {
     expect(await (await del(ID)).json()).toEqual({ ok: true });
     expect(store.unsaveVideo).toHaveBeenCalledWith("u1", ID);
+  });
+});
+
+describe("PATCH: moving into a Folder", () => {
+  const FOLDER = "00000000-0000-4000-8000-00000000000a";
+  const move = (id: string, body: unknown) =>
+    PATCH(new Request(url(id), { method: "PATCH", body: JSON.stringify(body) }), ctx(id));
+
+  it("moves the user's saved item into a folder or to the top", async () => {
+    mockFile.mockResolvedValue({ ok: true });
+
+    expect(await (await move(ID, { folderId: FOLDER })).json()).toEqual({ ok: true });
+    expect(mockFile).toHaveBeenCalledWith("u1", ID, { folderId: FOLDER });
+    expect((await move(ID, { folderId: null })).status).toBe(200);
+  });
+
+  it("refuses a bad folder id, and answers 404 when the folder or item is not the user's", async () => {
+    expect((await move(ID, { folderId: "x" })).status).toBe(400);
+    expect(mockFile).not.toHaveBeenCalled();
+
+    mockFile.mockResolvedValue({ ok: false, error: "not-found" });
+    expect((await move(ID, { folderId: FOLDER })).status).toBe(404);
   });
 });

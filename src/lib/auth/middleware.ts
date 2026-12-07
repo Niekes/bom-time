@@ -83,3 +83,28 @@ export const deleteRow =
     await remove(userId, id);
     return null;
   };
+
+/** A change's outcome as a route answers it: nothing on success, else 404 for not-found and 409 for a conflict. */
+export const answer = (result: { ok: true } | { ok: false; error: string }) =>
+  result.ok
+    ? null
+    : NextResponse.json(
+        { error: result.error },
+        { status: result.error === "not-found" ? 404 : 409 },
+      );
+
+/** A change that applies the request's checked JSON body to the id, answering its outcome. */
+export const changeBody =
+  <T>(
+    schema: z.ZodType<T>,
+    change: (
+      userId: string,
+      id: string,
+      body: T,
+    ) => Promise<{ ok: true } | { ok: false; error: string }>,
+  ) =>
+  async (request: Request, userId: string, id: string) => {
+    const body = await parseBody(request, schema);
+    if (!body.ok) return body.response;
+    return answer(await change(userId, id, body.data));
+  };

@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 
 import type { SavedVideoInput } from "@/features/music/api/saved-videos-input";
+import type { Filed } from "@/features/music/types/folder";
 import type { SavedVideo } from "@/features/music/types/saved-videos";
 import { isWatched } from "@/features/music/utils/progress";
 import { db } from "@/lib/db/drizzle";
@@ -9,8 +10,8 @@ import { progress, savedVideos } from "@/lib/db/schema";
 // shortcut: the list shows the latest 200 videos, add paging if anyone saves more
 const LIST_LIMIT = 200;
 
-/** The user's Saved Videos list, newest saved first. */
-export const listSavedVideos = async (userId: string): Promise<SavedVideo[]> =>
+/** The user's Saved Videos, newest saved first, each with the Folder it is in. */
+export const listSavedVideos = async (userId: string): Promise<(SavedVideo & Filed)[]> =>
   db
     .select({
       videoId: savedVideos.videoId,
@@ -18,6 +19,7 @@ export const listSavedVideos = async (userId: string): Promise<SavedVideo[]> =>
       author: savedVideos.author,
       authorId: savedVideos.authorId,
       lengthSeconds: savedVideos.lengthSeconds,
+      folderId: savedVideos.folderId,
     })
     .from(savedVideos)
     .where(eq(savedVideos.userId, userId))

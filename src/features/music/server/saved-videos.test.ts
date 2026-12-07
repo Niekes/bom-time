@@ -6,7 +6,7 @@ const mocks = await vi.hoisted(async () => (await import("@/lib/db/test-db")).cr
 
 vi.mock("@/lib/db/drizzle", () => ({ db: mocks.chain }));
 
-const { saveVideo, listSavedVideos, unsaveVideo } = await import("./saved-videos");
+const { listSavedVideos, listWatched, saveVideo, unsaveVideo } = await import("./saved-videos");
 
 const ID = "dQw4w9WgXcQ";
 const SNAPSHOT = {
@@ -44,5 +44,23 @@ describe("Saved Videos", () => {
 
     expect(methods()).toEqual(["delete", "where"]);
     expect(whereOf()).toMatchObject({ params: ["u1", ID] });
+  });
+});
+
+describe("listWatched", () => {
+  it("finds the videos the user watched to 95% or more", async () => {
+    mocks.results.push([
+      { videoId: "watched0000", position: 210, duration: 212 },
+      { videoId: "started0000", position: 20, duration: 212 },
+    ]);
+
+    expect(await listWatched("u1", ["watched0000", "started0000"])).toEqual(
+      new Set(["watched0000"]),
+    );
+  });
+
+  it("asks nothing for no videos", async () => {
+    expect(await listWatched("u1", [])).toEqual(new Set());
+    expect(methods()).toEqual([]);
   });
 });
