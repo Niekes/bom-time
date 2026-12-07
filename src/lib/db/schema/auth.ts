@@ -2,6 +2,7 @@ import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizz
 
 import { SKIP_CATEGORIES, type SkipCategory } from "@/const/skip-categories";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
+import { DEFAULT_THEME, type Theme } from "@/lib/theme";
 
 import { timestamps } from "./columns";
 
@@ -19,6 +20,8 @@ export const users = pgTable("user", {
   banExpires: timestamp("ban_expires"),
   // UI language; only PUT /api/profile/locale writes it (zod-checked), mirrored in the locale cookie
   locale: text("locale").$type<Locale>().notNull().default(DEFAULT_LOCALE),
+  // System, light or dark; only PUT /api/profile/theme writes it (zod-checked), mirrored in the theme cookie
+  theme: text("theme").$type<Theme>().notNull().default(DEFAULT_THEME),
   // The Skip Segment kinds Music skips for the user; only PUT /api/profile/skip-categories writes it
   skipCategories: text("skip_categories")
     .array()

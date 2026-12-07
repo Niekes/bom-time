@@ -31,7 +31,8 @@ describe("globals.css", () => {
   });
 
   it("gives Konsta the light --primary as its hex brand colour", () => {
-    const [, l, c, h] = /--primary: oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(css) ?? [];
+    const [, l, c, h] =
+      /--primary: light-dark\(oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(css) ?? [];
     const [, hex] = /--color-brand-primary: #([\da-f]{6});/.exec(css) ?? [];
     const brand = [0, 2, 4].map((i) => Number.parseInt(hex?.slice(i, i + 2) ?? "", 16));
 
