@@ -30,6 +30,12 @@ picks their own; before sign-in the browser's language decides, and a new
 own text is translated, never what users write.
 _Avoid_: locale (in conversation; fine in code), translation
 
+**Theme**:
+Whether a user sees the app light or dark: System (follows the device), Light
+or Dark. Each user picks their own and it follows them to every device; a new
+**User** starts on System, and before sign-in the device's last choice applies.
+_Avoid_: appearance (in conversation; fine as the UI label), dark mode, color scheme
+
 **Update**:
 A newer version of Bom Time that is ready to take over from the one running.
 It replaces the running app without asking whenever that interrupts no one;
