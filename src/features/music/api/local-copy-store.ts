@@ -51,6 +51,8 @@ const THUMBNAILS = "thumbnails";
 // The two sizes the app shows (utils/paths.ts videoThumbnail), written out: paths has fan-in enough
 const thumbnailsOf = (videoId: string) =>
   ["mqdefault", "hqdefault"].map((size) => `${ROUTES.musicStream}/vi/${videoId}/${size}.jpg`);
+// Kept with them, but on its own: a video without a Cover answers 404, which would fail addAll
+const coverOf = (videoId: string) => `${ROUTES.musicCoverApi}/${videoId}`;
 
 const folder = async () =>
   (await navigator.storage.getDirectory()).getDirectoryHandle(LOCAL_COPIES_FOLDER, {
@@ -170,19 +172,28 @@ export const deleteLocalCopy = async (copy: Pick<LocalCopyMeta, "videoId" | "kin
   }
   if ((await listLocalCopies()).some((c) => c.videoId === copy.videoId)) return;
   await thumbnails()
-    .then((cache) => Promise.all(thumbnailsOf(copy.videoId).map((url) => cache.delete(url))))
+    .then((cache) =>
+      Promise.all(
+        [...thumbnailsOf(copy.videoId), coverOf(copy.videoId)].map((url) => cache.delete(url)),
+      ),
+    )
     .catch(() => undefined);
 };
 
 /**
  * Adds what Offline needs to a copy's entry: the channel id, the Skip Segments with the user's
- * choices now, and the thumbnails. Fails (to be tried again later) while the server is out of reach.
+ * choices now, and the thumbnails and Cover. Fails (to be tried again later) while the server is out of reach.
  */
 const completed = async (entry: Entry): Promise<Entry> => {
   if (entry.segments) return entry;
   const playing = await fetchPlaying(entry.videoId, null);
   await thumbnails()
-    .then((cache) => cache.addAll(thumbnailsOf(entry.videoId)))
+    .then((cache) =>
+      Promise.allSettled([
+        cache.addAll(thumbnailsOf(entry.videoId)),
+        cache.add(coverOf(entry.videoId)),
+      ]),
+    )
     .catch(() => undefined);
   return playing.ok
     ? { ...entry, authorId: playing.video.authorId, segments: playing.segments }

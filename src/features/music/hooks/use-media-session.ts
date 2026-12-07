@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect } from "react";
 
-type Track = { title: string; artist: string; artwork: string };
+type Track = { title: string; artist: string; artwork: string; artworkSizes: string };
 
 /**
  * The video's title and artwork on the lock screen, set apart from the action handlers so
@@ -10,7 +10,7 @@ type Track = { title: string; artist: string; artwork: string };
  */
 const useMetadata = (
   video: RefObject<HTMLVideoElement | null>,
-  { title, artist, artwork }: Track,
+  { title, artist, artwork, artworkSizes }: Track,
 ) => {
   useEffect(() => {
     const element = video.current;
@@ -21,7 +21,7 @@ const useMetadata = (
       session.metadata = new MediaMetadata({
         title,
         artist,
-        artwork: [{ src: artwork, sizes: "480x360", type: "image/jpeg" }],
+        artwork: [{ src: artwork, sizes: artworkSizes, type: "image/jpeg" }],
       });
     };
     show();
@@ -30,7 +30,7 @@ const useMetadata = (
       element.removeEventListener("playing", show);
       session.metadata = null;
     };
-  }, [video, title, artist, artwork]);
+  }, [video, title, artist, artwork, artworkSizes]);
 };
 
 /**

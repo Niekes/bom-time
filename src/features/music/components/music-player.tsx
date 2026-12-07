@@ -9,13 +9,14 @@ import { ROUTES } from "@/const/routes";
 import { keptProgress } from "@/features/music/api/kept-progress";
 import { playableCopy } from "@/features/music/api/local-copy-store";
 import { fetchSavedProgress } from "@/features/music/api/saved-progress";
+import { Cover } from "@/features/music/components/cover";
 import { SkipNotice } from "@/features/music/components/skip-notice";
 import { useMediaSession } from "@/features/music/hooks/use-media-session";
 import { useSaveProgress } from "@/features/music/hooks/use-save-progress";
 import { useSkipSegments } from "@/features/music/hooks/use-skip-segments";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Caption, Video } from "@/features/music/types/video";
-import { videoThumbnail } from "@/features/music/utils/paths";
+import { videoCover, videoThumbnail } from "@/features/music/utils/paths";
 import { resumeAt } from "@/features/music/utils/progress";
 import { loadShaka } from "@/features/music/utils/shaka";
 
@@ -279,13 +280,16 @@ const useAroundPlayback = (
   video: RefObject<HTMLVideoElement | null>,
   videoId: string,
   meta: Video | null,
+  covered: boolean,
   { onSkip, onElement }: Pick<Props, "onSkip" | "onElement">,
 ) => {
-  // Larger for Now Playing, though YouTube pads it to 4:3 with black bars
-  const artwork = videoThumbnail(videoId, "hqdefault");
+  // The Cover once it has loaded; else the larger thumbnail, though YouTube pads it to 4:3
+  const [artwork, artworkSizes] = covered
+    ? [videoCover(videoId), "600x600"]
+    : [videoThumbnail(videoId, "hqdefault"), "480x360"];
   usePlaybackControls(
     video,
-    { title: meta?.title ?? "", artist: meta?.author ?? "", artwork },
+    { title: meta?.title ?? "", artist: meta?.author ?? "", artwork, artworkSizes },
     onSkip,
     meta === null,
   );
@@ -388,7 +392,9 @@ export const MusicPlayer = ({
     videoId,
     meta,
   });
-  useAroundPlayback(video, videoId, meta, { onSkip, onElement });
+  // The video whose Cover has loaded, for Now Playing
+  const [covered, setCovered] = useState<string | null>(null);
+  useAroundPlayback(video, videoId, meta, covered === videoId, { onSkip, onElement });
   useEffect(() => {
     onLoading?.(pending);
     // Gone (the video cannot play): nothing loads
@@ -402,9 +408,14 @@ export const MusicPlayer = ({
       <div hidden={showsFailure}>
         <div
           ref={container}
-          className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black bg-cover bg-center"
-          style={{ backgroundImage: `url(${videoThumbnail(videoId)})` }}
+          className="relative aspect-square w-full overflow-hidden rounded-2xl bg-black"
         >
+          <Cover
+            videoId={videoId}
+            sizes="(min-width: 32rem) 32rem, 100vw"
+            className="absolute inset-0"
+            onCover={setCovered}
+          />
           <CaptionedVideo
             ref={video}
             videoId={videoId}

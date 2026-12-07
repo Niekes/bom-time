@@ -394,9 +394,11 @@ describe("localPlaying", () => {
 });
 
 describe("thumbnails", () => {
-  it("keeps a copy's thumbnails for Offline, and drops them with the video's last copy", async () => {
+  it("keeps a copy's thumbnails and Cover for Offline, and drops them with the video's last copy", async () => {
     const cache = {
       addAll: vi.fn<(urls: string[]) => Promise<void>>(() => Promise.resolve()),
+      // A video without a Cover answers 404: the thumbnails are kept all the same
+      add: vi.fn<(url: string) => Promise<void>>(() => Promise.reject(new Error("404"))),
       delete: vi.fn<(url: string) => Promise<boolean>>(() => Promise.resolve(true)),
     };
     vi.stubGlobal("caches", { open: () => Promise.resolve(cache) });
@@ -407,11 +409,15 @@ describe("thumbnails", () => {
     await keep("video", "v", 1);
     await keep("audio", "a", 1);
     expect(cache.addAll).toHaveBeenCalledWith(THUMBS);
+    expect(cache.add).toHaveBeenCalledWith("/api/music/cover/dQw4w9WgXcQ");
 
     await deleteLocalCopy({ ...META, kind: "video" });
     expect(cache.delete).not.toHaveBeenCalled();
     await deleteLocalCopy(META);
-    expect(cache.delete.mock.calls.map(([url]) => url)).toEqual(THUMBS);
+    expect(cache.delete.mock.calls.map(([url]) => url)).toEqual([
+      ...THUMBS,
+      "/api/music/cover/dQw4w9WgXcQ",
+    ]);
     vi.unstubAllGlobals();
     vi.stubGlobal("navigator", navigatorStub);
     vi.stubGlobal("fetch", fetchStub);

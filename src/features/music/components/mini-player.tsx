@@ -1,15 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { AppAudioPlayer, AppAudioPlayerNext } from "@/components/app-audio-player";
 import { AppButton } from "@/components/app-button";
 import { AppGlass } from "@/components/app-glass";
 import { AppSkeleton } from "@/components/app-skeleton";
+import { Cover } from "@/features/music/components/cover";
 import { PlayButton } from "@/features/music/components/play-button";
 import { NextIcon } from "@/features/music/components/player-icons";
-import { videoThumbnail } from "@/features/music/utils/paths";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
@@ -24,12 +23,12 @@ type Props = {
   onOpen: () => void;
 };
 
-/** The thumbnail, title and channel, or their placeholders while the details load. */
+/** The Cover, title and channel, or their placeholders while the details load. */
 const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | "author">) => {
   const t = useTranslations();
   return title === null ? (
     <>
-      <AppSkeleton className="aspect-video w-16 shrink-0 rounded" />
+      <AppSkeleton className="size-12 shrink-0 rounded" />
       <span className="grid min-w-0 gap-1">
         <AppSkeleton className="h-4 w-32" />
         <AppSkeleton className="h-3 w-20" />
@@ -38,17 +37,7 @@ const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | 
     </>
   ) : (
     <>
-      <span className="relative aspect-video w-16 shrink-0 overflow-hidden rounded bg-muted">
-        {/* unoptimized: Next's optimizer would fetch the proxy without the session cookie */}
-        <Image
-          src={videoThumbnail(videoId)}
-          alt=""
-          fill
-          unoptimized
-          sizes="64px"
-          className="object-cover"
-        />
-      </span>
+      <Cover videoId={videoId} sizes="48px" className="w-12 shrink-0 overflow-hidden rounded" />
       <span className="grid min-w-0">
         <span className="truncate text-sm font-medium">{title}</span>
         <span className="truncate text-xs text-muted-foreground">{author}</span>
@@ -59,7 +48,7 @@ const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | 
 
 /**
  * The mini bar floating just above the tab bar while something plays, with a gap the page shows
- * through: the thumbnail, title and channel (a tap opens the full view), play or pause and next,
+ * through: the Cover, title and channel (a tap opens the full view), play or pause and next,
  * and how far it is along its bottom edge.
  */
 export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen }: Props) => {

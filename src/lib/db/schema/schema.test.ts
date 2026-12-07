@@ -7,7 +7,7 @@ import * as schema from "./index";
 const tables = Object.values(schema) as PgTable[];
 
 describe("schema", () => {
-  it("defines the Better Auth tables, Music's progress, Favourites and Saved Playlists, and the weather call count", () => {
+  it("defines the Better Auth tables, Music's progress, Favourites, Saved Playlists and Covers, and the weather call count", () => {
     expect(tables.map((table) => getTableConfig(table).name)).toEqual([
       "user",
       "session",
@@ -18,6 +18,7 @@ describe("schema", () => {
       "progress",
       "watch_later",
       "saved_playlist",
+      "cover",
       "weather_call",
     ]);
   });
@@ -46,7 +47,7 @@ describe("schema", () => {
 
 describe("schema: timestamps", () => {
   it("gives every Music table created_at and updated_at", () => {
-    const music = [schema.progress, schema.savedVideos, schema.savedPlaylists];
+    const music = [schema.progress, schema.savedVideos, schema.savedPlaylists, schema.covers];
 
     for (const table of music) {
       const names = getTableConfig(table).columns.map((column) => column.name);
@@ -60,7 +61,7 @@ describe("schema: timestamps", () => {
       ),
     );
 
-    expect(stamps).toHaveLength(7);
+    expect(stamps).toHaveLength(8);
     expect(stamps.every((stamp) => stamp instanceof Date)).toBe(true);
   });
 });
