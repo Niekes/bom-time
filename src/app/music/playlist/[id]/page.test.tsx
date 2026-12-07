@@ -15,7 +15,7 @@ vi.mock("@/features/music/server/playlist", () => ({
   getPlaylist: mockGetPlaylist,
   MAX_PLAYLIST_VIDEOS: 500,
 }));
-vi.mock("next/navigation", () => ({ notFound: mockNotFound }));
+vi.mock("next/navigation", () => ({ notFound: mockNotFound, useRouter: vi.fn<() => object>() }));
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
 vi.mock("@/features/music/components/playlist-panel", () => ({
   PlaylistPanel: ({ cappedAt }: { cappedAt: number | null }) => (

@@ -6,7 +6,7 @@ import { ROUTES } from "@/const/routes";
 const manifest = (): MetadataRoute.Manifest => ({
   name: "Bom Time",
   short_name: "Bom Time",
-  start_url: ROUTES.dashboard,
+  start_url: ROUTES.music,
   display: "standalone",
   background_color: "#3c1765",
   theme_color: "#3c1765",

@@ -39,7 +39,7 @@ export const SignUpForm = () => {
       return;
     }
     queryClient.clear();
-    router.push(ROUTES.dashboard);
+    router.push(ROUTES.music);
   };
 
   return (

@@ -1,12 +1,13 @@
 import { getTranslations } from "next-intl/server";
 
+import { LibraryChips } from "@/app/music/library/library-chips";
 import { AppPage } from "@/components/app-page";
 import { OnDevicePanel } from "@/features/music/components/on-device-panel";
 
 const OnDevicePage = async () => {
   const t = await getTranslations();
   return (
-    <AppPage title={t("music.onDeviceTitle")} className="max-w-5xl">
+    <AppPage title={t("music.onDeviceTitle")} pinned={<LibraryChips />} className="max-w-5xl">
       <OnDevicePanel />
     </AppPage>
   );

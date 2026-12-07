@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { AppNavLink } from "@/components/app-nav-link";
+import { AppTabbar } from "@/components/app-tabbar";
 import { ROUTES } from "@/const/routes";
 import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer";
 import { OfflineSupport } from "@/features/music/components/offline-support";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-// Icons from Lucide (ISC); shortcut: inlined for three icons, switch to lucide-react once shadcn components need it
+// Icons from Lucide (ISC); shortcut: inlined for four icons, switch to lucide-react once shadcn components need it
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg
     aria-hidden="true"
@@ -19,16 +19,17 @@ const Icon = ({ children }: { children: ReactNode }) => (
     strokeWidth={2}
     strokeLinecap="round"
     strokeLinejoin="round"
-    className="size-6 md:hidden"
+    className="size-6"
   >
     {children}
   </svg>
 );
 
-const DESTINATIONS = [
+// The Feed is Music's own page: exact, or it would be current on every Music page
+const TABS = [
   {
-    href: ROUTES.dashboard,
-    label: "nav.home",
+    href: ROUTES.music,
+    label: "nav.feed",
     exact: true,
     icon: (
       <>
@@ -38,14 +39,25 @@ const DESTINATIONS = [
     ),
   },
   {
-    href: ROUTES.music,
-    label: "nav.music",
+    href: ROUTES.musicSearch,
+    label: "nav.search",
     exact: false,
     icon: (
       <>
-        <path d="M9 18V5l12-2v13" />
-        <circle cx="6" cy="18" r="3" />
-        <circle cx="18" cy="16" r="3" />
+        <path d="m21 21-4.34-4.34" />
+        <circle cx="11" cy="11" r="8" />
+      </>
+    ),
+  },
+  {
+    href: ROUTES.musicLibrary,
+    label: "nav.library",
+    exact: false,
+    icon: (
+      <>
+        <rect width="8" height="18" x="3" y="3" rx="1" />
+        <path d="M7 3v18" />
+        <path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z" />
       </>
     ),
   },
@@ -62,34 +74,21 @@ const DESTINATIONS = [
   },
 ] as const;
 
-/** Start, Music and Profile: a bar of icons at the bottom on phones, text links at the top on larger screens. */
+/** The signed-in shell: Konsta's glass tab bar at the bottom, on every screen size (docs/adr/0013). */
 const DashboardLayout = ({ children }: { children: ReactNode }) => {
   const t = useTranslations();
   return (
     <>
-      <nav
-        aria-label={t("nav.main")}
-        className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t bg-background pb-[env(safe-area-inset-bottom,0px)] md:static md:justify-start md:gap-4 md:border-t-0 md:border-b md:px-4 md:py-3 md:pb-3"
-      >
-        {DESTINATIONS.map(({ href, label, exact, icon }) => (
-          <AppNavLink
-            key={href}
-            href={href}
-            exact={exact}
-            // Not by colour alone: a bar marks the current destination on phones, weight on larger screens
-            className="flex min-h-11 min-w-11 flex-1 items-center justify-center border-t-2 border-transparent font-medium aria-[current=page]:border-primary md:flex-none md:border-0 md:aria-[current=page]:font-semibold"
-          >
-            <Icon>{icon}</Icon>
-            <span className="max-md:sr-only">{t(label)}</span>
-          </AppNavLink>
-        ))}
-      </nav>
+      <AppTabbar
+        label={t("nav.main")}
+        tabs={TABS.map((tab) => ({ ...tab, label: t(tab.label), icon: <Icon>{tab.icon}</Icon> }))}
+      />
       {/* The home-screen app opens here, so unfinished Local Copies resume on every signed-in page */}
       <LocalCopyResumer />
       {/* The build ID is read on the server, as in the root layout (docs/adr/0008) */}
       <OfflineSupport build={process.env.NEXT_DEPLOYMENT_ID} />
-      {/* On phones the bar covers the bottom: keep content and focused elements clear of it */}
-      <main className="flex flex-1 flex-col max-md:pb-[calc(3rem+env(safe-area-inset-bottom,0px))]">
+      {/* The tab bar covers the bottom: keep content clear of it */}
+      <main className="flex flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom,0px))]">
         {children}
       </main>
     </>

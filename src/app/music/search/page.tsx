@@ -9,11 +9,12 @@ import { SearchPanel } from "@/features/music/components/search-panel";
 import { youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
 import { watchPath } from "@/features/music/utils/paths";
 
-type Props = { searchParams: Promise<{ q?: string | string[]; type?: string | string[] }> };
+type Props = { searchParams: Promise<{ search?: string | string[]; type?: string | string[] }> };
 
 const SearchPage = async ({ searchParams }: Props) => {
-  const { q, type: rawType } = await searchParams;
-  const query = typeof q === "string" ? q.trim() : "";
+  // The field is named by Konsta's Searchbar (docs/adr/0014)
+  const { search, type: rawType } = await searchParams;
+  const query = typeof search === "string" ? search.trim() : "";
   const type = rawType === "playlist" ? rawType : undefined;
   // A pasted YouTube link opens the video (with its playlist following) or the playlist
   const videoId = youtubeVideoId(query);
@@ -24,22 +25,20 @@ const SearchPage = async ({ searchParams }: Props) => {
   if (link) redirect(link);
 
   const t = await getTranslations();
-  return (
-    <>
-      {/* useSearchParams needs a Suspense boundary */}
-      <Suspense>
-        <SearchBox />
-      </Suspense>
-      {query ? (
-        <AppPage title={t("music.resultsFor", { query })} className="max-w-5xl">
-          <SearchPanel key={`${type ?? "all"}:${query}`} query={query} type={type} />
-        </AppPage>
-      ) : (
-        <AppPage title={t("music.search")}>
-          <p className="text-muted-foreground">{t("music.searchEmpty")}</p>
-        </AppPage>
-      )}
-    </>
+  // useSearchParams needs a Suspense boundary
+  const box = (
+    <Suspense>
+      <SearchBox />
+    </Suspense>
+  );
+  return query ? (
+    <AppPage title={t("music.resultsFor", { query })} pinned={box} className="max-w-5xl">
+      <SearchPanel key={`${type ?? "all"}:${query}`} query={query} type={type} />
+    </AppPage>
+  ) : (
+    <AppPage title={t("music.search")} pinned={box}>
+      <p className="text-muted-foreground">{t("music.searchEmpty")}</p>
+    </AppPage>
   );
 };
 

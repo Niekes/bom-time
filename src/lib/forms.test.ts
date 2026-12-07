@@ -20,9 +20,9 @@ describe("returnPath", () => {
   });
 
   it.each(["", "?next=https://evil.example", "?next=//evil.example", "?next=/\\evil.example"])(
-    "falls back to the home page for %j",
+    "falls back to the Feed for %j",
     (search) => {
-      expect(returnPath(search)).toBe("/dashboard");
+      expect(returnPath(search)).toBe("/music");
     },
   );
 });

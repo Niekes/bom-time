@@ -112,7 +112,9 @@ describe("PlayingSession", () => {
     session({ ok: true, video: VIDEO, segments: [], list: null });
 
     const link = screen.getByRole("link", { name: "Playlists mit diesem Video", hidden: true });
-    expect(link.getAttribute("href")).toBe("/music/search?q=Never+Gonna+Give+You+Up&type=playlist");
+    expect(link.getAttribute("href")).toBe(
+      "/music/search?search=Never+Gonna+Give+You+Up&type=playlist",
+    );
   });
 
   it("plays a video alone: no next, and nothing after it ends", () => {

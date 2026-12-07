@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Konsta first, shadcn where Konsta has nothing (docs/adr/0014). Our tokens below override its own */
+@import "konsta/react/theme.css";
+
+/* Konsta's dark variant follows a .dark class; both libraries follow the system setting instead */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   /* Geist is self-hosted by next/font (src/app/layout.tsx). Tailwind's default stack names Roboto,
@@ -28,6 +33,20 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* Konsta reads its brand colour only as hex: --primary (light) in sRGB, kept equal by globals.test.ts */
+  --color-brand-primary: #3c1765;
+  /* Konsta's iOS surfaces, glass and font follow our tokens, in light and dark alike */
+  --color-ios-light-surface: var(--background);
+  --color-ios-dark-surface: var(--background);
+  --color-ios-light-surface-1: var(--card);
+  --color-ios-dark-surface-1: var(--card);
+  --color-ios-light-surface-2: var(--muted);
+  --color-ios-dark-surface-2: var(--muted);
+  --color-ios-light-surface-3: var(--card);
+  --color-ios-dark-surface-3: var(--card);
+  --color-ios-light-glass: var(--glass);
+  --color-ios-dark-glass: var(--glass);
+  --font-ios: var(--font-sans);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -57,6 +76,14 @@
   --border: oklch(0.9232 0.0026 48.7171);
   --input: oklch(0.951 0.011 54.4954);
   --ring: oklch(0.3084 0.1285 300.5672);
+  /* Konsta's glass panes: see-through, opaque for users who reduce transparency */
+  --glass: color-mix(in oklab, var(--background) 70%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--background);
+  }
 }
 
 /* Dark primary and destructive are lightened from the theme to keep text at WCAG AA 4.5:1 */
@@ -87,9 +114,9 @@
   * {
     @apply border-border outline-ring/50;
   }
-  /* On phones the navigation bar covers the bottom: scroll focused elements clear of it */
+  /* The tab bar covers the bottom: scroll focused elements clear of it */
   html {
-    @apply max-md:scroll-pb-[calc(3rem+env(safe-area-inset-bottom,0px))];
+    @apply scroll-pb-[calc(5rem+env(safe-area-inset-bottom,0px))];
   }
   body {
     @apply bg-background text-foreground;

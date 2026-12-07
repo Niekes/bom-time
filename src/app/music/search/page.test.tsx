@@ -25,7 +25,10 @@ const { default: SearchPage } = await import("@/app/music/search/page");
 const page = async (q?: string | string[], type?: string) =>
   render(
     await SearchPage({
-      searchParams: Promise.resolve({ ...(q === undefined ? {} : { q }), ...(type && { type }) }),
+      searchParams: Promise.resolve({
+        ...(q === undefined ? {} : { search: q }),
+        ...(type && { type }),
+      }),
     }),
   );
 

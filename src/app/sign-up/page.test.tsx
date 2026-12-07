@@ -48,14 +48,14 @@ describe("SignUpPage", () => {
     expect(renderPage).toThrow("NEXT_NOT_FOUND");
   });
 
-  it("registers a first passkey with the name and email, signs in and opens the dashboard", async () => {
+  it("registers a first passkey with the name and email, signs in and opens the Feed", async () => {
     addPasskey.mockResolvedValue({ error: null });
     renderPage();
 
     submit();
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/dashboard");
+      expect(push).toHaveBeenCalledWith("/music");
     });
     expect(addPasskey).toHaveBeenCalledWith({
       context: JSON.stringify({ name: "Anna", email: "anna@example.com" }),

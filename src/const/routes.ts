@@ -2,7 +2,6 @@ export const ROUTES = {
   home: "/",
   signIn: "/sign-in",
   signUp: "/sign-up",
-  dashboard: "/dashboard",
   // Public: the page the service worker serves Offline (ADR 0012)
   offline: "/offline",
   profile: "/dashboard/profile",

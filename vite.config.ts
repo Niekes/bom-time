@@ -5,6 +5,8 @@ import { CLIPBOARD_MESSAGE, HARD_CODED_TEXT, RESTRICTED_SYNTAX } from "./scripts
 const SHADCN_MESSAGE = "Use app-* wrappers from @/components/app-*";
 const SHADCN_IMPORT_BAN = { name: "@/components/ui", message: SHADCN_MESSAGE };
 const SHADCN_PATTERN_BAN = { group: ["@/components/ui/*", "**/ui/*"], message: SHADCN_MESSAGE };
+// Konsta first, shadcn as fallback, both only behind the app-* wrappers (docs/adr/0014)
+const KONSTA_PATTERN_BAN = { group: ["konsta", "konsta/*"], message: SHADCN_MESSAGE };
 const RADIX_IMPORT_BAN = {
   name: "radix-ui",
   message: "Add the primitive with `pnpm dlx shadcn add`, then wrap it in an app-* component",
@@ -355,7 +357,10 @@ export default defineConfig({
         rules: {
           "no-restricted-imports": [
             "error",
-            { paths: [SHADCN_IMPORT_BAN, RADIX_IMPORT_BAN], patterns: [SHADCN_PATTERN_BAN] },
+            {
+              paths: [SHADCN_IMPORT_BAN, RADIX_IMPORT_BAN],
+              patterns: [SHADCN_PATTERN_BAN, KONSTA_PATTERN_BAN],
+            },
           ],
         },
       },
@@ -368,6 +373,7 @@ export default defineConfig({
               paths: [SHADCN_IMPORT_BAN, RADIX_IMPORT_BAN],
               patterns: [
                 SHADCN_PATTERN_BAN,
+                KONSTA_PATTERN_BAN,
                 {
                   group: ["./*", "../*", "..*/../*"],
                   message: "Use @/ alias imports instead of relative paths",
@@ -378,7 +384,7 @@ export default defineConfig({
         },
       },
       {
-        // The app-* wrappers are the only consumers of the shadcn primitives
+        // The app-* wrappers are the only consumers of Konsta and the shadcn primitives
         files: ["src/components/app-*.tsx"],
         rules: {
           "no-restricted-imports": ["error", { paths: [RADIX_IMPORT_BAN] }],

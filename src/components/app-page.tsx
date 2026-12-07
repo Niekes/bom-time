@@ -1,17 +1,47 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
+import { AppGlass } from "@/components/app-glass";
+import { AppNavbar } from "@/components/app-navbar";
+import { AppSkeleton } from "@/components/app-skeleton";
+
+/**
+ * A page under its title (null: still loading). A main page shows the title large, with `pinned`
+ * (chips, a search box) below it staying at the top on glass. A subpage (`back`: where the ‹ leads
+ * when there is nothing to go back to) shows it in Konsta's navbar (docs/adr/0013, 0014).
+ */
 export const AppPage = ({
   title,
+  back,
+  pinned,
   className,
   children,
 }: {
-  title: string;
+  title: string | null;
+  back?: string;
+  pinned?: ReactNode;
   className?: string;
   children?: ReactNode;
 }) => (
-  <section className={cn("mx-auto w-full max-w-3xl flex-1 p-4 lg:p-8", className)}>
-    <h1 className="mb-6 text-lg font-medium text-foreground lg:text-2xl">{title}</h1>
-    {children}
-  </section>
+  <>
+    {back && (
+      <AppNavbar
+        back={back}
+        title={title === null ? <AppSkeleton className="h-4 w-32" /> : <h1>{title}</h1>}
+      />
+    )}
+    <section
+      className={cn("mx-auto w-full max-w-3xl flex-1 p-4 lg:p-8", !back && "mt-safe", className)}
+    >
+      {!back && title !== null && (
+        <h1 className="mb-4 text-[34px] leading-tight font-bold text-foreground">{title}</h1>
+      )}
+      {pinned && (
+        <AppGlass className="sticky top-safe z-10 -mx-4 mb-4 px-4 py-2 lg:-mx-8 lg:px-8">
+          {pinned}
+        </AppGlass>
+      )}
+      {children}
+    </section>
+  </>
 );

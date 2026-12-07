@@ -9,5 +9,5 @@ export const formText = (form: FormData, name: string) => {
 /** The `?next=` target after sign-in; only same-site paths, so it cannot redirect off the site. */
 export const returnPath = (search: string) => {
   const next = new URLSearchParams(search).get("next");
-  return next && /^\/(?![/\\])\S*$/.test(next) ? next : ROUTES.dashboard;
+  return next && /^\/(?![/\\])\S*$/.test(next) ? next : ROUTES.music;
 };

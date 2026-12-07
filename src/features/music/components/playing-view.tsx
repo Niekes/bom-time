@@ -134,7 +134,7 @@ const VideoActions = ({ video }: { video: Video }) => {
         <WatchLaterButton video={video} />
         <AppButton variant="outline" size="sm" asChild>
           <Link
-            href={`${ROUTES.musicSearch}?${new URLSearchParams({ q: video.title, type: "playlist" })}`}
+            href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
           >
             {t("music.findPlaylists")}
           </Link>

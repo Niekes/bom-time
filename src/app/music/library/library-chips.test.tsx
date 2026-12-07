@@ -6,11 +6,11 @@ import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/music/library" }));
 
-const { default: LibraryLayout } = await import("@/app/music/library/layout");
+const { LibraryChips } = await import("@/app/music/library/library-chips");
 
-describe("LibraryLayout", () => {
-  it("puts a chip per Library section above it, the Saved Playlists first and current", () => {
-    render(<LibraryLayout>page</LibraryLayout>, { wrapper: IntlWrapper });
+describe("LibraryChips", () => {
+  it("offers a chip per Library section, the Saved Playlists first and current", () => {
+    render(<LibraryChips />, { wrapper: IntlWrapper });
 
     const chips = within(screen.getByRole("navigation", { name: "Bibliothek-Bereiche" }));
     expect(chips.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
@@ -22,6 +22,5 @@ describe("LibraryLayout", () => {
     ]);
     // Exact: the Playlists chip is not current on the other sections below it
     expect(chips.getByRole("link", { current: "page" }).textContent).toBe("Playlists");
-    expect(screen.getByText("page")).toBeTruthy();
   });
 });
