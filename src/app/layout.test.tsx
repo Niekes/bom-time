@@ -6,6 +6,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next-intl/server", () => ({ getLocale: () => Promise.resolve("pt-BR") }));
+// next/font only works under Next's compiler
+vi.mock("next/font/google", () => ({
+  Geist: () => ({ variable: "geist-sans" }),
+  Geist_Mono: () => ({ variable: "geist-mono" }),
+}));
 
 const { default: RootLayout, metadata } = await import("@/app/layout");
 const { AppGlass } = await import("@/components/app-glass");
@@ -21,10 +26,12 @@ describe("RootLayout", () => {
   it("wraps everything in the Konsta app with the glass strip behind the status bar, then the page in the messages, providers and Playing, with the Update bar, inside a document in the user's language", async () => {
     const html = (await RootLayout({ children: "page" })) as ReactElement<{
       lang: string;
+      className: string;
       children: Wrapper;
     }>;
 
     expect(html.props.lang).toBe("pt-BR");
+    expect(html.props.className).toBe("geist-sans geist-mono");
     const root = html.props.children.props.children as Wrapper;
     expect(root.type).toBe(AppRoot);
     const [glass, intl] = root.props.children as unknown as [Wrapper, Wrapper];

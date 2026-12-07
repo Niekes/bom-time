@@ -103,10 +103,19 @@ describe("getProgress", () => {
 });
 
 describe("listProgress", () => {
-  it("lists the user's entries newest first, without the user id", async () => {
+  it("lists the user's entries newest first, without the user id or when they were made", async () => {
     const updatedAt = new Date("2026-12-01T10:00:00Z");
+    const createdAt = new Date("2026-11-01T10:00:00Z");
     mocks.results.push([
-      { userId: "u1", videoId: "dQw4w9WgXcQ", position: 61, duration: 212, ...SNAPSHOT, updatedAt },
+      {
+        userId: "u1",
+        videoId: "dQw4w9WgXcQ",
+        position: 61,
+        duration: 212,
+        ...SNAPSHOT,
+        createdAt,
+        updatedAt,
+      },
     ]);
 
     expect(await listProgress("u1")).toEqual([

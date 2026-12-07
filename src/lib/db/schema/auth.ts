@@ -3,14 +3,9 @@ import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizz
 import { SKIP_CATEGORIES, type SkipCategory } from "@/const/skip-categories";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 
+import { timestamps } from "./columns";
+
 // Columns follow the Better Auth core schema plus its admin plugin
-const timestamps = {
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at")
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date()),
-};
 
 export const users = pgTable("user", {
   id: text("id").primaryKey(),

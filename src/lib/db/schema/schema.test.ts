@@ -43,6 +43,15 @@ describe("schema", () => {
     expect(schema.users.skipCategories.notNull).toBe(true);
   });
 
+  it("gives every Music table created_at and updated_at", () => {
+    const music = [schema.progress, schema.subscriptions, schema.watchLater, schema.savedPlaylists];
+
+    for (const table of music) {
+      const names = getTableConfig(table).columns.map((column) => column.name);
+      expect(names).toEqual(expect.arrayContaining(["created_at", "updated_at"]));
+    }
+  });
+
   it("stamps updated_at with the current time on update", () => {
     const stamps = tables.flatMap((table) =>
       Object.values(getTableColumns(table)).flatMap((column) =>
@@ -50,7 +59,7 @@ describe("schema", () => {
       ),
     );
 
-    expect(stamps).toHaveLength(5);
+    expect(stamps).toHaveLength(8);
     expect(stamps.every((stamp) => stamp instanceof Date)).toBe(true);
   });
 });

@@ -85,6 +85,13 @@ user has their own; saving copies nothing, so the videos stay whatever the
 playlist holds on YouTube.
 _Avoid_: favourite, bookmark, library (that is the whole collection)
 
+**Playlist Search**:
+A search that returns only **Playlists**. YouTube matches them by name and
+description, not by the videos they hold, so most will contain what was
+searched for, but not all. It can be started from the **Playing** video, using
+its title as the search.
+_Avoid_: playlist filter, find in playlists
+
 **Library**:
 Everything a user keeps in **Music**: their **Subscriptions**, **Saved
 Playlists**, **Watch Later** and history. Each user has their own.

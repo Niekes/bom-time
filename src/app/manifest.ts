@@ -8,8 +8,8 @@ const manifest = (): MetadataRoute.Manifest => ({
   short_name: "Bom Time",
   start_url: ROUTES.music,
   display: "standalone",
-  background_color: "#6366f1",
-  theme_color: "#6366f1",
+  background_color: "#3c1765",
+  theme_color: "#3c1765",
   icons: [192, 512].flatMap((size) =>
     (["any", "maskable"] as const).map((purpose) => ({
       src: `/icon-${String(size)}.png`,

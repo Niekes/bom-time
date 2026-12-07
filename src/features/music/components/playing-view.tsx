@@ -11,6 +11,7 @@ import {
   AppAudioPlayerSeek,
   AppAudioPlayerTime,
 } from "@/components/app-audio-player";
+import { AppButton } from "@/components/app-button";
 import { AppSkeleton } from "@/components/app-skeleton";
 import { ROUTES } from "@/const/routes";
 import { DownloadButtons } from "@/features/music/components/download-buttons";
@@ -125,18 +126,28 @@ const Heading = ({ video, local }: { video: Video | null; local: boolean }) => {
 };
 
 /** Watch Later, Download, Local Copies and the description: all need the server. */
-const VideoActions = ({ video }: { video: Video }) => (
-  <>
-    <div className="mt-6 flex flex-wrap gap-2">
-      <WatchLaterButton video={video} />
-      <DownloadButtons videoId={video.videoId} />
-      <LocalCopyButtons video={video} />
-    </div>
-    <div className="mt-4">
-      <VideoDescription text={video.description} />
-    </div>
-  </>
-);
+const VideoActions = ({ video }: { video: Video }) => {
+  const t = useTranslations();
+  return (
+    <>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <WatchLaterButton video={video} />
+        <AppButton variant="outline" size="sm" asChild>
+          <Link
+            href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
+          >
+            {t("music.findPlaylists")}
+          </Link>
+        </AppButton>
+        <DownloadButtons videoId={video.videoId} />
+        <LocalCopyButtons video={video} />
+      </div>
+      <div className="mt-4">
+        <VideoDescription text={video.description} />
+      </div>
+    </>
+  );
+};
 
 // The lists without a title of their own, named in the user's language
 const LIST_NAMES = {

@@ -7,13 +7,13 @@ import type { SearchPage } from "@/features/music/types/search";
 import { fetchJson } from "@/lib/fetch-json";
 import { queryKeys } from "@/lib/query-keys";
 
-/** YouTube search results, a page at a time ("load more"). */
-export const useSearch = (query: string) =>
+/** YouTube search results, a page at a time ("load more"); playlists only in a Playlist Search. */
+export const useSearch = (query: string, type?: "playlist") =>
   useInfiniteQuery({
-    queryKey: queryKeys.music.search(query).queryKey,
+    queryKey: queryKeys.music.search(query, type).queryKey,
     queryFn: ({ pageParam }) =>
       fetchJson<SearchPage>(
-        `${ROUTES.musicSearchApi}?${new URLSearchParams({ q: query, page: String(pageParam) })}`,
+        `${ROUTES.musicSearchApi}?${new URLSearchParams({ q: query, page: String(pageParam), ...(type && { type }) })}`,
       ),
     initialPageParam: 1,
     getNextPageParam: (last) => last.next ?? undefined,

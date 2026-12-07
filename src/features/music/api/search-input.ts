@@ -8,4 +8,6 @@ export const MAX_QUERY_LENGTH = 200;
 export const searchInput = z.object({
   q: z.string().trim().min(1).max(MAX_QUERY_LENGTH),
   page: z.coerce.number().int().min(1).max(MAX_SEARCH_PAGE).default(1),
+  // Playlist Search; absent searches everything
+  type: z.literal("playlist").optional(),
 });

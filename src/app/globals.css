@@ -8,12 +8,13 @@
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
-  /* Tailwind's default stack names Roboto, which shaka-player declares as a web font on
-     fonts.gstatic.com, so a glyph the system font lacks (an emoji) made the browser ask Google.
-     Android's system-ui is Roboto anyway. */
+  /* Geist is self-hosted by next/font (src/app/layout.tsx). Tailwind's default stack names Roboto,
+     which shaka-player declares as a web font on fonts.gstatic.com, so a glyph the fallbacks lack
+     (an emoji) made the browser ask Google. Android's system-ui is Roboto anyway. */
   --font-sans:
-    system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", Arial, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans",
+    Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -33,7 +34,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   /* Konsta reads its brand colour only as hex: --primary (light) in sRGB, kept equal by globals.test.ts */
-  --color-brand-primary: #6264ef;
+  --color-brand-primary: #3c1765;
   /* Konsta's iOS surfaces, glass and font follow our tokens, in light and dark alike */
   --color-ios-light-surface: var(--background);
   --color-ios-dark-surface: var(--background);
@@ -54,27 +55,27 @@
 
 :root {
   color-scheme: light dark;
-  --radius: 0.5rem;
-  /* tweakcn Clean Slate theme (colours and radius): indigo accent on slate.
-     Light primary and destructive are darkened from the theme to keep text at WCAG AA 4.5:1. */
-  --background: oklch(0.9842 0.0034 247.8575);
-  --foreground: oklch(0.2795 0.0368 260.031);
+  --radius: 1rem;
+  /* tweakcn Meta Mask Geist theme (colours and radius): deep purple and orange on warm white.
+     Light muted-foreground and destructive are darkened from the theme to keep text at WCAG AA 4.5:1. */
+  --background: oklch(0.9903 0.0058 59.6542);
+  --foreground: oklch(0.2161 0.0061 56.0434);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2795 0.0368 260.031);
+  --card-foreground: oklch(0.2161 0.0061 56.0434);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2795 0.0368 260.031);
-  --primary: oklch(0.58 0.2041 277.1173);
+  --popover-foreground: oklch(0.2161 0.0061 56.0434);
+  --primary: oklch(0.3084 0.1285 300.5672);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.9276 0.0058 264.5313);
-  --secondary-foreground: oklch(0.3729 0.0306 259.7328);
-  --muted: oklch(0.967 0.0029 264.5419);
-  --muted-foreground: oklch(0.551 0.0234 264.3637);
-  --accent: oklch(0.9299 0.0334 272.7879);
-  --accent-foreground: oklch(0.3729 0.0306 259.7328);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.8717 0.0093 258.3382);
-  --input: oklch(0.8717 0.0093 258.3382);
-  --ring: oklch(0.5854 0.2041 277.1173);
+  --secondary: oklch(0.6898 0.1843 39.8518);
+  --secondary-foreground: oklch(0 0 0);
+  --muted: oklch(0.9699 0.0013 106.4238);
+  --muted-foreground: oklch(0.54 0.0116 58.0708);
+  --accent: oklch(0.9691 0.0161 293.7558);
+  --accent-foreground: oklch(0.3084 0.1285 300.5672);
+  --destructive: oklch(0.56 0.2078 25.3313);
+  --border: oklch(0.9232 0.0026 48.7171);
+  --input: oklch(0.951 0.011 54.4954);
+  --ring: oklch(0.3084 0.1285 300.5672);
   /* Konsta's glass panes: see-through, opaque for users who reduce transparency */
   --glass: color-mix(in oklab, var(--background) 70%, transparent);
 }
@@ -85,26 +86,27 @@
   }
 }
 
+/* Dark primary and destructive are lightened from the theme to keep text at WCAG AA 4.5:1 */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.2077 0.0398 265.7549);
-    --foreground: oklch(0.9288 0.0126 255.5078);
-    --card: oklch(0.2795 0.0368 260.031);
-    --card-foreground: oklch(0.9288 0.0126 255.5078);
-    --popover: oklch(0.2795 0.0368 260.031);
-    --popover-foreground: oklch(0.9288 0.0126 255.5078);
-    --primary: oklch(0.6801 0.1583 276.9349);
-    --primary-foreground: oklch(0.2077 0.0398 265.7549);
-    --secondary: oklch(0.3351 0.0331 260.912);
-    --secondary-foreground: oklch(0.8717 0.0093 258.3382);
-    --muted: oklch(0.2427 0.0381 259.9437);
-    --muted-foreground: oklch(0.7137 0.0192 261.3246);
-    --accent: oklch(0.3729 0.0306 259.7328);
-    --accent-foreground: oklch(0.8717 0.0093 258.3382);
-    --destructive: oklch(0.6368 0.2078 25.3313);
-    --border: oklch(0.4461 0.0263 256.8018);
-    --input: oklch(0.4461 0.0263 256.8018);
-    --ring: oklch(0.6801 0.1583 276.9349);
+    --background: oklch(0.1985 0.0446 303.5739);
+    --foreground: oklch(0.9789 0.0013 106.4235);
+    --card: oklch(0.2417 0.0574 302.311);
+    --card-foreground: oklch(0.9789 0.0013 106.4235);
+    --popover: oklch(0.2417 0.0574 302.311);
+    --popover-foreground: oklch(0.9789 0.0013 106.4235);
+    --primary: oklch(0.65 0.2189 292.7172);
+    --primary-foreground: oklch(0.1985 0.0446 303.5739);
+    --secondary: oklch(0.7073 0.1817 40.3193);
+    --secondary-foreground: oklch(0.1985 0.0446 303.5739);
+    --muted: oklch(0.221 0.0513 303.8025);
+    --muted-foreground: oklch(0.7161 0.0091 56.259);
+    --accent: oklch(0.3781 0.0761 302.8373);
+    --accent-foreground: oklch(0.9789 0.0013 106.4235);
+    --destructive: oklch(0.66 0.2152 27.325);
+    --border: oklch(0.3214 0.0666 302.7743);
+    --input: oklch(0.3214 0.0666 302.7743);
+    --ring: oklch(0.65 0.2189 292.7172);
   }
 }
 
