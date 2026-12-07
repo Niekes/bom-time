@@ -38,7 +38,6 @@ const SearchPage = async ({ searchParams }: Props) => {
       back={ROUTES.musicSearch}
       up
       pinned={box}
-      className="max-w-5xl"
     >
       <SearchPanel key={`${type ?? "all"}:${query}`} query={query} type={type} />
     </AppPage>

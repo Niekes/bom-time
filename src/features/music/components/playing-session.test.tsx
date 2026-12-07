@@ -217,8 +217,8 @@ describe("PlayingSession: before the details arrive", () => {
     );
 
     expect(
-      screen.getByRole<HTMLInputElement>("checkbox", { name: "Zufällige Reihenfolge" }).checked,
-    ).toBe(true);
+      screen.getByRole("button", { name: "Zufällige Reihenfolge" }).getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 });
 
@@ -239,16 +239,14 @@ describe("PlayingSession: Shuffle", () => {
       { ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: playlist("PL-1") },
       true,
     );
-    const toggle = screen.getByRole<HTMLInputElement>("checkbox", {
-      name: "Zufällige Reihenfolge",
-    });
+    const toggle = screen.getByRole("button", { name: "Zufällige Reihenfolge" });
 
-    expect(toggle.checked).toBe(true);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
     player.onSkip?.(1);
     expect(play).toHaveBeenLastCalledWith("c", "PL-1");
 
     fireEvent.click(toggle);
-    expect(toggle.checked).toBe(false);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
     player.onSkip?.(1);
     expect(play).toHaveBeenLastCalledWith("b", "PL-1");
   });

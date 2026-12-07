@@ -7,7 +7,7 @@ import { SavedVideosPanel } from "@/features/music/components/saved-videos-panel
 const MusicPage = () => {
   const t = useTranslations();
   return (
-    <AppPage title={t("nav.home")} className="max-w-5xl">
+    <AppPage title={t("nav.home")}>
       <RecentlyPlayed />
       <h2 className="mb-4 text-lg font-semibold">{t("music.savedVideosTitle")}</h2>
       <SavedVideosPanel />

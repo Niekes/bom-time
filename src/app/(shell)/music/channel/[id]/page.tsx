@@ -18,7 +18,7 @@ const ChannelPage = async ({ params }: { params: Promise<{ id: string }> }) => {
     );
   }
   return (
-    <AppPage title={result.channel.name} back={ROUTES.music} className="max-w-5xl">
+    <AppPage title={result.channel.name} back={ROUTES.music}>
       <ChannelPanel channel={result.channel} />
     </AppPage>
   );

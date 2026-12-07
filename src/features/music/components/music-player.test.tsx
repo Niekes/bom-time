@@ -623,12 +623,14 @@ const fakeMediaSession = () => {
   return { handlers, session };
 };
 
+const dropMediaSession = () => {
+  Reflect.deleteProperty(navigator, "mediaSession");
+  vi.unstubAllGlobals();
+  vi.stubGlobal("fetch", fetchMock);
+};
+
 describe("MusicPlayer: lock screen", () => {
-  afterEach(() => {
-    Reflect.deleteProperty(navigator, "mediaSession");
-    vi.unstubAllGlobals();
-    vi.stubGlobal("fetch", fetchMock);
-  });
+  afterEach(dropMediaSession);
 
   it("shows the video on the lock screen with working controls", () => {
     const { handlers, session } = fakeMediaSession();
@@ -649,10 +651,6 @@ describe("MusicPlayer: lock screen", () => {
     session.metadata = null;
     fireEvent(video, new Event("playing"));
     expect(session.metadata).toMatchObject({ init: { title: "Never Gonna Give You Up" } });
-    handlers.get("seekforward")?.({ action: "seekforward" });
-    expect(video.currentTime).toBe(40);
-    handlers.get("seekbackward")?.({ action: "seekbackward", seekOffset: 50 });
-    expect(video.currentTime).toBe(0);
     handlers.get("seekto")?.({ action: "seekto", seekTime: 100 });
     expect(video.currentTime).toBe(100);
     handlers.get("seekto")?.({ action: "seekto" });
@@ -668,16 +666,42 @@ describe("MusicPlayer: lock screen", () => {
   });
 });
 
-describe("MusicPlayer: lock screen in a list", () => {
-  it("drops the 10-second skips when playing from a list, so iOS shows next and previous", () => {
+describe("MusicPlayer: lock screen without a list", () => {
+  afterEach(dropMediaSession);
+
+  it("offers previous and next, never the 10-second skips, for a single video too", () => {
     const { handlers } = fakeMediaSession();
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} onSkip={() => true} />, {
-      wrapper: IntlWrapper,
-    });
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    const video = document.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "currentTime", { value: 30, writable: true });
+    // iOS would show the skips in place of next and previous
     expect(handlers.has("seekforward") || handlers.has("seekbackward")).toBe(false);
+    handlers.get("previoustrack")?.({ action: "previoustrack" });
+    expect(video.currentTime).toBe(0);
+    // Before the stream is in its length is unknown, so next leaves it be
+    handlers.get("nexttrack")?.({ action: "nexttrack" });
+    expect(video.currentTime).toBe(0);
+    Object.defineProperty(video, "duration", { value: 200 });
+    handlers.get("nexttrack")?.({ action: "nexttrack" });
+    expect(video.currentTime).toBe(200);
   });
 
-  it("adds next and previous when playing from a list; previous on the first video restarts it", () => {
+  it("waits with next and previous until the details say whether it plays from a list", () => {
+    const { handlers } = fakeMediaSession();
+    render(<MusicPlayer videoId={ID} video={null} segments={[]} />, { wrapper: IntlWrapper });
+    const video = document.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "currentTime", { value: 30, writable: true });
+    Object.defineProperty(video, "duration", { value: 200 });
+    handlers.get("nexttrack")?.({ action: "nexttrack" });
+    handlers.get("previoustrack")?.({ action: "previoustrack" });
+    expect(video.currentTime).toBe(30);
+  });
+});
+
+describe("MusicPlayer: lock screen in a list", () => {
+  afterEach(dropMediaSession);
+
+  it("plays the next and previous video; at either end it restarts or ends this one", () => {
     const { handlers } = fakeMediaSession();
     const onSkip = vi.fn<(step: 1 | -1) => boolean>((step) => step === 1);
     render(<MusicPlayer videoId={ID} video={meta()} segments={[]} onSkip={onSkip} />, {
@@ -693,6 +717,10 @@ describe("MusicPlayer: lock screen in a list", () => {
     handlers.get("previoustrack")?.({ action: "previoustrack" });
     expect(onSkip).toHaveBeenLastCalledWith(-1);
     expect(listed.currentTime).toBe(0);
+    Object.defineProperty(listed, "duration", { value: 200 });
+    onSkip.mockReturnValueOnce(false);
+    handlers.get("nexttrack")?.({ action: "nexttrack" });
+    expect(listed.currentTime).toBe(200);
   });
 });
 

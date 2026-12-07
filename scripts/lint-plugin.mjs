@@ -68,7 +68,7 @@ export const HARD_CODED_TEXT = [
 // Inputs and buttons share one height, 44px (Apple's smallest touch target): form controls come
 // only from the app-* wrappers, which own that height
 const CONTROL_MESSAGE =
-  "Use AppButton, AppInput, AppSelect, AppToggle or AppChoiceList from @/components/app-*.";
+  "Use AppButton, AppInput, AppSelect or AppChoiceList from @/components/app-*.";
 export const HOUSE_CONTROLS = [
   {
     selector: "JSXOpeningElement[name.name=/^(button|select|textarea)$/]",

@@ -67,7 +67,7 @@ _Avoid_: background mode, podcast mode
 **Now Playing**:
 The phone's own display of what is playing, on the lock screen, in the control
 center and in the Dynamic Island: the video's title, its **Channel** and its
-thumbnail, with play, pause and seeking.
+thumbnail, with play, pause, previous and next, and seeking along its bar.
 _Avoid_: lock-screen player, start screen (for this display; the home screen is where the app is installed)
 
 **Speaker**:
@@ -126,6 +126,16 @@ The one video a user is currently playing from **Music**. It keeps playing on
 every page of the app and only stops when the user stops it, picks another
 video or signs out.
 _Avoid_: now playing (that is the phone's own display), current track, player, queue
+
+**Mini Bar**:
+The small bar floating above the tab bar on every page while something is **Playing**: what plays,
+play or pause and next. A tap on it opens the **Playing View**.
+_Avoid_: mini player, player
+
+**Playing View**:
+The large view of what is **Playing**, opened from the **Mini Bar**: the cover, the controls, the
+list it plays from and what can be done with the video.
+_Avoid_: full player, now playing, player, sheet (that is how it is drawn, not what it is)
 
 **Autoplay**:
 Going on to the next video by itself when one ends, but only while playing
