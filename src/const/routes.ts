@@ -11,14 +11,11 @@ export const ROUTES = {
   musicChannel: "/music/channel",
   // The Library opens on the Saved Playlists; its other sections sit below it
   musicLibrary: "/music/library",
-  musicSavedVideos: "/music/library/songs",
-  musicSubscriptions: "/music/library/subscriptions",
+  musicSavedVideos: "/music/library/favorites",
   musicHistory: "/music/library/history",
   musicOnDevice: "/music/library/on-device",
   // + /<playlist id>
   musicPlaylist: "/music/playlist",
-  // + /<folder id>
-  musicFolder: "/music/folder",
   // The authenticated proxy to Invidious (ADR 0006)
   musicStream: "/api/music/stream",
   musicSearchApi: "/api/music/search",
@@ -27,17 +24,13 @@ export const ROUTES = {
   musicChannelApi: "/api/music/channel",
   // + /<video id> for one entry
   musicProgressApi: "/api/music/progress",
-  // + /<channel id> to subscribe or unsubscribe
-  musicSubscriptionsApi: "/api/music/subscriptions",
-  musicFeedApi: "/api/music/feed",
   // + /<video id>?list=<list id>: what Playing needs to play the video
   musicPlayingApi: "/api/music/playing",
-  // + /<video id> to add, move (PATCH) or remove
+  // + /<video id> to add or remove
   musicSavedVideosApi: "/api/music/saved-videos",
-  // + /<playlist id> to save, move (PATCH) or remove
+  // + /<playlist id> to save or remove
   musicPlaylistsApi: "/api/music/playlists",
-  // + /<folder id> to move (PATCH) or delete
-  musicFoldersApi: "/api/music/folders",
-  // + /<video id> for its Downloads, + /<video id>/<video|audio> to build (PUT) or save (GET)
+  // + /<video id> for what the server can build, + /<video id>/<video|audio> to build (PUT) or
+  // copy (GET): the file a Local Copy is copied from (ADR 0009)
   musicDownloadApi: "/api/music/download",
 } as const;

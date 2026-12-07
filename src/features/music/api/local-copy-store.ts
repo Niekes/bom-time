@@ -31,8 +31,11 @@ export type LocalCopy = LocalCopyMeta & { stored: number; size: number | null };
 // The sidecar: the size and ETag of the server's file the bytes came from
 type Entry = LocalCopyMeta & { size: number | null; etag: string | null };
 
-/** How a transfer ended; a cancelled one throws instead. */
-export type TransferResult = "done" | "no-space" | "failed";
+/**
+ * How a transfer ended: "failed" may work later (no network), "unavailable" never will (the server
+ * cannot build the video). A cancelled one throws instead.
+ */
+export type TransferResult = "done" | "no-space" | "failed" | "unavailable";
 
 // Each chunk is committed on its own: a lost connection costs at most one chunk
 const CHUNK = 8_000_000;
@@ -79,7 +82,10 @@ export const listLocalCopies = async (): Promise<LocalCopy[]> => {
   const copies: LocalCopy[] = [];
   for await (const name of dir.keys()) {
     if (!name.endsWith(ENTRY)) continue;
-    const { size, etag: _etag, ...meta } = await readEntry(dir, name.slice(0, -ENTRY.length));
+    // One unreadable entry hides only itself, not every copy
+    const entry = await readEntry(dir, name.slice(0, -ENTRY.length)).catch(() => null);
+    if (!entry) continue;
+    const { size, etag: _etag, ...meta } = entry;
     // A piece being written can lock the file for a moment: then it counts as empty
     const stored = await (await dataOf(dir, nameOf(meta))).getFile().then(
       (file) => file.size,
@@ -188,8 +194,10 @@ const entries = async () => {
   const dir = await folder();
   const found: { dir: FileSystemDirectoryHandle; entry: Entry }[] = [];
   for await (const name of dir.keys()) {
-    if (name.endsWith(ENTRY))
-      found.push({ dir, entry: await readEntry(dir, name.slice(0, -ENTRY.length)) });
+    const entry = name.endsWith(ENTRY)
+      ? await readEntry(dir, name.slice(0, -ENTRY.length)).catch(() => null)
+      : null;
+    if (entry) found.push({ dir, entry });
   }
   return found;
 };
@@ -199,6 +207,18 @@ export const completeLocalCopies = async () => {
   for (const { dir, entry } of await entries()) {
     const next = await completed(entry).catch(() => entry);
     if (next !== entry) await writeEntry(dir, next);
+  }
+};
+
+/** Writes an empty entry for each copy that has none, so a reload goes on with all of them. */
+export const planLocalCopies = async (metas: LocalCopyMeta[]) => {
+  const dir = await folder();
+  for (const meta of metas) {
+    const exists = await dir.getFileHandle(nameOf(meta) + ENTRY).then(
+      () => true,
+      () => false,
+    );
+    if (!exists) await writeEntry(dir, { ...meta, size: null, etag: null });
   }
 };
 
@@ -273,7 +293,7 @@ const handle = async (
   stored: number,
   { dir, meta, signal }: Context,
 ): Promise<Entry | Exclude<TransferResult, "done">> => {
-  if (response.status === 404) return (await built(meta, signal)) ? entry : "failed";
+  if (response.status === 404) return (await built(meta, signal)) ? entry : "unavailable";
   const etag = response.headers.get("etag");
   if (response.status === 200 && entry.etag) {
     // If-Range missed: the file was built anew, so the bytes so far belong to another file

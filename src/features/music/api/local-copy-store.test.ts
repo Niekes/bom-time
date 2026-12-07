@@ -6,6 +6,7 @@ import {
   deleteLocalCopy,
   listLocalCopies,
   localPlaying,
+  planLocalCopies,
   playableCopy,
   transfer,
 } from "@/features/music/api/local-copy-store";
@@ -218,13 +219,13 @@ describe("transfer, with the server's file missing", () => {
     expect(fetchMock).toHaveBeenCalledWith(URL_AUDIO, { method: "PUT" });
   });
 
-  it("fails when the server cannot build the file", async () => {
+  it("ends as unavailable when the server cannot build the file", async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json({ error: "Not built" }, { status: 404 }))
       .mockResolvedValueOnce(Response.json({ state: "failed" }))
       .mockResolvedValueOnce(Response.json({ video: null, audio: null }));
 
-    expect(await run().result).toBe("failed");
+    expect(await run().result).toBe("unavailable");
   });
 
   it("stops waiting for the build when cancelled", async () => {
@@ -433,5 +434,36 @@ describe("completeLocalCopies", () => {
     expect(await listLocalCopies()).toEqual([
       { ...META, authorId: "UCrick", segments: [SEGMENT], stored: 0, size: 1 },
     ]);
+  });
+});
+
+describe("planLocalCopies", () => {
+  it("writes an empty entry for each copy without one, and leaves the others", async () => {
+    const other = { ...META, videoId: "oHg5SJYRHA0" };
+    files.set(
+      "dQw4w9WgXcQ-audio.json",
+      new Blob([JSON.stringify({ ...META, size: 5, etag: '"a"' })]),
+    );
+
+    await planLocalCopies([META, other]);
+
+    expect(await listLocalCopies()).toEqual([
+      { ...META, stored: 0, size: 5 },
+      { ...other, stored: 0, size: null },
+    ]);
+  });
+});
+
+describe("an unreadable entry", () => {
+  it("hides only itself from the list and from completing", async () => {
+    files.set("broken-audio.json", new Blob(["{"]));
+    files.set(
+      "dQw4w9WgXcQ-audio.json",
+      new Blob([JSON.stringify({ ...META, size: 1, etag: null })]),
+    );
+
+    expect(await listLocalCopies()).toEqual([{ ...META, stored: 0, size: 1 }]);
+    await completeLocalCopies();
+    expect(playingMock).toHaveBeenCalledOnce();
   });
 });

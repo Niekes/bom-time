@@ -1,17 +1,16 @@
 import { useTranslations } from "next-intl";
 
 import { AppPage } from "@/components/app-page";
-import { FeedPanel } from "@/features/music/components/feed-panel";
-import { FolderLinks } from "@/features/music/components/folder-links";
 import { RecentlyPlayed } from "@/features/music/components/recently-played";
+import { SavedVideosPanel } from "@/features/music/components/saved-videos-panel";
 
 const MusicPage = () => {
   const t = useTranslations();
   return (
-    <AppPage title={t("nav.feed")}>
+    <AppPage title={t("nav.home")}>
       <RecentlyPlayed />
-      <FolderLinks parentId={null} />
-      <FeedPanel />
+      <h2 className="mb-4 text-lg font-semibold">{t("music.savedVideosTitle")}</h2>
+      <SavedVideosPanel />
     </AppPage>
   );
 };

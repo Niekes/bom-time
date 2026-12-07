@@ -5,7 +5,7 @@ const WATCHED = 0.95;
 export type Saved = { position: number; duration: number };
 
 /** Whether the user has seen the video to the end. */
-export const isWatched = ({ position, duration }: Saved) => position >= WATCHED * duration;
+const isWatched = ({ position, duration }: Saved) => position >= WATCHED * duration;
 
 /** Where a video starts: the saved position, or 0 when there is none or it was watched. */
 export const resumeAt = (saved: Saved | null) => (!saved || isWatched(saved) ? 0 : saved.position);
