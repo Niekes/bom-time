@@ -64,6 +64,7 @@ export const pt: Messages = {
     resultsFor: "Resultados para “{query}”",
     noResults: "Nenhum resultado para esta pesquisa.",
     searchFilter: "Filtro da pesquisa",
+    recentlyPlayed: "Tocadas recentemente",
     allResults: "Tudo",
     playlistsOnly: "Playlists",
     findPlaylists: "Playlists com este vídeo",

@@ -63,6 +63,7 @@ export const de = {
     resultsFor: "Ergebnisse für „{query}“",
     noResults: "Keine Ergebnisse für diese Suche.",
     searchFilter: "Suchfilter",
+    recentlyPlayed: "Zuletzt gehört",
     allResults: "Alles",
     playlistsOnly: "Playlists",
     findPlaylists: "Playlists mit diesem Video",
