@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 import { germanTranslations } from "@/lib/i18n/test-translations";
@@ -26,7 +26,15 @@ vi.mock("@/app/(shell)/dashboard/sign-out-button", () => ({
   SignOutButton: () => <button type="button" aria-label="sign-out" />,
 }));
 
+vi.mock("@/features/profile/components/build-info", () => ({
+  BuildInfo: ({ page }: { page?: string }) => <p data-testid="build">{page}</p>,
+}));
+
 const { default: ProfilePage } = await import("@/app/(shell)/dashboard/profile/page");
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("ProfilePage", () => {
   it("frames the profile panel, the user's Theme and Skip Segment kinds, the passkeys and sign-out", async () => {
@@ -39,6 +47,14 @@ describe("ProfilePage", () => {
     expect(screen.getByTestId("theme").textContent).toBe("dark");
     expect(screen.getByTestId("skip").textContent).toBe("intro");
     expect(screen.getByRole("button", { name: "sign-out" })).toBeTruthy();
+  });
+
+  it("shows the Build this page was rendered with", async () => {
+    vi.stubEnv("NEXT_DEPLOYMENT_ID", "abc1234-1765000000");
+    mockGetUser.mockResolvedValue(null);
+    render(await ProfilePage(), { wrapper: IntlWrapper });
+
+    expect(screen.getByTestId("build").textContent).toBe("abc1234-1765000000");
   });
 
   it("shows System and no kinds without a session (the proxy sends visitors away first)", async () => {

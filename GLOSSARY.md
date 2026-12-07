@@ -42,6 +42,12 @@ It replaces the running app without asking whenever that interrupts no one;
 while a user is busy, the app offers it with a button instead.
 _Avoid_: refresh, upgrade, release, new version
 
+**Build**:
+One deploy of Bom Time, named by the commit it was made from and when it was
+made. The page you're on, the server and the phone's offline support can each
+run a different Build until an **Update** brings them together.
+_Avoid_: version (in conversation; fine as the UI label), release, deployment
+
 **Music**:
 The part of Bom Time for listening to YouTube videos without YouTube's ads,
 with skip segments jumped over. It plays only the sound, never the picture; it

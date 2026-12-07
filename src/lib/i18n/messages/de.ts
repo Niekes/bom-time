@@ -50,6 +50,8 @@ export const de = {
     deletePasskey: "{name} löschen",
     lastPasskey: "Deinen letzten Passkey kannst du nicht löschen.",
     passkeyFailed: "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    builds: "Version · Seite {page} · Server {server} · Service Worker {worker}",
+    noBuild: "—",
   },
   music: {
     title: "Musik",

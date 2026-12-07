@@ -19,8 +19,11 @@ useful to show.
 - Bom Time stays online-only: no service worker, nothing precached. Offline,
   the browser's normal network error shows.
 - Each build gets Next's deployment ID: `pnpm build` sets
-  `NEXT_DEPLOYMENT_ID` to the build time, once, so every build worker sees the
-  same value and the standalone server keeps it. Next then reloads instead of
+  `NEXT_DEPLOYMENT_ID` to `<short commit>-<build time>`, once, so every build
+  worker sees the same value and the standalone server keeps it. The commit
+  says which code a **Build** is; the time tells two builds of it apart. The
+  Profile page shows the Build of the page, the server and the service worker
+  side by side (amended 2026-12-07). Next then reloads instead of
   navigating when the page's build differs from the server's. The root layout
   reads the ID on the server and hands it to the page, so no client code reads
   the environment.

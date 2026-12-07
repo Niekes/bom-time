@@ -52,6 +52,8 @@ export const pt: Messages = {
     deletePasskey: "Excluir {name}",
     lastPasskey: "Você não pode excluir sua última passkey.",
     passkeyFailed: "Não deu certo. Tente de novo.",
+    builds: "Versão · Página {page} · Servidor {server} · Service Worker {worker}",
+    noBuild: "—",
   },
   music: {
     title: "Música",
