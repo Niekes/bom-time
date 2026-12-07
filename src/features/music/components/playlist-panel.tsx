@@ -41,9 +41,7 @@ export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
         <p className="text-sm">{t("music.playlistCapped", { max: cappedAt })}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <AppButton size="sm" onClick={play}>
-          {t("music.play")}
-        </AppButton>
+        <AppButton onClick={play}>{t("music.play")}</AppButton>
         <SavePlaylistButton playlist={{ playlistId, title, author }} />
         <KeepPlaylistButton playlist={playlist} />
       </div>

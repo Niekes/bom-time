@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { AppSelect } from "@/components/app-select";
 import { type Movable, useFolders, useMove } from "@/features/music/api/use-folders";
 import { folderPaths, isInside } from "@/features/music/utils/folder-tree";
 
@@ -27,15 +28,14 @@ export const MoveToFolder = ({ item, title, current }: Props) => {
     .map((folder) => ({ id: folder.id, path: paths.get(folder.id) as string }))
     .toSorted((a, b) => a.path.localeCompare(b.path));
   return (
-    <label className="grid gap-1 text-sm">
-      <span className="sr-only">{t("music.moveTo", { title })}</span>
-      <select
+    <div className="grid gap-1 text-sm">
+      <AppSelect
+        label={t("music.moveTo", { title })}
         value={current ?? ""}
         disabled={move.isPending}
         onChange={(event) => {
           move.mutate({ ...item, to: event.target.value || null });
         }}
-        className="min-h-11 rounded-md border bg-background px-2"
       >
         <option value="">{t("music.libraryTop")}</option>
         {targets.map((folder) => (
@@ -43,12 +43,12 @@ export const MoveToFolder = ({ item, title, current }: Props) => {
             {folder.path}
           </option>
         ))}
-      </select>
+      </AppSelect>
       {move.isError && (
         <span role="alert" className="text-destructive">
           {t("music.folderActionFailed")}
         </span>
       )}
-    </label>
+    </div>
   );
 };

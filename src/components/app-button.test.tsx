@@ -19,3 +19,17 @@ describe("AppButton", () => {
     expect(screen.getByRole("button").dataset.variant).toBe("destructive");
   });
 });
+
+describe("AppButton height", () => {
+  it("is 44px high, and 44px square as an icon button", () => {
+    render(
+      <>
+        <AppButton>Text</AppButton>
+        <AppButton size="icon" aria-label="Icon" />
+      </>,
+    );
+
+    expect(screen.getByRole("button", { name: "Text" }).className).toMatch(/\bh-11\b/);
+    expect(screen.getByRole("button", { name: "Icon" }).className).toMatch(/\bsize-11\b/);
+  });
+});

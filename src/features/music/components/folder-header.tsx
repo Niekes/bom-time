@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { AppButton } from "@/components/app-button";
 import { ROUTES } from "@/const/routes";
 import { useDeleteFolder } from "@/features/music/api/use-folders";
 import { MoveToFolder } from "@/features/music/components/move-to-folder";
@@ -23,7 +24,7 @@ export const FolderHeader = ({ folder }: { folder: Folder }) => {
           title={folder.name}
           current={folder.parentId}
         />
-        <button
+        <AppButton
           type="button"
           disabled={remove.isPending}
           onClick={() => {
@@ -33,10 +34,11 @@ export const FolderHeader = ({ folder }: { folder: Folder }) => {
               },
             });
           }}
-          className="min-h-11 rounded-md border px-4 text-sm font-medium text-destructive hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+          variant="outline"
+          className="text-destructive"
         >
           {t("music.deleteFolder")}
-        </button>
+        </AppButton>
       </div>
       {remove.isError && (
         <p role="alert" className="w-full text-sm text-destructive">

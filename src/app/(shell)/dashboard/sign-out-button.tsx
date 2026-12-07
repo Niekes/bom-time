@@ -39,7 +39,6 @@ export const SignOutButton = () => {
       )}
       <AppButton
         variant="outline"
-        size="sm"
         onClick={() => {
           void signOut();
         }}

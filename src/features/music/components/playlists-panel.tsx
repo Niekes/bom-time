@@ -38,7 +38,6 @@ export const PlaylistsPanel = ({ folderId = null }: { folderId?: string | null }
           </Link>
           <AppButton
             variant="ghost"
-            size="sm"
             disabled={setSaved.isPending}
             aria-label={t("music.removePlaylist", { title: entry.title })}
             onClick={() => {

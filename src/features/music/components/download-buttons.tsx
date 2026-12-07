@@ -26,7 +26,6 @@ const OpenInSafari = () => {
     <>
       <AppButton
         variant="outline"
-        size="sm"
         onClick={() => {
           // Rejects when the user closes the share sheet: nothing to do then
           navigator.share({ url: window.location.href }).then(
@@ -69,20 +68,20 @@ const DownloadButton = ({
   const t = useTranslations();
   if (state === "building") {
     return (
-      <AppButton variant="outline" size="sm" disabled>
+      <AppButton variant="outline" disabled>
         {t("music.preparing")}
       </AppButton>
     );
   }
   if (state !== "ready") {
     return (
-      <AppButton variant="outline" size="sm" disabled={starting} onClick={onStart}>
+      <AppButton variant="outline" disabled={starting} onClick={onStart}>
         {label}
       </AppButton>
     );
   }
   return (
-    <AppButton variant="outline" size="sm" asChild>
+    <AppButton variant="outline" asChild>
       <a
         href={`${ROUTES.musicDownloadApi}/${videoId}/${kind}`}
         download

@@ -31,7 +31,6 @@ const PasskeyRow = ({
       </span>
       <AppButton
         variant="outline"
-        size="sm"
         disabled={disabled}
         aria-label={t("profile.deletePasskey", { name })}
         onClick={onDelete}
