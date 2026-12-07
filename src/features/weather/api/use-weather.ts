@@ -23,9 +23,10 @@ export const useWeather = (enabled: boolean) =>
     queryKey: queryKeys.weather.current.queryKey,
     queryFn: async () => {
       const { coords } = await currentPosition();
+      // Rounded here too (about a kilometre), so no log on the way holds the exact place
       const search = new URLSearchParams({
-        lat: String(coords.latitude),
-        lon: String(coords.longitude),
+        lat: coords.latitude.toFixed(2),
+        lon: coords.longitude.toFixed(2),
       });
       return fetchJson<Weather>(`/api/weather?${search}`);
     },

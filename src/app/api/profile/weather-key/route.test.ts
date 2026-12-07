@@ -1,15 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { mockGetUser, mockFetchWeather, mockSetKey } = vi.hoisted(() => ({
+const { mockGetUser, mockSave } = vi.hoisted(() => ({
   mockGetUser: vi.fn<() => Promise<unknown>>(),
-  mockFetchWeather: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-  mockSetKey: vi.fn<(userId: string, key: string | null) => Promise<void>>(),
+  mockSave: vi.fn<(userId: string, key: string | null, locale: string) => Promise<unknown>>(),
 }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
-vi.mock("@/features/weather/server/weather", () => ({
-  fetchWeather: mockFetchWeather,
-  setWeatherKey: mockSetKey,
-}));
+vi.mock("@/features/weather/server/weather", () => ({ saveWeatherKey: mockSave }));
 
 const { PUT } = await import("@/app/api/profile/weather-key/route");
 
@@ -27,7 +23,7 @@ const put = (body: unknown) =>
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetUser.mockResolvedValue({ id: "u1", locale: "de" });
-  mockFetchWeather.mockResolvedValue({ ok: true, weather: {} });
+  mockSave.mockResolvedValue({ ok: true });
 });
 
 describe("PUT /api/profile/weather-key", () => {
@@ -35,7 +31,7 @@ describe("PUT /api/profile/weather-key", () => {
     mockGetUser.mockResolvedValue(null);
 
     expect((await put({ key: KEY })).status).toBe(401);
-    expect(mockSetKey).not.toHaveBeenCalled();
+    expect(mockSave).not.toHaveBeenCalled();
   });
 
   it("rejects anything that is not an OpenWeather key", async () => {
@@ -43,34 +39,30 @@ describe("PUT /api/profile/weather-key", () => {
       expect((await put({ key })).status).toBe(400);
     }
     expect((await put({})).status).toBe(400);
-    expect(mockSetKey).not.toHaveBeenCalled();
+    expect(mockSave).not.toHaveBeenCalled();
   });
 
-  it("saves a key OpenWeather accepts, trimmed, and never answers with it", async () => {
+  it("saves the key trimmed, in the user's Language, and never answers with it", async () => {
     const res = await put({ key: ` ${KEY} ` });
 
     expect(await res.json()).toEqual({ saved: true });
-    expect(mockFetchWeather.mock.calls[0]?.[0]).toBe(KEY);
-    expect(mockSetKey).toHaveBeenCalledWith("u1", KEY);
+    expect(mockSave).toHaveBeenCalledWith("u1", KEY, "de");
   });
 
-  it("keeps a key OpenWeather refuses, or cannot check, out of the database", async () => {
-    mockFetchWeather.mockResolvedValueOnce({ ok: false, reason: "badKey" });
+  it("names why OpenWeather refused or could not check the key", async () => {
+    mockSave.mockResolvedValueOnce({ ok: false, reason: "badKey" });
     const refused = await put({ key: KEY });
     expect(refused.status).toBe(422);
     expect(await refused.json()).toEqual({ error: "badKey" });
 
-    mockFetchWeather.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
+    mockSave.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
     expect((await put({ key: KEY })).status).toBe(502);
-
-    expect(mockSetKey).not.toHaveBeenCalled();
   });
 
-  it("removes the key without asking OpenWeather", async () => {
+  it("removes the key", async () => {
     const res = await put({ key: null });
 
     expect(await res.json()).toEqual({ saved: false });
-    expect(mockSetKey).toHaveBeenCalledWith("u1", null);
-    expect(mockFetchWeather).not.toHaveBeenCalled();
+    expect(mockSave).toHaveBeenCalledWith("u1", null, "de");
   });
 });

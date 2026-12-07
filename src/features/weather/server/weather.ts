@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import type { weatherInput } from "@/features/weather/api/weather-input";
 import type { Weather, WeatherFailure } from "@/features/weather/types/weather";
 import { db } from "@/lib/db/drizzle";
 import { users } from "@/lib/db/schema";
@@ -13,7 +14,7 @@ const answerSchema = z.object({
   weather: z.tuple([skySchema]).rest(skySchema),
 });
 
-type Coords = { lat: number; lon: number };
+type Coords = z.infer<typeof weatherInput>;
 type WeatherResult = { ok: true; weather: Weather } | { ok: false; reason: WeatherFailure };
 
 /** The current Weather at the coordinates, from OpenWeather with the given key, cached for 10 minutes. */
@@ -71,7 +72,19 @@ export const getWeather = async (
   return key ? fetchWeather(key, coords, locale) : { ok: false, reason: "noKey" };
 };
 
-/** Saves the user's Weather Key, or removes it with null. */
-export const setWeatherKey = async (userId: string, key: string | null) => {
+/**
+ * Saves the user's Weather Key once OpenWeather accepts it (any place will do for the check), or
+ * removes it with null; a refused or unchecked key is never stored.
+ */
+export const saveWeatherKey = async (
+  userId: string,
+  key: string | null,
+  locale: string,
+): Promise<{ ok: true } | { ok: false; reason: WeatherFailure }> => {
+  if (key) {
+    const check = await fetchWeather(key, { lat: 0, lon: 0 }, locale);
+    if (!check.ok) return check;
+  }
   await db.update(users).set({ openweatherApiKey: key }).where(eq(users.id, userId));
+  return { ok: true };
 };

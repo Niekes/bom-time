@@ -6,7 +6,7 @@ vi.mock("@/lib/db/drizzle", () => ({ db: mocks.chain }));
 
 const mockFetch = vi.fn<typeof fetch>();
 
-const { fetchWeather, getWeather, hasWeatherKey, setWeatherKey } = await import("./weather");
+const { fetchWeather, getWeather, hasWeatherKey, saveWeatherKey } = await import("./weather");
 
 const asked = () => new URL(mockFetch.mock.calls[0]?.[0] as string);
 
@@ -110,11 +110,20 @@ describe("the user's Weather Key", () => {
     expect(await hasWeatherKey("u1")).toBe(false);
   });
 
-  it("saves and removes the key on the user's own row", async () => {
-    await setWeatherKey("u1", "mine");
-    await setWeatherKey("u1", null);
+  it("saves a key only once OpenWeather accepts it, and removes it without asking", async () => {
+    const sets = () =>
+      mocks.calls.filter((call) => call.method === "set").map((call) => call.args[0]);
+    mockFetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    expect(await saveWeatherKey("u1", "bad", "de")).toEqual({ ok: false, reason: "badKey" });
+    expect(sets()).toEqual([]);
 
-    const sets = mocks.calls.filter((call) => call.method === "set").map((call) => call.args[0]);
-    expect(sets).toEqual([{ openweatherApiKey: "mine" }, { openweatherApiKey: null }]);
+    mockFetch.mockResolvedValueOnce(Response.json(answer));
+    expect(await saveWeatherKey("u1", "mine", "de")).toEqual({ ok: true });
+    expect(asked().searchParams.get("appid")).toBe("bad");
+    expect(new URL(mockFetch.mock.calls[1]?.[0] as string).searchParams.get("appid")).toBe("mine");
+
+    expect(await saveWeatherKey("u1", null, "de")).toEqual({ ok: true });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(sets()).toEqual([{ openweatherApiKey: "mine" }, { openweatherApiKey: null }]);
   });
 });

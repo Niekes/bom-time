@@ -42,7 +42,7 @@ describe("WeatherPanel", () => {
     expect(await screen.findByText("8 °C")).toBeTruthy();
     expect(screen.getByText("Hamburg")).toBeTruthy();
     expect(screen.getByText("leichter Regen")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith("/api/weather?lat=53.5511&lon=9.9937", undefined);
+    expect(fetchMock).toHaveBeenCalledWith("/api/weather?lat=53.55&lon=9.99", undefined);
   });
 
   it("draws the sky: a moon on a clear night, haze for the rarer kinds", async () => {
