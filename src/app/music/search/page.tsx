@@ -9,11 +9,12 @@ import { SearchPanel } from "@/features/music/components/search-panel";
 import { youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
 import { watchPath } from "@/features/music/utils/paths";
 
-type Props = { searchParams: Promise<{ q?: string | string[] }> };
+type Props = { searchParams: Promise<{ q?: string | string[]; type?: string | string[] }> };
 
 const SearchPage = async ({ searchParams }: Props) => {
-  const { q } = await searchParams;
+  const { q, type: rawType } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
+  const type = rawType === "playlist" ? rawType : undefined;
   // A pasted YouTube link opens the video (with its playlist following) or the playlist
   const videoId = youtubeVideoId(query);
   const playlistId = youtubePlaylistId(query);
@@ -31,7 +32,7 @@ const SearchPage = async ({ searchParams }: Props) => {
       </Suspense>
       {query ? (
         <AppPage title={t("music.resultsFor", { query })} className="max-w-5xl">
-          <SearchPanel key={query} query={query} />
+          <SearchPanel key={`${type ?? "all"}:${query}`} query={query} type={type} />
         </AppPage>
       ) : (
         <AppPage title={t("music.search")}>

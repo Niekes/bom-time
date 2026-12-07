@@ -22,10 +22,10 @@ const Card = ({ item }: { item: SearchItem }) => {
   );
 };
 
-/** The results for one query: videos, channels and playlists, with "load more". */
-export const SearchPanel = ({ query }: { query: string }) => {
+/** The results for one query: videos, channels and playlists (or playlists only), with "load more". */
+export const SearchPanel = ({ query, type }: { query: string; type?: "playlist" | undefined }) => {
   const t = useTranslations();
-  const search = useSearch(query);
+  const search = useSearch(query, type);
 
   if (search.isPending) return <VideoGridSkeleton />;
   if (!search.data) return <p role="alert">{t("music.upstream")}</p>;

@@ -89,15 +89,17 @@ const results = async (params: Record<string, string>) => {
 
 /**
  * One page of YouTube search results through Invidious. YouTube's mixed results rarely hold
- * channels, so the first page opens with the best channel matches from a channel search.
+ * channels, so the first page opens with the best channel matches from a channel search;
+ * a Playlist Search asks for playlists alone.
  */
 export const searchYouTube = async (
   query: string,
   page: number,
+  type: "all" | "playlist" = "all",
 ): Promise<{ ok: true; page: SearchPage } | { ok: false }> => {
   const [mixed, channels] = await Promise.all([
-    results({ q: query, page: String(page), type: "all" }),
-    page === 1 ? results({ q: query, type: "channel" }) : [],
+    results({ q: query, page: String(page), type }),
+    page === 1 && type === "all" ? results({ q: query, type: "channel" }) : [],
   ]);
   if (!mixed) return { ok: false };
   const items = [

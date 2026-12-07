@@ -54,7 +54,7 @@ export const listProgress = async (userId: string): Promise<HistoryEntry[]> => {
     .where(eq(progress.userId, userId))
     .orderBy(desc(progress.updatedAt))
     .limit(HISTORY_LIMIT);
-  return rows.map(({ userId: _, updatedAt, ...entry }) => ({
+  return rows.map(({ userId: _, createdAt: __, updatedAt, ...entry }) => ({
     ...entry,
     watchedAt: updatedAt.toISOString(),
   }));

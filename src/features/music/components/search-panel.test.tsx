@@ -44,6 +44,18 @@ afterEach(() => {
 });
 
 describe("SearchPanel", () => {
+  it("asks for playlists only in a Playlist Search", async () => {
+    fetchMock.mockReturnValueOnce(answer({ items: [], next: null }));
+
+    render(<SearchPanel query="fado" type="playlist" />, { wrapper });
+
+    expect(await screen.findByText("Keine Ergebnisse für diese Suche.")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/music/search?q=fado&page=1&type=playlist",
+      undefined,
+    );
+  });
+
   it("lists channels and videos, each opening its page", async () => {
     fetchMock.mockReturnValueOnce(answer({ items: [CHANNEL, video("VGgIlLfVEmQ")], next: null }));
 

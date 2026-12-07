@@ -108,6 +108,13 @@ describe("PlayingSession", () => {
     expect(setOpen).toHaveBeenCalledWith(true);
   });
 
+  it("starts a Playlist Search with the video's title", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: null });
+
+    const link = screen.getByRole("link", { name: "Playlists mit diesem Video", hidden: true });
+    expect(link.getAttribute("href")).toBe("/music/search?q=Never+Gonna+Give+You+Up&type=playlist");
+  });
+
   it("plays a video alone: no next, and nothing after it ends", () => {
     session({ ok: true, video: VIDEO, segments: [], list: null });
 
