@@ -35,7 +35,11 @@ describe("RootLayout", () => {
   });
 
   it("gives each iOS device a start screen of its exact pixel size", () => {
-    const images = metadata.appleWebApp as { startupImage: { url: string; media: string }[] };
+    const images = metadata.appleWebApp as {
+      statusBarStyle: string;
+      startupImage: { url: string; media: string }[];
+    };
+    expect(images.statusBarStyle).toBe("default");
 
     // iOS only shows startup images with the legacy tag, which Next no longer renders itself
     expect(metadata.other).toEqual({ "apple-mobile-web-app-capable": "yes" });

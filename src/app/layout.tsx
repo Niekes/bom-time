@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   title: "Bom Time",
   appleWebApp: {
     title: "Bom Time",
+    // Asks iOS for an opaque status bar: the translucent one blurs further down than the safe area
+    statusBarStyle: "default",
     startupImage: SPLASH_DEVICES.map(([width, height, ratio]) => ({
       url: `/splash/${String(width * ratio)}x${String(height * ratio)}.png`,
       media: `(device-width: ${String(width)}px) and (device-height: ${String(height)}px) and (-webkit-device-pixel-ratio: ${String(ratio)}) and (orientation: portrait)`,
