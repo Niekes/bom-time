@@ -14,7 +14,7 @@ type Props = { segment: SkipSegment; onJumpBack: () => void; onHold: (held: bool
 export const SkipNotice = ({ segment, onJumpBack, onHold }: Props) => {
   const t = useTranslations();
   return (
-    <output className="absolute bottom-16 left-3 z-10 flex items-center gap-3 rounded-md bg-black/80 px-3 py-2 text-sm text-white">
+    <output className="flex items-center gap-3 rounded-md bg-black/80 px-3 py-2 text-sm text-white">
       {t("music.skipped", { kind: t(`music.kinds.${segment.category}`) })}
       <AppButton
         type="button"

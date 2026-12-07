@@ -30,10 +30,11 @@ component here uses Radix (`radix-ui`).
 - Base UI is accepted for this player only. Radix stays the default for every
   other component. The player's full view is no longer Base UI's `Drawer`
   but Konsta's Sheet as a native dialog (ADR 0018).
-- The **Playing View** takes the layout of audiocn's Music Player block
-  (https://www.audiocn.dev/docs/blocks/music-player), built from the installed
-  `audio-player` parts in a Konsta card; the block is not installed. It has no
-  waveform (a stream has no peaks to draw), no volume and no repeat.
+- The **Playing View** takes the look of audiocn's own player card
+  (https://audiocn.dev/docs/components/audio-player), frame included, so not a
+  Konsta card: the cover, title and channel, the seek bar between the times,
+  and its controls centred. It has no volume and no repeat; previous and next
+  sit around the 10-second skips, and Shuffle takes the volume's place.
 
 Rejected: rebuilding audiocn's look by hand on Radix (more code we own, and it
 drifts from upstream). Rejected for the full view: vaul (unmaintained since

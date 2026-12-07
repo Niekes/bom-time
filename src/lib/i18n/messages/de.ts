@@ -57,7 +57,6 @@ export const de = {
   },
   music: {
     title: "Musik",
-    views: "{count, plural, one {# Aufruf} other {# Aufrufe}}",
     playbackFailed:
       "Die Wiedergabe ist fehlgeschlagen. Lade die Seite neu, um es erneut zu versuchen.",
     unavailable:
@@ -114,6 +113,8 @@ export const de = {
     closePlaying: "Läuft gerade schließen",
     pause: "Pause",
     next: "Nächstes Video",
+    skipBack: "10 Sekunden zurück",
+    skipForward: "10 Sekunden vor",
     previous: "Vorheriges Video",
     keepPlaylist: "Alle aufs Gerät",
     keepingPlaylist: "Wird aufs Gerät geladen … {kept} von {total}",
