@@ -35,7 +35,8 @@ const plopfile = (plop) => {
   });
 
   plop.setGenerator("feature", {
-    description: "feature folder under src/features with a signed-in page under src/app/dashboard",
+    description:
+      "feature folder under src/features with a signed-in page under src/app/(shell)/dashboard",
     prompts: [
       {
         type: "input",
@@ -46,12 +47,12 @@ const plopfile = (plop) => {
     actions: [
       {
         type: "add",
-        path: "src/app/dashboard/{{kebabCase name}}/page.tsx",
+        path: "src/app/(shell)/dashboard/{{kebabCase name}}/page.tsx",
         templateFile: "plop-templates/feature/page.hbs",
       },
       {
         type: "add",
-        path: "src/app/dashboard/{{kebabCase name}}/page.test.tsx",
+        path: "src/app/(shell)/dashboard/{{kebabCase name}}/page.test.tsx",
         templateFile: "plop-templates/feature/page.test.hbs",
       },
       {
