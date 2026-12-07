@@ -88,9 +88,7 @@ const ShellLayout = ({ children }: { children: ReactNode }) => {
       {/* The build ID is read on the server, as in the root layout (docs/adr/0008) */}
       <OfflineSupport build={process.env.NEXT_DEPLOYMENT_ID} />
       {/* The tab bar covers the bottom: keep content clear of it */}
-      <main className="flex flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom,0px))]">
-        {children}
-      </main>
+      <main className="flex flex-1 flex-col pb-(--tabbar-space)">{children}</main>
     </>
   );
 };
