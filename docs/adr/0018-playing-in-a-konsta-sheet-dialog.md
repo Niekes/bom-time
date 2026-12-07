@@ -15,7 +15,8 @@ It cannot be swiped down: Konsta's Sheet has no gesture, and we chose its look
 over keeping one. While closed it stays rendered below the screen and `inert`,
 so the `<video>` inside plays on behind the mini bar (a locked phone plays on
 only in that same element). Lint bans base-ui's drawer and dialogs, so every
-overlay goes through `AppSheet`.
+overlay goes through `AppSheet`, or `AppConfirm` (Konsta's Dialog) for a question
+before an action; both open a native modal `<dialog>` through `useModalDialog`.
 
 ## Considered Options
 

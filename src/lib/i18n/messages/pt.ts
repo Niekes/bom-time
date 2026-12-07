@@ -50,10 +50,13 @@ export const pt: Messages = {
     addPasskey: "Adicionar passkey",
     delete: "Excluir",
     deletePasskey: "Excluir {name}",
+    deletePasskeyTitle: "Excluir a passkey “{name}”?",
+    deletePasskeyText: "Depois você não poderá mais entrar com essa passkey.",
     lastPasskey: "Você não pode excluir sua última passkey.",
     passkeyFailed: "Não deu certo. Tente de novo.",
     builds: "Versão · Página {page} · Servidor {server} · Service Worker {worker}",
     noBuild: "—",
+    account: "Conta",
   },
   music: {
     title: "Música",
@@ -76,6 +79,9 @@ export const pt: Messages = {
     newFolder: "Nova pasta",
     createFolder: "Criar",
     deleteFolder: "Excluir pasta",
+    deleteFolderTitle: "Excluir a pasta “{name}”?",
+    deleteFolderText: "O conteúdo sobe um nível. O que está salvo continua salvo.",
+    delete: "Excluir",
     folderMissing: "Esta pasta não existe mais.",
     folderFailed: "Não foi possível carregar as pastas. Recarregue a página.",
     folderEmpty: "Esta pasta está vazia.",
@@ -146,6 +152,8 @@ export const pt: Messages = {
     downloadFailed: "A preparação falhou. Toque de novo para tentar outra vez.",
     noWifi: "Sem Wi-Fi. Baixar {size} pelos seus dados móveis mesmo assim?",
     maybeNoWifi: "Baixar {size}? Sem Wi-Fi, isso usa seus dados móveis.",
+    mobileDataTitle: "Usar dados móveis?",
+    download: "Baixar",
     openInSafari: "Copie o link, abra no Safari e baixe o vídeo por lá.",
     keepPlaylist: "Playlist no aparelho",
     keepingPlaylist: "Guardando no aparelho … {kept} de {total}",
@@ -165,6 +173,9 @@ export const pt: Messages = {
     keptPartly: "{kind, select, video {Vídeo} other {Áudio}} · {share, number, percent}",
     removeFromDevice:
       "Apagar o {kind, select, video {vídeo} other {áudio}} de “{title}” do aparelho",
+    removeFromDeviceTitle: "Apagar “{title}” do aparelho?",
+    removeFromDeviceText:
+      "{kind, select, video {O vídeo} other {O áudio}} passa a tocar só por streaming.",
     kinds: {
       sponsor: "Patrocínio",
       selfpromo: "Autopromoção",

@@ -20,7 +20,6 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </QueryClientProvider>
 );
 
-const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
 
 beforeEach(() => {
@@ -32,16 +31,16 @@ describe("ProfilePanel Language", () => {
     render(<ProfilePanel theme="system" />, { wrapper });
 
     expect(screen.getByRole("group", { name: "Sprache" })).toBeTruthy();
-    expect(button("Deutsch").getAttribute("aria-pressed")).toBe("true");
-    expect(button("Português").getAttribute("aria-pressed")).toBe("false");
-    expect(button("Português").lang).toBe("pt-BR");
+    expect(radio("Deutsch").checked).toBe(true);
+    expect(radio("Português").checked).toBe(false);
+    expect(screen.getByText("Português").lang).toBe("pt-BR");
   });
 
   it("saves the chosen language and re-renders the page in it", async () => {
     fetchMock.mockResolvedValue(Response.json({ locale: "pt-BR" }));
     render(<ProfilePanel theme="system" />, { wrapper });
 
-    fireEvent.click(button("Português"));
+    fireEvent.click(radio("Português"));
 
     await waitFor(() => {
       expect(refresh).toHaveBeenCalledOnce();
@@ -56,12 +55,28 @@ describe("ProfilePanel Language", () => {
     fetchMock.mockResolvedValue(Response.json({ error: "Invalid input" }, { status: 400 }));
     render(<ProfilePanel theme="system" />, { wrapper });
 
-    fireEvent.click(button("Português"));
+    fireEvent.click(radio("Português"));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Die Sprache konnte nicht gespeichert werden.",
     );
     expect(refresh).not.toHaveBeenCalled();
+    expect(radio("Deutsch").checked).toBe(true);
+  });
+});
+
+describe("ProfilePanel Language while saving", () => {
+  it("takes no second tap until the first is saved", async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    render(<ProfilePanel theme="system" />, { wrapper });
+
+    fireEvent.click(radio("Português"));
+    fireEvent.click(radio("Deutsch"));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+    expect(radio("Português").checked).toBe(true);
   });
 });
 

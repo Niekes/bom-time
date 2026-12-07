@@ -8,6 +8,9 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { DownloadButtons } from "@/features/music/components/download-buttons";
 import type { DownloadInfo } from "@/features/music/types/download";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { stubDialog } from "@/lib/test-dialog";
+
+stubDialog();
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
@@ -77,33 +80,38 @@ describe("DownloadButtons", () => {
 describe("saving a Download", () => {
   it("asks before saving when it cannot tell the phone is on Wi-Fi", async () => {
     fetchMock.mockReturnValue(answer(info("none", "ready")));
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
 
     render(<DownloadButtons videoId={ID} />, { wrapper });
     const save = await screen.findByRole("link", { name: "Audio speichern (84 MB)" });
 
     expect(fireEvent.click(save)).toBe(false);
-    expect(confirm).toHaveBeenCalledWith(
+    expect(screen.getByRole("alertdialog", { name: "Mobile Daten nutzen?" }).textContent).toContain(
       "84 MB herunterladen? Ohne WLAN geht das über deine mobilen Daten.",
     );
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("saves straight away on Wi-Fi, and asks on mobile data", async () => {
     fetchMock.mockReturnValue(answer(info("none", "ready")));
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const connection = { type: "wifi" };
     Object.defineProperty(navigator, "connection", { value: connection, configurable: true });
 
     render(<DownloadButtons videoId={ID} />, { wrapper });
     const save = await screen.findByRole("link", { name: "Audio speichern (84 MB)" });
     expect(fireEvent.click(save)).toBe(true);
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
 
     connection.type = "cellular";
-    expect(fireEvent.click(save)).toBe(true);
-    expect(confirm).toHaveBeenCalledWith(
+    expect(fireEvent.click(save)).toBe(false);
+    expect(screen.getByRole("alertdialog").textContent).toContain(
       "Kein WLAN. Trotzdem 84 MB über deine mobilen Daten herunterladen?",
     );
+    // Confirming saves it: the link is clicked once more, and goes through
+    const clicks: Event[] = [];
+    save.addEventListener("click", (event) => clicks.push(event));
+    fireEvent.click(screen.getByRole("button", { name: "Herunterladen" }));
+    expect(clicks.map((event) => event.defaultPrevented)).toEqual([false]);
   });
 
   it("renders the Download buttons on the server, where it cannot be the home-screen app", () => {

@@ -10,6 +10,13 @@ import {
   queryWrapper,
   stubLibraryApi,
 } from "@/features/music/utils/folder-test-api";
+import { stubDialog } from "@/lib/test-dialog";
+
+stubDialog();
+// The folder's delete asks first; this answers it
+const confirmDelete = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+};
 
 const replace = vi.fn<(href: string) => void>();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
@@ -95,11 +102,14 @@ describe("FolderPanel", () => {
 });
 
 describe("FolderPanel: deleting", () => {
-  it("deletes the folder and opens the level above", async () => {
+  it("deletes the folder once confirmed and opens the level above", async () => {
     const fetchMock = stubLibraryApi(library);
     render(<FolderPanel folderId={B} />, { wrapper: queryWrapper });
 
     fireEvent.click(await screen.findByRole("button", { name: "Ordner löschen" }));
+    expect(fetchMock).not.toHaveBeenCalledWith(`/api/music/folders/${B}`, expect.anything());
+    expect(screen.getByRole("alertdialog").textContent).toMatch(/eine Ebene nach oben/);
+    confirmDelete();
 
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith(`/music/folder/${A}`);
@@ -116,12 +126,14 @@ describe("FolderPanel: deleting", () => {
     const remove = await screen.findByRole("button", { name: "Ordner löschen" });
 
     fireEvent.click(remove);
+    confirmDelete();
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith("/music/library");
     });
 
     fetchMock.mockResolvedValueOnce(Response.json({ error: "x" }, { status: 500 }));
     fireEvent.click(remove);
+    confirmDelete();
     expect((await screen.findByRole("alert")).textContent).toMatch(/nicht geklappt/);
   });
 

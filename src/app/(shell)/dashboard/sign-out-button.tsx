@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { AppButton } from "@/components/app-button";
+import { AppList, AppListButton } from "@/components/app-list";
+import { AppSection } from "@/components/app-section";
 import { ROUTES } from "@/const/routes";
 import { usePlaying } from "@/features/music/components/playing";
 import { authClient } from "@/lib/auth-client";
@@ -31,20 +32,22 @@ export const SignOutButton = () => {
     router.push(ROUTES.signIn);
   };
   return (
-    <div className="flex items-center gap-3">
+    <AppSection title={t("profile.account")}>
+      <AppList>
+        <AppListButton
+          destructive
+          onClick={() => {
+            void signOut();
+          }}
+        >
+          {t("nav.signOut")}
+        </AppListButton>
+      </AppList>
       {failed && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="mt-2 text-sm text-destructive">
           {t("nav.signOutFailed")}
         </p>
       )}
-      <AppButton
-        variant="outline"
-        onClick={() => {
-          void signOut();
-        }}
-      >
-        {t("nav.signOut")}
-      </AppButton>
-    </div>
+    </AppSection>
   );
 };

@@ -1,9 +1,10 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 
 import { AppButton } from "@/components/app-button";
+import { AppConfirm } from "@/components/app-confirm";
 import { ROUTES } from "@/const/routes";
 import type { DownloadKind } from "@/features/music/api/download-input";
 import { useDownloads, useStartDownload } from "@/features/music/api/use-download";
@@ -54,6 +55,54 @@ type ButtonProps = {
   starting: boolean;
 };
 
+/** A built Download's save link, asking first unless the phone is on Wi-Fi. */
+const SaveLink = ({
+  videoId,
+  kind,
+  size,
+  saveLabel,
+}: Pick<ButtonProps, "videoId" | "kind" | "size" | "saveLabel">) => {
+  const t = useTranslations();
+  const link = useRef<HTMLAnchorElement>(null);
+  // Set while the confirmed save clicks the link again (synchronously), which must not ask twice
+  const confirmed = useRef(false);
+  const [askText, setAskText] = useState<string | null>(null);
+  return (
+    <>
+      <AppButton variant="outline" asChild>
+        <a
+          ref={link}
+          href={`${ROUTES.musicDownloadApi}/${videoId}/${kind}`}
+          download
+          onClick={(event) => {
+            const type = connectionType();
+            if (confirmed.current || type === "wifi" || type === "ethernet") return;
+            event.preventDefault();
+            setAskText(t(type ? "music.noWifi" : "music.maybeNoWifi", { size }));
+          }}
+        >
+          {saveLabel}
+        </a>
+      </AppButton>
+      <AppConfirm
+        open={askText !== null}
+        onClose={() => {
+          setAskText(null);
+        }}
+        onConfirm={() => {
+          confirmed.current = true;
+          link.current?.click();
+          confirmed.current = false;
+        }}
+        title={t("music.mobileDataTitle")}
+        text={askText ?? ""}
+        confirmLabel={t("music.download")}
+        cancelLabel={t("nav.cancel")}
+      />
+    </>
+  );
+};
+
 /** One Download: start building it, wait while it builds, then save it (asking off Wi-Fi). */
 const DownloadButton = ({
   videoId,
@@ -80,23 +129,7 @@ const DownloadButton = ({
       </AppButton>
     );
   }
-  return (
-    <AppButton variant="outline" asChild>
-      <a
-        href={`${ROUTES.musicDownloadApi}/${videoId}/${kind}`}
-        download
-        onClick={(event) => {
-          const type = connectionType();
-          if (type === "wifi" || type === "ethernet") return;
-          if (!window.confirm(t(type ? "music.noWifi" : "music.maybeNoWifi", { size }))) {
-            event.preventDefault();
-          }
-        }}
-      >
-        {saveLabel}
-      </a>
-    </AppButton>
-  );
+  return <SaveLink videoId={videoId} kind={kind} size={size} saveLabel={saveLabel} />;
 };
 
 /**

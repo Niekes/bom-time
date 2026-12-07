@@ -2,8 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { AppButton } from "@/components/app-button";
+import { AppConfirm } from "@/components/app-confirm";
 import { ROUTES } from "@/const/routes";
 import { type LocalCopy, localVideos } from "@/features/music/api/local-copy-store";
 import { VideoCard } from "@/features/music/components/search-results";
@@ -36,8 +38,10 @@ const StorageLine = ({ count }: { count: number }) => {
 const CopyLine = ({ copy }: { copy: LocalCopy }) => {
   const t = useTranslations();
   const format = useFormatter();
+  const [asking, setAsking] = useState(false);
   return (
-    <p className="flex items-center gap-3 text-sm">
+    // A <div>: the dialog inside may not sit in a <p>
+    <div className="flex items-center gap-3 text-sm">
       <span>
         {copy.stored === copy.size
           ? t("music.keptKind", { kind: copy.kind, size: formatBytes(format, copy.stored) })
@@ -50,14 +54,28 @@ const CopyLine = ({ copy }: { copy: LocalCopy }) => {
         type="button"
         aria-label={t("music.removeFromDevice", { title: copy.title, kind: copy.kind })}
         onClick={() => {
-          void removeLocalCopy(copy);
+          setAsking(true);
         }}
         variant="ghost"
         className="text-muted-foreground underline"
       >
         {t("music.remove")}
       </AppButton>
-    </p>
+      <AppConfirm
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onConfirm={() => {
+          void removeLocalCopy(copy);
+        }}
+        title={t("music.removeFromDeviceTitle", { title: copy.title })}
+        text={t("music.removeFromDeviceText", { kind: copy.kind })}
+        confirmLabel={t("music.delete")}
+        cancelLabel={t("nav.cancel")}
+        destructive
+      />
+    </div>
   );
 };
 

@@ -4,6 +4,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
+import { stubDialog } from "@/lib/test-dialog";
+
+stubDialog();
 
 type Row = { id: string; name?: string; createdAt: Date };
 const { list, addPasskey, notify } = vi.hoisted(() => ({
@@ -44,16 +47,22 @@ describe("PasskeyList", () => {
 
     expect(screen.getByRole("region", { name: "Passkeys" })).toBeTruthy();
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      expect.stringContaining("iCloud Keychain Hinzugefügt am"),
-      expect.stringContaining("Passkey Hinzugefügt am"),
+      expect.stringMatching(/^iCloud Keychain.*Hinzugefügt am/),
+      expect.stringMatching(/^Passkey.*Hinzugefügt am/),
+      "Passkey hinzufügen",
     ]);
   });
 
-  it("deletes a passkey while the user keeps another, then refetches the list", async () => {
+  it("deletes a passkey once confirmed while the user keeps another, then refetches the list", async () => {
     fetchMock.mockResolvedValue(Response.json({ ok: true }));
     renderList([ICLOUD, UNNAMED]);
 
     fireEvent.click(button("iCloud Keychain löschen"));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("alertdialog", { name: "Passkey „iCloud Keychain“ löschen?" }),
+    ).toBeTruthy();
+    fireEvent.click(button("Löschen"));
 
     await waitFor(() => {
       expect(notify).toHaveBeenCalledWith("$listPasskeys");
@@ -70,7 +79,9 @@ describe("PasskeyList", () => {
     expect(button("iCloud Keychain löschen").disabled).toBe(true);
     expect(screen.getByText("Deinen letzten Passkey kannst du nicht löschen.")).toBeTruthy();
   });
+});
 
+describe("PasskeyList adding", () => {
   it("adds a passkey, and says so when the ceremony fails", async () => {
     addPasskey.mockResolvedValue({ error: { message: "cancelled" } });
     renderList([ICLOUD]);

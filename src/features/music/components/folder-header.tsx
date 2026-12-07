@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { AppButton } from "@/components/app-button";
+import { AppConfirm } from "@/components/app-confirm";
 import { ROUTES } from "@/const/routes";
 import { useDeleteFolder } from "@/features/music/api/use-folders";
 import { MoveToFolder } from "@/features/music/components/move-to-folder";
@@ -14,6 +16,7 @@ export const FolderHeader = ({ folder }: { folder: Folder }) => {
   const t = useTranslations();
   const router = useRouter();
   const remove = useDeleteFolder();
+  const [asking, setAsking] = useState(false);
   const above = folder.parentId ? `${ROUTES.musicFolder}/${folder.parentId}` : ROUTES.musicLibrary;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -28,11 +31,7 @@ export const FolderHeader = ({ folder }: { folder: Folder }) => {
           type="button"
           disabled={remove.isPending}
           onClick={() => {
-            remove.mutate(folder.id, {
-              onSuccess: () => {
-                router.replace(above);
-              },
-            });
+            setAsking(true);
           }}
           variant="outline"
           className="text-destructive"
@@ -40,6 +39,24 @@ export const FolderHeader = ({ folder }: { folder: Folder }) => {
           {t("music.deleteFolder")}
         </AppButton>
       </div>
+      <AppConfirm
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onConfirm={() => {
+          remove.mutate(folder.id, {
+            onSuccess: () => {
+              router.replace(above);
+            },
+          });
+        }}
+        title={t("music.deleteFolderTitle", { name: folder.name })}
+        text={t("music.deleteFolderText")}
+        confirmLabel={t("music.delete")}
+        cancelLabel={t("nav.cancel")}
+        destructive
+      />
       {remove.isError && (
         <p role="alert" className="w-full text-sm text-destructive">
           {t("music.folderActionFailed")}

@@ -8,6 +8,9 @@ import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer
 import { OnDevicePanel } from "@/features/music/components/on-device-panel";
 import type { LocalCopies } from "@/features/music/hooks/use-local-copies";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { stubDialog } from "@/lib/test-dialog";
+
+stubDialog();
 
 const local = vi.hoisted(() => ({
   state: { copies: null, running: new Set(), problems: new Map() } as LocalCopies,
@@ -74,6 +77,8 @@ describe("OnDevicePanel", () => {
         name: "Video von „Song“ vom Gerät löschen",
       })[0] as HTMLElement,
     );
+    expect(local.removeLocalCopy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
     expect(local.removeLocalCopy).toHaveBeenCalledWith(FINISHED);
   });
 
@@ -91,7 +96,9 @@ describe("OnDevicePanel", () => {
       "/music/watch/other",
     ]);
   });
+});
 
+describe("OnDevicePanel, empty or loading", () => {
   it("says when there is nothing, and leaves out a missing estimate", async () => {
     estimate.mockResolvedValue({});
     show([]);
