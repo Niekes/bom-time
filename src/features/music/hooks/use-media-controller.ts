@@ -23,8 +23,10 @@ const EVENTS = [
   "waiting",
 ];
 
-const statusOf = (element: HTMLMediaElement | null): AudioPlayerStatus => {
+const statusOf = (element: HTMLMediaElement | null, loading: boolean): AudioPlayerStatus => {
   if (!element) return "idle";
+  // Paused while the video loads (it still holds the one before); the autoplay attribute starts it after
+  if (loading && element.paused) return element.autoplay ? "loading" : "paused";
   if (element.error) return "error";
   if (element.ended) return "ended";
   if (element.paused) return "paused";
@@ -37,15 +39,35 @@ type Actions = Pick<
 >;
 
 // What the controls do to the element; outside the hook, which may not change its arguments
-const actionsFor = (element: HTMLMediaElement | null, time: FrameEmitter<number>): Actions => {
+const actionsFor = (
+  element: HTMLMediaElement | null,
+  time: FrameEmitter<number>,
+  { loading, refresh }: { loading: boolean; refresh: () => void },
+): Actions => {
   const play = async () => {
+    if (loading && element) {
+      // Playing now would play the video before; the autoplay attribute starts this one once loaded
+      element.toggleAttribute("autoplay", true);
+      refresh();
+      return;
+    }
     // Refused (no user gesture yet): the play button stays as it is
     await element?.play().catch(() => undefined);
   };
+  const pause = () => {
+    if (!element) return;
+    // A new video's load starts it through the autoplay attribute: off, it stays paused (useLoad turns it on again)
+    element.toggleAttribute("autoplay", false);
+    element.pause();
+    refresh();
+  };
   return {
     play,
-    pause: () => element?.pause(),
-    toggle: () => (element?.paused ? play() : Promise.resolve(element?.pause())),
+    pause,
+    toggle: async () => {
+      if (element && (loading ? element.autoplay : !element.paused)) pause();
+      else await play();
+    },
     seek: (seconds) => {
       if (!element) return;
       element.currentTime = clamp(seconds, 0, finite(element.duration) || seconds);
@@ -104,7 +126,11 @@ const readingsOf = (element: HTMLMediaElement | null): Readings => {
  * audiocn's player controller over a media element someone else plays (shaka on the Playing
  * <video>): audiocn's own useAudioPlayer always plays an <audio> it creates itself.
  */
-export const useMediaController = (element: HTMLMediaElement | null): AudioPlayerController => {
+export const useMediaController = (
+  element: HTMLMediaElement | null,
+  /** Whether the element is still loading the video, before autoplay starts it */
+  loading = false,
+): AudioPlayerController => {
   const [, refresh] = useReducer((count: number) => count + 1, 0);
   const time = useMemo(() => createFrameEmitter<number>(), []);
   useEffect(() => {
@@ -117,7 +143,7 @@ export const useMediaController = (element: HTMLMediaElement | null): AudioPlaye
       listeners.abort();
     };
   }, [element]);
-  const status = statusOf(element);
+  const status = statusOf(element, loading);
   const playing = status === "playing";
   useEffect(() => {
     if (!element || !playing) return;
@@ -130,5 +156,12 @@ export const useMediaController = (element: HTMLMediaElement | null): AudioPlaye
     };
   }, [element, playing, time]);
 
-  return { element, status, playing, ...readingsOf(element), ...actionsFor(element, time), time };
+  return {
+    element,
+    status,
+    playing,
+    ...readingsOf(element),
+    ...actionsFor(element, time, { loading, refresh }),
+    time,
+  };
 };

@@ -126,6 +126,43 @@ describe("useMediaController: controls", () => {
   });
 });
 
+describe("useMediaController: while a video loads", () => {
+  it("is loading until the load ends, though the element is paused meanwhile", () => {
+    const element = Object.assign(video(), { autoplay: true });
+    const { result, rerender } = renderHook(({ loading }) => useMediaController(element, loading), {
+      initialProps: { loading: true },
+    });
+    expect(result.current.status).toBe("loading");
+
+    rerender({ loading: false });
+    expect(result.current.status).toBe("paused");
+  });
+
+  it("reads the element as usual once the video plays before its load ends", () => {
+    const element = Object.assign(video({ paused: false }), { autoplay: true });
+    Object.defineProperty(element, "readyState", { value: 4 });
+
+    expect(renderHook(() => useMediaController(element, true)).result.current.status).toBe(
+      "playing",
+    );
+  });
+
+  it("stays paused after the load once paused during it, and starts after it once played again", async () => {
+    const element = Object.assign(video(), { autoplay: true });
+    const { result } = renderHook(() => useMediaController(element, true));
+
+    await act(() => result.current.toggle());
+    expect(element.autoplay).toBe(false);
+    expect(result.current.status).toBe("paused");
+
+    await act(() => result.current.toggle());
+    expect(element.autoplay).toBe(true);
+    expect(result.current.status).toBe("loading");
+    // The element still holds the video before: playing it now would play that one
+    expect(element.mocks.play).not.toHaveBeenCalled();
+  });
+});
+
 describe("useMediaController: status and time", () => {
   it("tells loading, ended and failed apart from playing", () => {
     const status = (props: Record<string, unknown>) => {

@@ -42,6 +42,7 @@ type Props = {
   /** Playing from a list: goes to the video after (1) or before (-1); false past an end */
   onSkip: ((step: 1 | -1) => boolean) | undefined;
   onElement: (element: HTMLVideoElement | null) => void;
+  onLoading: (loading: boolean) => void;
   shuffle: { on: boolean; set: (on: boolean) => void } | null;
 };
 
@@ -162,6 +163,7 @@ export const PlayingView = ({
   controller,
   onSkip,
   onElement,
+  onLoading,
   shuffle,
 }: Props) => {
   const t = useTranslations();
@@ -173,6 +175,7 @@ export const PlayingView = ({
         segments={segments}
         onSkip={onSkip}
         onElement={onElement}
+        onLoading={onLoading}
       />
       <Heading video={video} local={local} />
       <PlayerControls controller={controller} onSkip={onSkip} />
