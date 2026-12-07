@@ -29,7 +29,7 @@ routes), **features** (`src/features/<name>/`, one zone each, never importing
 each other), **shared** (`src/components/`, `src/lib/`, `src/const/`), and
 **root** (`src/proxy.ts`, page protection; `src/instrumentation.ts`, error
 logging). Tooling lives at the repo root and in `scripts/`. `src/features/profile` with
-`src/app/api/profile/locale` and `src/app/dashboard/profile` is a worked example
+`src/app/api/profile/locale` and `src/app/(shell)/dashboard/profile` is a worked example
 that crosses every zone.
 
 ## Languages

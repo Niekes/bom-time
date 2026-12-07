@@ -89,7 +89,7 @@ the diagram and sync tests run under `pnpm test`.
   feature with several pages has one panel per page instead, named after the
   page (`music/components/watch-panel.tsx`).
 - Page → `src/app/`, thin: it frames feature components (pages under
-  `src/app/dashboard/` and `src/app/music/` require a session, see `src/proxy.ts`).
+  `src/app/(shell)/dashboard/` and `src/app/(shell)/music/` require a session, see `src/proxy.ts`).
   Apart from route handlers and files under those two folders, no file in `src/app` may import
   `@/lib/db` or a feature's `server/` (`route-auth.test.ts`); a public page
   shows the user through `authClient.useSession()` instead
@@ -121,7 +121,7 @@ One feature that crosses every zone, as a pattern to copy:
 | Client hook    | `src/features/profile/api/use-set-locale.ts`        |
 | Component      | `src/features/profile/components/profile-panel.tsx` |
 | API route      | `src/app/api/profile/locale/route.ts`               |
-| Page           | `src/app/dashboard/profile/page.tsx`                |
+| Page           | `src/app/(shell)/dashboard/profile/page.tsx`        |
 
 `src/app/api/admin/users/route.ts` shows the admin-only variant (`withAdmin`);
 `src/app/api/music/search/route.ts` the signed-in one (`withUser`).
