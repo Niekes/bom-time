@@ -78,12 +78,17 @@ export const toItem = (raw: unknown): SearchItem[] => {
 
 const CHANNELS_SHOWN = 3;
 
+// Invidious's JSON answer, cached for `revalidate` seconds; null when it fails
+const invidiousJson = async (path: string, params: Record<string, string>, revalidate: number) => {
+  const res = await invidious(`${path}?${new URLSearchParams(params)}`, {
+    next: { revalidate },
+  }).catch(() => null);
+  return res?.ok ? ((await res.json().catch(() => null)) as unknown) : null;
+};
+
 // The raw results, or null when Invidious fails; cached for ten minutes
 const results = async (params: Record<string, string>) => {
-  const res = await invidious(`api/v1/search?${new URLSearchParams(params)}`, {
-    next: { revalidate: 600 },
-  }).catch(() => null);
-  const body: unknown = res?.ok ? await res.json().catch(() => null) : null;
+  const body = await invidiousJson("api/v1/search", params, 600);
   return Array.isArray(body) ? (body as unknown[]) : null;
 };
 
@@ -120,10 +125,6 @@ const suggestionsSchema = z.object({ suggestions: z.array(z.string()) });
 export const suggestYouTube = async (query: string, locale: string) => {
   if (youtubeVideoId(query) || youtubePlaylistId(query)) return [];
   const region = locale === "pt-BR" ? "BR" : "DE";
-  const res = await invidious(
-    `api/v1/search/suggestions?${new URLSearchParams({ q: query, region })}`,
-    { next: { revalidate: 3600 } },
-  ).catch(() => null);
-  const body: unknown = res?.ok ? await res.json().catch(() => null) : null;
+  const body = await invidiousJson("api/v1/search/suggestions", { q: query, region }, 3600);
   return suggestionsSchema.safeParse(body).data?.suggestions ?? [];
 };

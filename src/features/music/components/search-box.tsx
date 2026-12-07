@@ -9,7 +9,7 @@ import { AppChipLink } from "@/components/app-chip-link";
 import { AppLinkList } from "@/components/app-link-list";
 import { AppSearchbar } from "@/components/app-searchbar";
 import { ROUTES } from "@/const/routes";
-import { MAX_QUERY_LENGTH } from "@/features/music/api/search-input";
+import { MAX_QUERY_LENGTH, MIN_SUGGESTED_LENGTH } from "@/features/music/api/search-input";
 import { useSuggestions } from "@/features/music/api/use-search";
 
 const FILTERS = [
@@ -26,18 +26,32 @@ const searchHref = (query: string, type: Type) =>
   })}`;
 
 /**
- * The field and its Search Suggestions, while what is typed is a new search of two letters or
- * more (a YouTube link gets none from the server). Picking one, like submitting, opens the search page, which remounts this.
+ * The field and its Search Suggestions, while it has the focus and what is typed is a new search
+ * (a YouTube link gets none from the server). They cover the results below the pinned bar.
+ * Picking one, like submitting, opens the search page, which remounts this.
  */
 const SearchField = ({ query, type }: { query: string; type: Type }) => {
   const t = useTranslations();
   const [typed, setTyped] = useState(query);
+  const [focused, setFocused] = useState(false);
   const text = typed.trim();
-  const suggesting = text.length >= 2 && text !== query;
+  const suggesting = focused && text.length >= MIN_SUGGESTED_LENGTH && text !== query;
   const suggestions = useSuggestions(text, suggesting);
   return (
-    <>
-      <Form action={ROUTES.musicSearch}>
+    <div
+      onFocus={() => {
+        setFocused(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+    >
+      <Form
+        action={ROUTES.musicSearch}
+        onSubmit={() => {
+          setFocused(false);
+        }}
+      >
         <AppSearchbar
           label={t("music.search")}
           placeholder={t("music.searchPlaceholder")}
@@ -48,12 +62,15 @@ const SearchField = ({ query, type }: { query: string; type: Type }) => {
         {type && <input type="hidden" name="type" value={type} />}
       </Form>
       {suggesting && suggestions.length > 0 && (
-        <AppLinkList
-          label={t("music.suggestions")}
-          links={suggestions.map((title) => ({ href: searchHref(title, type), title }))}
-        />
+        // Below the pinned bar (the sticky glass it sits in), over the results
+        <div className="absolute inset-x-0 top-full h-dvh overflow-y-auto bg-background px-4 lg:px-8">
+          <AppLinkList
+            label={t("music.suggestions")}
+            links={suggestions.map((title) => ({ href: searchHref(title, type), title }))}
+          />
+        </div>
       )}
-    </>
+    </div>
   );
 };
 
