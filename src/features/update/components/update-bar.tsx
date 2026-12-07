@@ -10,7 +10,7 @@ export const UpdateBar = ({ build }: { build: string | undefined }) => {
   const t = useTranslations("update");
   const apply = useUpdate(build);
   return (
-    <output className="pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-20 flex justify-center p-4">
+    <output className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-20 flex justify-center p-4">
       {apply && (
         <AppButton className="pointer-events-auto" onClick={apply}>
           {t("apply")}

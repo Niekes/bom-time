@@ -11,28 +11,29 @@ const { back, replace } = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back, replace }) }));
 
-const { AppBackButton } = await import("@/components/app-back-button");
+const { AppNavbar } = await import("@/components/app-navbar");
 
 const tapBack = (historyLength: number) => {
   vi.spyOn(window.history, "length", "get").mockReturnValue(historyLength);
   render(
     <NextIntlClientProvider locale="de" messages={de}>
-      <AppBackButton fallback="/music/library" />
+      <AppNavbar title="Fado" back="/music/library" />
     </NextIntlClientProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
 };
 
-describe("AppBackButton", () => {
+describe("AppNavbar", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     back.mockClear();
     replace.mockClear();
   });
 
-  it("goes back to where the user came from", () => {
+  it("shows the title, and its ‹ goes back to where the user came from", () => {
     tapBack(3);
 
+    expect(screen.getByText("Fado")).toBeTruthy();
     expect(back).toHaveBeenCalledOnce();
     expect(replace).not.toHaveBeenCalled();
   });

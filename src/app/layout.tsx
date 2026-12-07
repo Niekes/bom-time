@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
 import { AppGlass } from "@/components/app-glass";
+import { AppRoot } from "@/components/app-root";
 import { SPLASH_DEVICES } from "@/const/splash";
 import { PlayingProvider } from "@/features/music/components/playing";
 import { UpdateBar } from "@/features/update/components/update-bar";
@@ -38,17 +39,19 @@ export const viewport: Viewport = {
 // The provider inherits the locale and messages from src/lib/i18n/request.ts
 const RootLayout = async ({ children }: { children: ReactNode }) => (
   <html lang={await getLocale()}>
-    {/* With viewport-fit=cover iOS draws the page under the status bar: content starts below it */}
-    <body className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top,0px)] antialiased">
-      {/* Scrolled content shows blurred behind the status bar, on every page */}
-      <AppGlass className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top,0px)]" />
-      <NextIntlClientProvider>
-        <Providers>
-          {/* Up here, so Playing keeps playing on every page, not just in Music */}
-          <PlayingProvider>{children}</PlayingProvider>
-        </Providers>
-        <UpdateBar build={process.env.NEXT_DEPLOYMENT_ID} />
-      </NextIntlClientProvider>
+    {/* With viewport-fit=cover iOS draws the page under the status bar; Konsta keeps it clear */}
+    <body className="flex min-h-dvh flex-col antialiased">
+      <AppRoot>
+        {/* Scrolled content shows blurred behind the status bar, on every page */}
+        <AppGlass className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top,0px)]" />
+        <NextIntlClientProvider>
+          <Providers>
+            {/* Up here, so Playing keeps playing on every page, not just in Music */}
+            <PlayingProvider>{children}</PlayingProvider>
+          </Providers>
+          <UpdateBar build={process.env.NEXT_DEPLOYMENT_ID} />
+        </NextIntlClientProvider>
+      </AppRoot>
     </body>
   </html>
 );

@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Konsta first, shadcn where Konsta has nothing (docs/adr/0014). Our tokens below override its own */
+@import "konsta/react/theme.css";
+
+/* Konsta's dark variant follows a .dark class; both libraries follow the system setting instead */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   /* Tailwind's default stack names Roboto, which shaka-player declares as a web font on
@@ -27,6 +32,20 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* Konsta reads its brand colour only as hex: --primary (light) in sRGB, kept equal by globals.test.ts */
+  --color-brand-primary: #6264ef;
+  /* Konsta's iOS surfaces, glass and font follow our tokens, in light and dark alike */
+  --color-ios-light-surface: var(--background);
+  --color-ios-dark-surface: var(--background);
+  --color-ios-light-surface-1: var(--card);
+  --color-ios-dark-surface-1: var(--card);
+  --color-ios-light-surface-2: var(--muted);
+  --color-ios-dark-surface-2: var(--muted);
+  --color-ios-light-surface-3: var(--card);
+  --color-ios-dark-surface-3: var(--card);
+  --color-ios-light-glass: var(--glass);
+  --color-ios-dark-glass: var(--glass);
+  --font-ios: var(--font-sans);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -56,6 +75,14 @@
   --border: oklch(0.8717 0.0093 258.3382);
   --input: oklch(0.8717 0.0093 258.3382);
   --ring: oklch(0.5854 0.2041 277.1173);
+  /* Konsta's glass panes: see-through, opaque for users who reduce transparency */
+  --glass: color-mix(in oklab, var(--background) 70%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--background);
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -87,7 +114,7 @@
   }
   /* The tab bar covers the bottom: scroll focused elements clear of it */
   html {
-    @apply scroll-pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))];
+    @apply scroll-pb-[calc(5rem+env(safe-area-inset-bottom,0px))];
   }
   body {
     @apply bg-background text-foreground;

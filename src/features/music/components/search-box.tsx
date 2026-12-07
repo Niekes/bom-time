@@ -4,8 +4,7 @@ import Form from "next/form";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { AppButton } from "@/components/app-button";
-import { AppInput } from "@/components/app-input";
+import { AppSearchbar } from "@/components/app-searchbar";
 import { ROUTES } from "@/const/routes";
 import { MAX_QUERY_LENGTH } from "@/features/music/api/search-input";
 
@@ -15,23 +14,17 @@ import { MAX_QUERY_LENGTH } from "@/features/music/api/search-input";
  */
 export const SearchBox = () => {
   const t = useTranslations();
-  const query = useSearchParams().get("q") ?? "";
+  const query = useSearchParams().get("search") ?? "";
   return (
     <search>
-      <Form action={ROUTES.musicSearch} className="flex items-end gap-2">
-        <div className="flex-1">
-          <AppInput
-            key={query}
-            type="search"
-            name="q"
-            required
-            maxLength={MAX_QUERY_LENGTH}
-            defaultValue={query}
-            label={t("music.search")}
-            placeholder={t("music.searchPlaceholder")}
-          />
-        </div>
-        <AppButton type="submit">{t("music.search")}</AppButton>
+      <Form action={ROUTES.musicSearch}>
+        <AppSearchbar
+          key={query}
+          label={t("music.search")}
+          placeholder={t("music.searchPlaceholder")}
+          defaultValue={query}
+          maxLength={MAX_QUERY_LENGTH}
+        />
       </Form>
     </search>
   );

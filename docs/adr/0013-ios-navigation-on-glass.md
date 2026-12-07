@@ -1,6 +1,6 @@
 # 0013 — iOS navigation: a tab bar, a back button and one glass style
 
-- Status: accepted
+- Status: accepted; its parts now come from Konsta UI (ADR 0014)
 - Date: 2026-12-07
 
 ## Context

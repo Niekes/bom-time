@@ -16,6 +16,8 @@ export const de = {
     toSignIn: "Schon registriert? Anmelden",
   },
   nav: {
+    cancel: "Abbrechen",
+    clear: "Leeren",
     back: "Zurück",
     main: "Hauptnavigation",
     search: "Suchen",

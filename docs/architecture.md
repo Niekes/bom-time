@@ -97,10 +97,12 @@ the diagram and sync tests run under `pnpm test`.
   (`route-auth.test.ts`, which checks `route.*` files in every folder of
   `src/app`), then calls the feature's `server/`
 - Shared UI component → `src/components/app-*.tsx` (scaffold with
-  `pnpm gen component <name>`), built on shadcn primitives in
-  `src/components/ui/` (CLI-generated, never hand-edited). Only `app-*` files
-  may import `src/components/ui/`, and nothing outside it may import
-  `radix-ui`; lint enforces both
+  `pnpm gen component <name>`), built on Konsta UI (`konsta/react`, iOS theme)
+  where it has the component, else on shadcn primitives in
+  `src/components/ui/` (CLI-generated, never hand-edited;
+  [ADR 0014](adr/0014-konsta-first-shadcn-fallback.md)). Only `app-*` files
+  may import `konsta` or `src/components/ui/`, and nothing outside it may
+  import `radix-ui`; lint enforces all three
 - Code more than one feature needs → `src/lib/<area>.ts` or `src/lib/<area>/`
 - Database schema → `src/lib/db/schema/` (drizzle-kit reads one schema for all
   features); shared queries such as `getUser` → `src/lib/db/queries.ts`

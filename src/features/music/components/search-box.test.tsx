@@ -13,13 +13,13 @@ vi.mock("next/form", () => ({ default: (props: ComponentProps<"form">) => <form 
 
 describe("SearchBox", () => {
   it("searches Music with the query it is showing", () => {
-    params.value = new URLSearchParams({ q: "fado" });
+    params.value = new URLSearchParams({ search: "fado" });
 
     render(<SearchBox />, { wrapper: IntlWrapper });
 
-    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "Suchen" });
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Suchen" });
     expect(input.value).toBe("fado");
-    expect(input.name).toBe("q");
+    expect(input.name).toBe("search");
     expect(input.closest("form")?.getAttribute("action")).toBe("/music/search");
   });
 
@@ -28,6 +28,6 @@ describe("SearchBox", () => {
 
     render(<SearchBox />, { wrapper: IntlWrapper });
 
-    expect(screen.getAllByRole<HTMLInputElement>("searchbox").at(-1)?.value).toBe("");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Suchen" }).value).toBe("");
   });
 });

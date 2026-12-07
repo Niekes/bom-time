@@ -18,6 +18,8 @@ export const pt: Messages = {
     toSignIn: "Já tem cadastro? Entrar",
   },
   nav: {
+    cancel: "Cancelar",
+    clear: "Limpar",
     back: "Voltar",
     main: "Navegação principal",
     search: "Pesquisar",

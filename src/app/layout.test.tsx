@@ -9,6 +9,7 @@ vi.mock("next-intl/server", () => ({ getLocale: () => Promise.resolve("pt-BR") }
 
 const { default: RootLayout, metadata } = await import("@/app/layout");
 const { AppGlass } = await import("@/components/app-glass");
+const { AppRoot } = await import("@/components/app-root");
 const { UpdateBar } = await import("@/features/update/components/update-bar");
 const { PlayingProvider } = await import("@/features/music/components/playing");
 
@@ -17,14 +18,16 @@ type Wrapper = ReactElement<{ children: Wrapper | string }>;
 describe("RootLayout", () => {
   vi.stubEnv("NEXT_DEPLOYMENT_ID", "build-1");
 
-  it("puts the glass strip behind the status bar, then wraps the page in the messages, providers and Playing, with the Update bar, inside a document in the user's language", async () => {
+  it("wraps everything in the Konsta app with the glass strip behind the status bar, then the page in the messages, providers and Playing, with the Update bar, inside a document in the user's language", async () => {
     const html = (await RootLayout({ children: "page" })) as ReactElement<{
       lang: string;
       children: Wrapper;
     }>;
 
     expect(html.props.lang).toBe("pt-BR");
-    const [glass, intl] = html.props.children.props.children as unknown as [Wrapper, Wrapper];
+    const root = html.props.children.props.children as Wrapper;
+    expect(root.type).toBe(AppRoot);
+    const [glass, intl] = root.props.children as unknown as [Wrapper, Wrapper];
     expect(glass.type).toBe(AppGlass);
     const [providers, updateBar] = intl.props.children as unknown as Wrapper[];
     expect(isValidElement(providers)).toBe(true);

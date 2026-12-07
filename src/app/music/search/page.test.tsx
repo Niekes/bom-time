@@ -21,7 +21,7 @@ vi.mock("@/features/music/components/search-panel", () => ({
 const { default: SearchPage } = await import("@/app/music/search/page");
 
 const page = async (q?: string | string[]) =>
-  render(await SearchPage({ searchParams: Promise.resolve(q === undefined ? {} : { q }) }));
+  render(await SearchPage({ searchParams: Promise.resolve(q === undefined ? {} : { search: q }) }));
 
 afterEach(cleanup);
 

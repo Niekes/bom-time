@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { AppGlass } from "@/components/app-glass";
-import { AppNavLink } from "@/components/app-nav-link";
+import { AppTabbar } from "@/components/app-tabbar";
 import { ROUTES } from "@/const/routes";
 import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer";
 import { OfflineSupport } from "@/features/music/components/offline-support";
@@ -20,8 +19,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
     strokeWidth={2}
     strokeLinecap="round"
     strokeLinejoin="round"
-    // Filled on the current tab, so it is marked by more than colour
-    className="size-6 group-aria-[current=page]:fill-current/25"
+    className="size-6"
   >
     {children}
   </svg>
@@ -76,32 +74,21 @@ const TABS = [
   },
 ] as const;
 
-/** The signed-in shell: a glass tab bar at the bottom, on every screen size (docs/adr/0013). */
+/** The signed-in shell: Konsta's glass tab bar at the bottom, on every screen size (docs/adr/0013). */
 const DashboardLayout = ({ children }: { children: ReactNode }) => {
   const t = useTranslations();
   return (
     <>
-      <AppGlass className="fixed inset-x-0 bottom-0 z-20 border-t border-border/50 pb-[env(safe-area-inset-bottom,0px)]">
-        <nav aria-label={t("nav.main")} className="mx-auto flex h-14 max-w-lg">
-          {TABS.map(({ href, label, exact, icon }) => (
-            <AppNavLink
-              key={href}
-              href={href}
-              exact={exact}
-              className="group flex flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground"
-            >
-              <Icon>{icon}</Icon>
-              {t(label)}
-            </AppNavLink>
-          ))}
-        </nav>
-      </AppGlass>
+      <AppTabbar
+        label={t("nav.main")}
+        tabs={TABS.map((tab) => ({ ...tab, label: t(tab.label), icon: <Icon>{tab.icon}</Icon> }))}
+      />
       {/* The home-screen app opens here, so unfinished Local Copies resume on every signed-in page */}
       <LocalCopyResumer />
       {/* The build ID is read on the server, as in the root layout (docs/adr/0008) */}
       <OfflineSupport build={process.env.NEXT_DEPLOYMENT_ID} />
       {/* The tab bar covers the bottom: keep content clear of it */}
-      <main className="flex flex-1 flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))]">
+      <main className="flex flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom,0px))]">
         {children}
       </main>
     </>

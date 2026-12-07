@@ -9,11 +9,12 @@ import { SearchPanel } from "@/features/music/components/search-panel";
 import { youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
 import { watchPath } from "@/features/music/utils/paths";
 
-type Props = { searchParams: Promise<{ q?: string | string[] }> };
+type Props = { searchParams: Promise<{ search?: string | string[] }> };
 
 const SearchPage = async ({ searchParams }: Props) => {
-  const { q } = await searchParams;
-  const query = typeof q === "string" ? q.trim() : "";
+  // The field is named by Konsta's Searchbar (docs/adr/0014)
+  const { search } = await searchParams;
+  const query = typeof search === "string" ? search.trim() : "";
   // A pasted YouTube link opens the video (with its playlist following) or the playlist
   const videoId = youtubeVideoId(query);
   const playlistId = youtubePlaylistId(query);
