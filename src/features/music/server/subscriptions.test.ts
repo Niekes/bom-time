@@ -32,7 +32,9 @@ describe("subscriptions", () => {
 
     expect(methods()).toEqual(["insert", "values", "onConflictDoUpdate"]);
     expect(mocks.calls[1]?.args[0]).toEqual({ userId: "u1", channelId: ID, ...CHANNEL });
-    expect(mocks.calls[2]?.args[0]).toMatchObject({ set: CHANNEL });
+    expect(mocks.calls[2]?.args[0]).toMatchObject({
+      set: { ...CHANNEL, updatedAt: expect.any(Date) as unknown },
+    });
   });
 
   it("unsubscribes only the user", async () => {

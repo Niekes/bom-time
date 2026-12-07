@@ -22,7 +22,11 @@ export const subscribe = async (userId: string, channelId: string, input: Subscr
   await db
     .insert(subscriptions)
     .values({ userId, channelId, ...input })
-    .onConflictDoUpdate({ target: [subscriptions.userId, subscriptions.channelId], set: input });
+    .onConflictDoUpdate({
+      target: [subscriptions.userId, subscriptions.channelId],
+      // $onUpdate does not run on an upsert's update
+      set: { ...input, updatedAt: new Date() },
+    });
 };
 
 export const unsubscribe = async (userId: string, channelId: string) => {

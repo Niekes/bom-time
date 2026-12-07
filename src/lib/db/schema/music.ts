@@ -1,6 +1,7 @@
-import { index, integer, pgTable, primaryKey, real, text, timestamp } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, primaryKey, real, text } from "drizzle-orm/pg-core";
 
 import { users } from "./auth";
+import { timestamps } from "./columns";
 
 /** A user's Progress in a video (glossary), with a snapshot for their history. */
 export const progress = pgTable(
@@ -17,11 +18,8 @@ export const progress = pgTable(
     title: text("title").notNull(),
     author: text("author").notNull(),
     authorId: text("author_id").notNull(),
-    // Last watched
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    // updated_at is when the user last watched
+    ...timestamps,
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.videoId] }),
@@ -40,7 +38,7 @@ export const subscriptions = pgTable(
     name: text("name").notNull(),
     // A path on the stream proxy (ADR 0006)
     thumbnail: text("thumbnail"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    ...timestamps,
   },
   (table) => [primaryKey({ columns: [table.userId, table.channelId] })],
 );
@@ -57,7 +55,7 @@ export const watchLater = pgTable(
     author: text("author").notNull(),
     authorId: text("author_id").notNull(),
     lengthSeconds: integer("length_seconds").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    ...timestamps,
   },
   (table) => [primaryKey({ columns: [table.userId, table.videoId] })],
 );
@@ -72,7 +70,7 @@ export const savedPlaylists = pgTable(
     playlistId: text("playlist_id").notNull(),
     title: text("title").notNull(),
     author: text("author").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    ...timestamps,
   },
   (table) => [primaryKey({ columns: [table.userId, table.playlistId] })],
 );
