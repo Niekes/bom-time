@@ -21,9 +21,11 @@ planned for later.
   their sound.
 - The watch page becomes the **Playing** screen: thumbnail as cover, title,
   **Channel**, controls and **Up Next**.
-- The picture code (picture player, picture **Downloads** and picture Local
-  Copies) stays in the codebase for the video section instead of being
-  deleted.
+- The picture code that something still uses stays for the video section:
+  picture **Downloads**, the server's picture streams and the storage of
+  picture Local Copies. The player's picture switching and the button that
+  keeps a picture Local Copy are deleted, since nothing calls them and the
+  dead-code gate refuses unused code; git history holds them.
 
 ## Considered options
 
@@ -35,5 +37,5 @@ planned for later.
 ## Consequences
 
 - Sound-only copies are a fraction of the size, so more fits on the phone.
-- Picture code is unused until the video section; the dead-code gate may
-  report it and needs its finding fixed, not silenced, when that happens.
+- The video section rebuilds the picture switching in the player, starting
+  from the version in git history.

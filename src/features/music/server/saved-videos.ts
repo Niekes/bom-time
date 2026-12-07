@@ -7,7 +7,7 @@ import { isWatched } from "@/features/music/utils/progress";
 import { db } from "@/lib/db/drizzle";
 import { progress, savedVideos } from "@/lib/db/schema";
 
-// shortcut: the list shows the latest 200 videos, add paging if anyone saves more
+// shortcut: the list (and so each Folder, filtered from it) shows the latest 200 videos, add paging if anyone saves more
 const LIST_LIMIT = 200;
 
 /** The user's Saved Videos, newest saved first, each with the Folder it is in. */

@@ -59,6 +59,33 @@ describe("FolderPanel", () => {
     expect(screen.queryByText("Dieser Ordner ist leer.")).toBeNull();
   });
 
+  it("lists what it holds by name", async () => {
+    stubLibraryApi({
+      "/api/music/folders": FOLDERS,
+      "/api/music/playlists": [
+        { ...PLAYLIST, title: "Zoo", folderId: A },
+        {
+          ...PLAYLIST,
+          playlistId: "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV",
+          title: "Ant",
+          folderId: A,
+        },
+      ],
+      "/api/music/saved-videos": [
+        { ...VIDEO, videoId: "zzzzzzzzzzz", title: "Zebra", folderId: A },
+        { ...VIDEO, title: "Apple", folderId: A },
+      ],
+    });
+    render(<FolderPanel folderId={A} />, { wrapper: queryWrapper });
+
+    await screen.findByText("Zebra");
+    const titles = screen.getAllByText(/^(Apple|Zebra)$/).map((node) => node.textContent);
+    expect(titles).toEqual(["Apple", "Zebra"]);
+    await screen.findByText("Zoo");
+    const playlists = screen.getAllByText(/^(Ant|Zoo)$/).map((node) => node.textContent);
+    expect(playlists).toEqual(["Ant", "Zoo"]);
+  });
+
   it("says when it is empty", async () => {
     stubLibraryApi(library);
     render(<FolderPanel folderId={C} />, { wrapper: queryWrapper });

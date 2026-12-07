@@ -22,7 +22,12 @@ export const SavedVideosPanel = ({ folderId }: { folderId?: string }) => {
 
   if (list.isPending) return <VideoGridSkeleton />;
   if (!list.data) return <p role="alert">{t("music.savedVideosFailed")}</p>;
-  const here = folderId ? list.data.filter((entry) => entry.folderId === folderId) : list.data;
+  // A Folder lists by name, the Songs page newest saved first
+  const here = folderId
+    ? list.data
+        .filter((entry) => entry.folderId === folderId)
+        .toSorted((a, b) => a.title.localeCompare(b.title))
+    : list.data;
   if (here.length === 0) return folderId ? null : <p>{t("music.savedVideosEmpty")}</p>;
   return (
     <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

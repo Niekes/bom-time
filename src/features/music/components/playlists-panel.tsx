@@ -22,7 +22,9 @@ export const PlaylistsPanel = ({ folderId = null }: { folderId?: string | null }
   if (!list.data) return <p role="alert">{t("music.playlistsFailed")}</p>;
   // The empty Library says how to fill it; a Folder or a Library with everything filed away says nothing
   if (list.data.length === 0 && !folderId) return <p>{t("music.playlistsEmpty")}</p>;
-  const here = list.data.filter((entry) => entry.folderId === folderId);
+  const filed = list.data.filter((entry) => entry.folderId === folderId);
+  // A Folder lists by name, the top of the Library newest saved first
+  const here = folderId ? filed.toSorted((a, b) => a.title.localeCompare(b.title)) : filed;
   if (here.length === 0) return null;
   return (
     <ul className="mb-6 grid gap-3">
