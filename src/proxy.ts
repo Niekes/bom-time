@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 
 import { ROUTES } from "@/const/routes";
 import { auth } from "@/lib/auth";
-import { LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS } from "@/lib/i18n/config";
+import { LOCALE_COOKIE } from "@/lib/i18n/config";
+import { PREFERENCE_COOKIE_OPTIONS } from "@/lib/preference-cookie";
+import { THEME_COOKIE } from "@/lib/theme";
 
 // Pages under /dashboard and /music need a session; API routes check auth themselves (route-auth.test.ts)
 export const proxy = async (request: NextRequest) => {
@@ -14,13 +16,18 @@ export const proxy = async (request: NextRequest) => {
     return NextResponse.redirect(signIn);
   }
 
-  // Mirror the stored locale into the cookie (after sign-in, or a change on another device),
-  // for this render and the browser
-  const { locale } = session.user;
-  if (request.cookies.get(LOCALE_COOKIE)?.value === locale) return NextResponse.next();
-  request.cookies.set(LOCALE_COOKIE, locale);
+  // Mirror the stored locale and theme into their cookies (after sign-in, or a change on another
+  // device), for this render and the browser
+  const stale = (
+    [
+      [LOCALE_COOKIE, session.user.locale],
+      [THEME_COOKIE, session.user.theme],
+    ] as const
+  ).filter(([name, value]) => request.cookies.get(name)?.value !== value);
+  if (stale.length === 0) return NextResponse.next();
+  for (const [name, value] of stale) request.cookies.set(name, value);
   const response = NextResponse.next({ request: { headers: request.headers } });
-  response.cookies.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
+  for (const [name, value] of stale) response.cookies.set(name, value, PREFERENCE_COOKIE_OPTIONS);
   return response;
 };
 

@@ -6,13 +6,17 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next-intl/server", () => ({ getLocale: () => Promise.resolve("pt-BR") }));
+const { mockTheme } = vi.hoisted(() => ({ mockTheme: { value: undefined as string | undefined } }));
+vi.mock("next/headers", () => ({
+  cookies: () => Promise.resolve({ get: () => (mockTheme.value ? mockTheme : undefined) }),
+}));
 // next/font only works under Next's compiler
 vi.mock("next/font/google", () => ({
   Geist: () => ({ variable: "geist-sans" }),
   Geist_Mono: () => ({ variable: "geist-mono" }),
 }));
 
-const { default: RootLayout, metadata } = await import("@/app/layout");
+const { default: RootLayout, generateViewport, metadata } = await import("@/app/layout");
 const { AppRoot } = await import("@/components/app-root");
 const { UpdateBar } = await import("@/features/update/components/update-bar");
 const { PlayingProvider } = await import("@/features/music/components/playing");
@@ -42,6 +46,12 @@ describe("RootLayout", () => {
     expect(updateBar?.type).toBe(UpdateBar);
     expect(updateBar?.props).toEqual({ build: "build-1" });
     expect(metadata.title).toBe("Bom Time");
+  });
+
+  it("renders the user's Theme into the color-scheme meta, both schemes without a choice", async () => {
+    expect((await generateViewport()).colorScheme).toBe("light dark");
+    mockTheme.value = "dark";
+    expect((await generateViewport()).colorScheme).toBe("dark");
   });
 
   it("gives each iOS device a start screen of its exact pixel size", () => {

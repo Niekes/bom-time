@@ -6,12 +6,13 @@ import { PasskeyList } from "@/features/profile/components/passkey-list";
 import { ProfilePanel } from "@/features/profile/components/profile-panel";
 import { SkipCategoriesList } from "@/features/profile/components/skip-categories-list";
 import { getUser } from "@/lib/db/queries";
+import { DEFAULT_THEME, isTheme } from "@/lib/theme";
 
 const ProfilePage = async () => {
   const [t, user] = await Promise.all([getTranslations(), getUser()]);
   return (
     <AppPage title={t("profile.title")}>
-      <ProfilePanel />
+      <ProfilePanel theme={isTheme(user?.theme) ? user.theme : DEFAULT_THEME} />
       <SkipCategoriesList initial={user?.skipCategories ?? []} />
       <PasskeyList />
       <SignOutButton />
