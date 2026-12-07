@@ -11,12 +11,14 @@ export const ROUTES = {
   musicChannel: "/music/channel",
   // The Library opens on the Saved Playlists; its other sections sit below it
   musicLibrary: "/music/library",
-  musicWatchLater: "/music/library/watch-later",
+  musicSavedVideos: "/music/library/songs",
   musicSubscriptions: "/music/library/subscriptions",
   musicHistory: "/music/library/history",
   musicOnDevice: "/music/library/on-device",
   // + /<playlist id>
   musicPlaylist: "/music/playlist",
+  // + /<folder id>
+  musicFolder: "/music/folder",
   // The authenticated proxy to Invidious (ADR 0006)
   musicStream: "/api/music/stream",
   musicSearchApi: "/api/music/search",
@@ -29,10 +31,12 @@ export const ROUTES = {
   musicFeedApi: "/api/music/feed",
   // + /<video id>?list=<list id>: what Playing needs to play the video
   musicPlayingApi: "/api/music/playing",
-  // + /<video id> to add or remove
-  musicWatchLaterApi: "/api/music/watch-later",
-  // + /<playlist id> to save or remove
+  // + /<video id> to add, move (PATCH) or remove
+  musicSavedVideosApi: "/api/music/saved-videos",
+  // + /<playlist id> to save, move (PATCH) or remove
   musicPlaylistsApi: "/api/music/playlists",
+  // + /<folder id> to move (PATCH) or delete
+  musicFoldersApi: "/api/music/folders",
   // + /<video id> for its Downloads, + /<video id>/<video|audio> to build (PUT) or save (GET)
   musicDownloadApi: "/api/music/download",
 } as const;

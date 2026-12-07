@@ -2,10 +2,10 @@ import { CHANNEL_ID_ONLY } from "@/features/music/api/channel-input";
 import { getChannelVideos } from "@/features/music/server/channel";
 import { getFeed } from "@/features/music/server/feed";
 import { getPlaylist } from "@/features/music/server/playlist";
-import { listUnwatched, listWatched } from "@/features/music/server/watch-later";
+import { listSavedVideos, listWatched } from "@/features/music/server/saved-videos";
 import type { PlaybackList, PlaylistVideo } from "@/features/music/types/playlist";
 import { FEED_LIST } from "@/features/music/utils/feed";
-import { WATCH_LATER_LIST } from "@/features/music/utils/paths";
+import { SAVED_VIDEOS_LIST } from "@/features/music/utils/paths";
 
 const toVideo = ({ videoId, title, lengthSeconds }: PlaylistVideo) => ({
   videoId,
@@ -40,8 +40,8 @@ const channelList = async (channelId: string, current?: string): Promise<Playbac
 };
 
 /**
- * The list the watch page plays a video from, by its ?list=: WL for the user's Watch Later,
- * without the videos the user already watched, FEED for their Feed, a channel id for the
+ * The list the watch page plays a video from, by its ?list=: WL for the user's Saved Videos,
+ * FEED for their Feed, a channel id for the
  * Channel's newest videos, or a Playlist. Null for none, or one that cannot be loaded: the
  * video then plays alone.
  */
@@ -50,10 +50,10 @@ export const getPlaybackList = async (
   userId: string | undefined,
   current?: string,
 ): Promise<PlaybackList | null> => {
-  if (list === WATCH_LATER_LIST) {
+  if (list === SAVED_VIDEOS_LIST) {
     if (!userId) return null;
-    const entries = await listUnwatched(userId);
-    return { id: WATCH_LATER_LIST, title: null, videos: entries.map(toVideo), shuffles: false };
+    const entries = await listSavedVideos(userId);
+    return { id: SAVED_VIDEOS_LIST, title: null, videos: entries.map(toVideo), shuffles: false };
   }
   if (list === FEED_LIST) return userId ? feedList(userId, current) : null;
   if (typeof list !== "string") return null;

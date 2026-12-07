@@ -15,7 +15,10 @@ const local = vi.hoisted(() => ({
   keepLocally: vi.fn<(meta: unknown) => void>(),
   removeLocalCopy: vi.fn<(copy: unknown) => Promise<void>>(() => Promise.resolve()),
 }));
-vi.mock("@/features/music/hooks/use-local-copies", () => ({
+vi.mock("@/features/music/hooks/use-local-copies", async (original) => ({
+  // The real check, so a test can take the browser's file support away
+  useCanKeepLocally: (await original<typeof import("@/features/music/hooks/use-local-copies")>())
+    .useCanKeepLocally,
   useLocalCopies: () => local.state,
   keepLocally: local.keepLocally,
   removeLocalCopy: local.removeLocalCopy,
@@ -65,61 +68,76 @@ afterEach(() => {
 });
 
 describe("LocalCopyButtons", () => {
-  it("offers both copies with their sizes and starts one", async () => {
+  it("offers only the sound copy with its size, and starts it (ADR 0015)", async () => {
     show();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Video aufs Gerät (1,2 GB)" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Audio aufs Gerät \(84/ }));
 
-    expect(screen.getByRole("button", { name: "Audio aufs Gerät (84 MB)" })).toBeTruthy();
-    expect(local.keepLocally).toHaveBeenCalledWith({ ...VIDEO, kind: "video" });
+    expect(screen.queryByRole("button", { name: /Video/ })).toBeNull();
+    expect(local.keepLocally).toHaveBeenCalledWith({ ...VIDEO, kind: "audio" });
   });
 
   it("follows a running transfer and cancels it", async () => {
     local.state = {
       copies: [copy("audio", 21_000_000, 84_000_000)],
-      running: new Set([`${ID}-audio`, `${ID}-video`]),
+      running: new Set([`${ID}-audio`]),
       problems: new Map(),
     };
     show();
 
-    expect(await screen.findByText("Wird aufs Gerät geladen … 25 %")).toBeTruthy();
-    expect(screen.getByText("Wird aufs Gerät geladen … 0 %")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Abbrechen" })[1] as HTMLElement);
+    expect(await screen.findByText(/Wird aufs Gerät geladen … 25/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     expect(local.removeLocalCopy).toHaveBeenCalledWith({ ...VIDEO, kind: "audio" });
   });
 
-  it("shows a finished copy, and why another stopped", async () => {
+  it("starts a running transfer at 0 until its size is known", async () => {
+    local.state = { copies: [], running: new Set([`${ID}-audio`]), problems: new Map() };
+    show();
+
+    expect(await screen.findByText(/Wird aufs Gerät geladen … 0/)).toBeTruthy();
+  });
+
+  it("shows a finished copy", async () => {
+    local.state = { copies: [copy("audio", 5, 5)], running: new Set(), problems: new Map() };
+    show();
+
+    expect(await screen.findByText("Audio ist auf dem Gerät")).toBeTruthy();
+  });
+});
+
+describe("LocalCopyButtons, edge cases", () => {
+  it("says why a copy stopped", async () => {
     local.state = {
-      copies: [copy("video", 5, 5)],
+      copies: [],
       running: new Set(),
       problems: new Map([[`${ID}-audio`, "no-space"]]),
     };
     show();
 
-    expect(await screen.findByText("Video ist auf dem Gerät")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toBe("Auf dem Gerät ist nicht genug Platz.");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Auf dem Gerät ist nicht genug Platz.",
+    );
   });
-});
 
-describe("LocalCopyButtons, edge cases", () => {
   it("says when a transfer failed", async () => {
     local.state = {
       copies: [],
       running: new Set(),
-      problems: new Map([[`${ID}-video`, "failed"]]),
+      problems: new Map([[`${ID}-audio`, "failed"]]),
     };
-    fetchMock.mockImplementation(() => Promise.resolve(Response.json({ ...INFO, audio: null })));
     show();
 
     expect((await screen.findByRole("alert")).textContent).toContain("nicht geklappt");
   });
 
-  it("offers only the copies the server can build", async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(Response.json({ ...INFO, video: null })));
+  it("offers nothing when the server cannot build the sound", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json({ ...INFO, audio: null })));
     show();
 
-    expect(await screen.findByRole("button", { name: "Audio aufs Gerät (84 MB)" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Video/ })).toBeNull();
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("renders nothing on the server, which keeps no files", () => {

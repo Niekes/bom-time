@@ -2,22 +2,19 @@
 
 import "shaka-player/dist/controls.css";
 
-import { useLatest } from "ahooks";
 import { useLocale, useTranslations } from "next-intl";
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
 import { keptProgress } from "@/features/music/api/kept-progress";
 import { playableCopy } from "@/features/music/api/local-copy-store";
 import { fetchSavedProgress } from "@/features/music/api/saved-progress";
-import { PlayerSwitch } from "@/features/music/components/player-switch";
 import { SkipNotice } from "@/features/music/components/skip-notice";
 import { useMediaSession } from "@/features/music/hooks/use-media-session";
 import { useSaveProgress } from "@/features/music/hooks/use-save-progress";
 import { useSkipSegments } from "@/features/music/hooks/use-skip-segments";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Caption, Video } from "@/features/music/types/video";
-import { audioOnlyChoice } from "@/features/music/utils/audio-only";
 import { videoThumbnail } from "@/features/music/utils/paths";
 import { resumeAt } from "@/features/music/utils/progress";
 import { loadShaka } from "@/features/music/utils/shaka";
@@ -132,12 +129,6 @@ const useShakaPlayer = (
 /** The last video loaded, and how often: each load drops the captions. */
 type Loads = { videoId: string; count: number };
 
-/**
- * Whether the stream leaves out the picture: in Audio-only mode, and while the full view is
- * closed, where nobody sees it. `apply` sets it before a load and remembers what it set.
- */
-type VideoTrack = { apply: (player: Player) => void; applied: RefObject<boolean> };
-
 /** What a load reports: its failure, that it is done, and whether it plays the Local Copy. */
 type Loading = {
   fail: Fail;
@@ -145,12 +136,12 @@ type Loading = {
   setLocal: (local: boolean) => void;
 };
 
-/** Loads the video into the player, at the user's saved position. */
+/** Loads the video's sound into the player (Music plays no picture, ADR 0015), at the user's saved position. */
 const useLoad = (
   video: RefObject<HTMLVideoElement | null>,
   player: Player | null,
   videoId: string,
-  { fail, loaded, setLocal, track }: Loading & { track: VideoTrack },
+  { fail, loaded, setLocal }: Loading,
 ) => {
   useEffect(() => {
     if (!player) return;
@@ -164,8 +155,8 @@ const useLoad = (
       .then(async (saved) => saved ?? (await keptProgress(videoId).catch(() => null)))
       .then((saved) => {
         if (cancelled) return;
-        track.apply(player);
-        return loadVideo(player, videoId, resumeAt(saved), track.applied.current);
+        player.configure("manifest.disableVideo", true);
+        return loadVideo(player, videoId, resumeAt(saved), true);
       })
       .then((local) => {
         if (cancelled) return;
@@ -181,7 +172,7 @@ const useLoad = (
     return () => {
       cancelled = true;
     };
-  }, [video, player, videoId, fail, loaded, setLocal, track]);
+  }, [video, player, videoId, fail, loaded, setLocal]);
 };
 
 /** The video's captions in shaka's menu, once its details are in and after every load. */
@@ -197,62 +188,6 @@ const useCaptions = (
   }, [player, videoId, captions, loads]);
 };
 
-/** Sets the stream's picture on or off before each load, as the latest render wants it. */
-const useVideoTrack = (leaveOut: boolean): VideoTrack => {
-  const wanted = useLatest(leaveOut);
-  const applied = useRef(leaveOut);
-  const apply = useCallback(
-    (player: Player) => {
-      applied.current = wanted.current;
-      player.configure("manifest.disableVideo", applied.current);
-    },
-    [wanted],
-  );
-  return useMemo(() => ({ apply, applied }), [apply]);
-};
-
-/**
- * Audio-only mode, and no picture while the full view is closed: a change reloads the loaded
- * stream with or without its picture, where the user is.
- */
-const useAudioOnly = (
-  player: Player | null,
-  video: RefObject<HTMLVideoElement | null>,
-  { videoId, open, loads }: { videoId: string; open: boolean; loads: Loads },
-  { fail, loaded, setLocal }: Loading,
-) => {
-  const [audioOnly, setAudioOnly] = useState(() => audioOnlyChoice.on);
-  const leaveOut = audioOnly || !open;
-  const track = useVideoTrack(leaveOut);
-  useEffect(() => {
-    const element = video.current;
-    // Reloads to add the picture, or to drop it when the user turns Audio-only on. A closing
-    // view keeps it until the next video, rather than break the sound to save the download
-    const reload = track.applied.current !== leaveOut && (!leaveOut || audioOnly);
-    // Before its first load, the video loads as wanted anyway
-    if (!player || !element || loads.videoId !== videoId || !reload) return;
-    const paused = element.paused;
-    track.apply(player);
-    loadVideo(player, videoId, element.currentTime, track.applied.current)
-      .then((local) => {
-        setLocal(local);
-        // autoPlay would start a video the user had paused
-        if (paused) element.pause();
-        loaded(videoId);
-      })
-      .catch(
-        failUnlessInterrupted(() => {
-          fail(videoId);
-        }),
-      );
-  }, [player, video, videoId, loads, leaveOut, audioOnly, track, fail, loaded, setLocal]);
-  const switchAudioOnly = (on: boolean) => {
-    setAudioOnly(on);
-    audioOnlyChoice.on = on;
-  };
-  return { audioOnly, switchAudioOnly, track };
-};
-
 /** Says the video plays from its Local Copy, not the stream. */
 const FromDevice = ({ on }: { on: boolean }) => {
   const t = useTranslations();
@@ -265,8 +200,6 @@ type Props = {
   videoId: string;
   /** The video's details, null while they load: the stream does not wait for them */
   video: Video | null;
-  /** Whether the full view shows the picture; closed, the stream leaves it out */
-  open?: boolean;
   segments: SkipSegment[];
   /** Playing from a list: goes to the video after (1) or before (-1); false past an end */
   onSkip?: ((step: 1 | -1) => boolean) | undefined;
@@ -317,8 +250,8 @@ type CaptionedVideoProps = {
 const CaptionedVideo = ({ ref, videoId, captions, poster }: CaptionedVideoProps) => {
   const [first, ...rest] = captions;
   return (
-    // The thumbnail shows while loading, and in Audio-only mode in place of the picture
-    <video ref={ref} autoPlay playsInline poster={poster} className="size-full">
+    // Never seen: an old picture Local Copy still carries frames; the thumbnail behind it is the cover (ADR 0015)
+    <video ref={ref} autoPlay playsInline poster={poster} className="size-full opacity-0">
       {/* Written out, not mapped: the a11y lint only sees a literal captions <track> */}
       <track kind="captions" {...trackProps(videoId, first)} />
       {rest.map((caption) => (
@@ -377,7 +310,7 @@ const Track = ({ video, player, videoId, meta, segments, load }: TrackProps) => 
   );
 };
 
-/** Counts the stream's loads, for what each load drops (captions, the picture's setting). */
+/** Counts the stream's loads, for what each load drops (captions). */
 const useLoads = () => {
   const [loads, setLoads] = useState<Loads>({ videoId: "", count: 0 });
   const loaded = useCallback((videoId: string) => {
@@ -391,13 +324,13 @@ const failedNow = (failed: string | null, videoId: string, meta: Video | null) =
   failed === PLAYER_FAILED || (failed === videoId && meta !== null);
 
 /**
- * The stream in the lasting player: its loads, captions, picture setting and failure. `load`
+ * The stream in the lasting player: its loads, captions and failure. `load`
  * is what each video's Track needs to load into it.
  */
 const useStream = (
   container: RefObject<HTMLDivElement | null>,
   video: RefObject<HTMLVideoElement | null>,
-  { videoId, meta, open }: { videoId: string; meta: Video | null; open: boolean },
+  { videoId, meta }: { videoId: string; meta: Video | null },
 ) => {
   const locale = useLocale();
   const [failed, setFailed] = useState<string | null>(null);
@@ -407,12 +340,10 @@ const useStream = (
   const { loads, loaded } = useLoads();
   useCaptions(player, videoId, meta?.captions, loads);
   const loading = { fail: setFailed, loaded, setLocal };
-  const audio = useAudioOnly(player, video, { videoId, open, loads }, loading);
   return {
     player,
-    audio,
     local,
-    load: { ...loading, track: audio.track },
+    load: loading,
     showsFailure: failedNow(failed, videoId, meta),
   };
 };
@@ -422,22 +353,11 @@ const useStream = (
  * browser's own fullscreen player (iOS); shaka's menu gets the same captions. A new video
  * loads into the same <video> and player.
  */
-export const MusicPlayer = ({
-  videoId,
-  video: meta,
-  segments,
-  open = true,
-  onSkip,
-  onElement,
-}: Props) => {
+export const MusicPlayer = ({ videoId, video: meta, segments, onSkip, onElement }: Props) => {
   const t = useTranslations();
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const { player, audio, local, load, showsFailure } = useStream(container, video, {
-    videoId,
-    meta,
-    open,
-  });
+  const { player, local, load, showsFailure } = useStream(container, video, { videoId, meta });
   useAroundPlayback(video, videoId, meta, { onSkip, onElement });
 
   return (
@@ -447,7 +367,8 @@ export const MusicPlayer = ({
       <div hidden={showsFailure}>
         <div
           ref={container}
-          className="relative aspect-video w-full overflow-hidden rounded-md bg-black"
+          className="relative aspect-video w-full overflow-hidden rounded-md bg-black bg-cover bg-center"
+          style={{ backgroundImage: `url(${videoThumbnail(videoId)})` }}
         >
           <CaptionedVideo
             ref={video}
@@ -466,11 +387,6 @@ export const MusicPlayer = ({
           />
         </div>
         <FromDevice on={local} />
-        <PlayerSwitch
-          label={t("music.audioOnly")}
-          checked={audio.audioOnly}
-          onChange={audio.switchAudioOnly}
-        />
       </div>
     </>
   );

@@ -4,6 +4,7 @@ import { useEventListener, useMount } from "ahooks";
 import { useSyncExternalStore } from "react";
 
 import {
+  allFit,
   completeLocalCopies,
   deleteLocalCopy,
   listLocalCopies,
@@ -99,6 +100,31 @@ export const keepLocally = ({ videoId, kind, title, author, lengthSeconds }: Loc
   transfers.set(key, { controller, done });
 };
 
+const isKept = (meta: Key) =>
+  state.copies?.some((c) => localCopyKey(c) === localCopyKey(meta) && c.stored === c.size) ?? false;
+
+/**
+ * Copies the videos onto this phone one after another, so the server builds one file at a time.
+ * Skips the ones already there; refuses at once when they cannot all fit, and stops if the phone
+ * fills up on the way.
+ */
+export const keepAllLocally = async (metas: LocalCopyMeta[]) => {
+  const missing = metas.filter((meta) => !isKept(meta));
+  const [first] = missing;
+  if (!first) return;
+  // Sizes the server cannot tell leave the check to each transfer
+  if (!(await allFit(missing).catch(() => true))) {
+    set({ problems: new Map([...state.problems, [localCopyKey(first), "no-space"]]) });
+    return;
+  }
+  for (const meta of missing) {
+    const key = localCopyKey(meta);
+    keepLocally(meta);
+    await transfers.get(key)?.done;
+    if (state.problems.get(key) === "no-space") return;
+  }
+};
+
 /** Cancels a running transfer and deletes the Local Copy, whole or half. */
 export const removeLocalCopy = async (copy: Key) => {
   const key = localCopyKey(copy);
@@ -125,6 +151,14 @@ const subscribe = (listener: () => void) => {
     listeners.delete(listener);
   };
 };
+
+const noSubscription = () => () => {};
+// Writing a file piece by piece came with Safari 26 (ADR 0011)
+const canKeep = () =>
+  typeof FileSystemFileHandle !== "undefined" && "createWritable" in FileSystemFileHandle.prototype;
+
+/** Whether this browser can keep Local Copies; never on the server. */
+export const useCanKeepLocally = () => useSyncExternalStore(noSubscription, canKeep, () => false);
 
 /** The phone's Local Copies and their transfers, read on first use. */
 export const useLocalCopies = () => useSyncExternalStore(subscribe, snapshot, snapshot);

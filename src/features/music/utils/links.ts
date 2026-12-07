@@ -24,7 +24,7 @@ export const youtubeVideoId = (link: string) => {
 
 /**
  * A YouTube playlist id. YouTube's mixes (RD…) are suggestions that never end, so they are not
- * playlists here; Watch Later (WL) is too short to match.
+ * playlists here; Saved Videos (WL) is too short to match.
  */
 export const PLAYLIST_ID_ONLY = /^(?!RD)[\w-]{10,64}$/;
 

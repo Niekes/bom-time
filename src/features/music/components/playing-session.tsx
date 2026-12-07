@@ -185,7 +185,6 @@ export const PlayingSession = ({ videoId, data, actions }: Props) => {
           videoId={videoId}
           details={details}
           list={list}
-          open={open}
           controller={controller}
           onSkip={onSkip}
           onElement={setElement}

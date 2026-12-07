@@ -4,7 +4,7 @@ const WATCHED = 0.95;
 /** A saved position in a video, in seconds. */
 export type Saved = { position: number; duration: number };
 
-/** Whether the user has seen the video to the end (it then leaves their Watch Later). */
+/** Whether the user has seen the video to the end. */
 export const isWatched = ({ position, duration }: Saved) => position >= WATCHED * duration;
 
 /** Where a video starts: the saved position, or 0 when there is none or it was watched. */

@@ -15,7 +15,7 @@ describe("LibraryChips", () => {
     const chips = within(screen.getByRole("navigation", { name: "Bibliothek-Bereiche" }));
     expect(chips.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/music/library",
-      "/music/library/watch-later",
+      "/music/library/songs",
       "/music/library/subscriptions",
       "/music/library/history",
       "/music/library/on-device",

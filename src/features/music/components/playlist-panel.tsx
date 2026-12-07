@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { AppButton } from "@/components/app-button";
+import { KeepPlaylistButton } from "@/features/music/components/keep-playlist-button";
 import { usePlaying } from "@/features/music/components/playing";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { SavePlaylistButton } from "@/features/music/components/save-playlist-button";
@@ -17,7 +18,7 @@ type Props = {
 
 /**
  * A Playlist: its owner and size, Play (a random video first with Shuffle, else the first),
- * Save, and its videos.
+ * Save, keeping it on the phone, and its videos.
  */
 export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
   const t = useTranslations();
@@ -39,11 +40,12 @@ export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
       {cappedAt !== null && (
         <p className="text-sm">{t("music.playlistCapped", { max: cappedAt })}</p>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <AppButton size="sm" onClick={play}>
           {t("music.play")}
         </AppButton>
         <SavePlaylistButton playlist={{ playlistId, title, author }} />
+        <KeepPlaylistButton playlist={playlist} />
       </div>
       {videos.length === 0 ? <p>{t("music.playlistEmpty")}</p> : <PlaylistVideos list={list} />}
     </div>

@@ -37,9 +37,10 @@ while a user is busy, the app offers it with a button instead.
 _Avoid_: refresh, upgrade, release, new version
 
 **Music**:
-The part of Bom Time for watching YouTube videos without YouTube's ads, with
-skip segments jumped over. Despite the name it plays any video, not only music.
-_Avoid_: YouTube (for our app), player (for the whole area)
+The part of Bom Time for listening to YouTube videos without YouTube's ads,
+with skip segments jumped over. It plays only the sound, never the picture; it
+plays any video, not only music.
+_Avoid_: YouTube (for our app), player (for the whole area), songs app
 
 **Channel**:
 A YouTube channel that publishes videos.
@@ -56,7 +57,7 @@ _Avoid_: home, timeline
 
 **Audio-only mode**:
 Playing a video's sound without its picture, so it keeps playing with the phone locked or the
-browser in the background.
+browser in the background. **Music** is always in it.
 _Avoid_: background mode, podcast mode
 
 **Now Playing**:
@@ -70,9 +71,10 @@ The picture the phone shows while the app installed on the home screen opens,
 until the first page is there.
 _Avoid_: splash, launch screen
 
-**Watch Later**:
-A user's own list of videos saved to watch later.
-_Avoid_: bookmarks, playlist
+**Saved Videos**:
+The single videos a user keeps in their **Library**, each one either at its
+top or in one **Folder**.
+_Avoid_: watch later (its old name), liked songs, bookmarks, playlist
 
 **Playlist**:
 A list of videos someone made on YouTube. Bom Time plays it but never
@@ -83,7 +85,13 @@ _Avoid_: list, queue, mix (for playlists in general)
 A **Playlist** a user keeps in their own collection to come back to. Each
 user has their own; saving copies nothing, so the videos stay whatever the
 playlist holds on YouTube.
+It sits either at the top of the **Library** or in one **Folder**.
 _Avoid_: favourite, bookmark, library (that is the whole collection)
+
+**Album**:
+A record's tracks as YouTube lists them. To Bom Time it is a **Playlist** like
+any other: opened, saved and kept as **Local Copies** the same way.
+_Avoid_: record, LP, release
 
 **Playlist Search**:
 A search that returns only **Playlists**. YouTube matches them by name and
@@ -93,9 +101,16 @@ its title as the search.
 _Avoid_: playlist filter, find in playlists
 
 **Library**:
-Everything a user keeps in **Music**: their **Subscriptions**, **Saved
-Playlists**, **Watch Later** and history. Each user has their own.
+Everything a user keeps in **Music**: their **Subscriptions**, **Folders**,
+**Saved Playlists**, **Saved Videos** and history. Each user has their own.
 _Avoid_: collection, my music, favourites
+
+**Folder**:
+A named place in a user's **Library** that holds **Saved Playlists**, **Saved
+Videos** and other folders, nested as deep as the user likes. Each saved item
+is in exactly one place. Deleting a folder unsaves nothing: what it held moves
+up one level.
+_Avoid_: directory, collection, playlist (a folder is not played as one)
 
 **Playing**:
 The one video a user is currently playing from **Music**. It keeps playing on
@@ -105,13 +120,18 @@ _Avoid_: now playing (that is the phone's own display), current track, player, q
 
 **Autoplay**:
 Going on to the next video by itself when one ends, but only while playing
-from a list the user can see: a **Playlist**, **Watch Later**, the **Feed** or
+from a list the user can see: a **Playlist**, **Saved Videos**, the **Feed** or
 a **Channel**'s newest videos. It follows the order the list shows and stops
 at its end; a single video, a search result or one from history just stops.
-**Watch Later** and the **Feed** pass over videos the user already watched; a
-**Channel** does not. **Offline**, it goes through the phone's **Local Copies**
+The **Feed** passes over videos the user already watched; **Saved Videos** and a
+**Channel** do not. **Offline**, it goes through the phone's **Local Copies**
 in the order they are listed. It keeps going in **Audio-only mode** with the phone locked.
-_Avoid_: up next, continuous play, recommendations
+_Avoid_: continuous play, recommendations
+
+**Up Next**:
+The next few videos **Autoplay** will play, shown on the **Playing** screen.
+Only shown, never edited.
+_Avoid_: queue, playlist
 
 **Shuffle**:
 Playing a **Playlist** in random order. On unless the user turns it off.
@@ -135,7 +155,7 @@ _Avoid_: ad (that is YouTube's own advertising), sponsor (for all kinds)
 **Download**:
 A video saved as a file on a user's device, with picture and sound or with sound only,
 to play outside Bom Time. Bom Time keeps no copy. Either User may download.
-_Avoid_: save (that is Watch Later), offline mode, export
+_Avoid_: save (that is Saved Videos), offline mode, export
 
 **Local Copy**:
 A video kept inside Bom Time on one phone, with picture and sound or with sound only, so it

@@ -10,7 +10,7 @@ import type { HistoryEntry } from "@/features/music/types/progress";
 import { watchedShare } from "@/features/music/utils/progress";
 
 // A history entry as a card: its length is the saved duration, its bar the saved position
-const asVideo = (entry: HistoryEntry) => ({
+export const asVideo = (entry: HistoryEntry) => ({
   type: "video" as const,
   videoId: entry.videoId,
   title: entry.title,

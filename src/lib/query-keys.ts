@@ -8,8 +8,9 @@ export const queryKeys = createQueryKeyStore({
     history: null,
     subscriptions: null,
     feed: null,
-    watchLater: null,
+    savedVideos: null,
     savedPlaylists: null,
+    folders: null,
     downloads: (videoId: string) => [videoId],
     // The phone's storage estimate, read again whenever the number of Local Copies changes
     storage: (localCopies: number) => [localCopies],

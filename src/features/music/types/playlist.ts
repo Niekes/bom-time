@@ -12,12 +12,12 @@ export type Playlist = {
 };
 
 /**
- * The list a video is played from, which Autoplay moves through: a Playlist, Watch Later
+ * The list a video is played from, which Autoplay moves through: a Playlist, Saved Videos
  * (id WL), the Feed (id FEED) or a Channel's newest videos (its id). Shuffle applies to Playlists only.
  */
 export type PlaybackList = {
   id: string;
-  /** The Playlist's title or Channel's name; null for Watch Later and the Feed, which the page names in the user's language */
+  /** The Playlist's title or Channel's name; null for Saved Videos and the Feed, which the page names in the user's language */
   title: string | null;
   videos: PlaylistVideo[];
   shuffles: boolean;
