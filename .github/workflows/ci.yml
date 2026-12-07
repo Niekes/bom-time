@@ -150,7 +150,7 @@ jobs:
       - name: Deploy on Dokploy and wait for it to finish
         env:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          DOKPLOY: https://d.niekes.com/api
+          DOKPLOY: https://dokploy-apps.niekes.com/api
           COMPOSE: a-QJNxjbXdgO5Nc8Ol0T-
         run: |
           latest() {
