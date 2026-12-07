@@ -9,7 +9,10 @@ const local = vi.hoisted(() => ({
   state: { copies: [], running: new Set(), problems: new Map() } as LocalCopies,
   keepAllLocally: vi.fn<(metas: unknown[]) => Promise<void>>(() => Promise.resolve()),
 }));
-vi.mock("@/features/music/hooks/use-local-copies", () => ({
+vi.mock("@/features/music/hooks/use-local-copies", async (original) => ({
+  // The real check, so a test can take the browser's file support away
+  useCanKeepLocally: (await original<typeof import("@/features/music/hooks/use-local-copies")>())
+    .useCanKeepLocally,
   useLocalCopies: () => local.state,
   keepAllLocally: local.keepAllLocally,
 }));

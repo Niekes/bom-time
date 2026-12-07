@@ -22,7 +22,7 @@ export const SaveVideoButton = ({ video }: { video: SavedVideo }) => {
         setSaved.mutate({ ...video, saved: !saved });
       }}
     >
-      {t(saved ? "music.songSaved" : "music.saveSong")}
+      {t(saved ? "music.savedToLibrary" : "music.saveToLibrary")}
     </AppButton>
   );
 };

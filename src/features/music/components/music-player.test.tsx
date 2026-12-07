@@ -480,6 +480,12 @@ describe("MusicPlayer: sound only", () => {
     expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
     expect(playableCopy).toHaveBeenCalledWith(ID, true);
     expect(screen.queryByRole("checkbox")).toBeNull();
+    // A picture Local Copy's frames stay hidden behind the thumbnail
+    const video = document.querySelector("video") as HTMLVideoElement;
+    expect(video.className).toContain("opacity-0");
+    expect((video.parentElement as HTMLElement).style.backgroundImage).toContain(
+      "/api/music/stream/vi/dQw4w9WgXcQ/mqdefault.jpg",
+    );
   });
 });
 

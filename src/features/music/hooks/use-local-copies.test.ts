@@ -9,6 +9,7 @@ const store = vi.hoisted(() => ({
   listLocalCopies: vi.fn<() => Promise<LocalCopy[]>>(),
   deleteLocalCopy: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   completeLocalCopies: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  allFit: vi.fn<(metas: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
   transfer:
     vi.fn<
       (
@@ -138,6 +139,32 @@ describe("keepAllLocally", () => {
     await act(() => hooks.keepAllLocally([META, second, third]));
 
     expect(order).toEqual([META.videoId, third.videoId]);
+  });
+
+  it("refuses at once when they cannot all fit, and tries when the sizes are unknown", async () => {
+    store.allFit.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("offline"));
+    store.transfer.mockResolvedValue("done");
+    const { result } = renderHook(() => hooks.useLocalCopies());
+
+    await act(() => hooks.keepAllLocally([META, second]));
+    expect(store.transfer).not.toHaveBeenCalled();
+    expect(result.current.problems.get(KEY)).toBe("no-space");
+
+    await act(() => hooks.keepAllLocally([META, second]));
+    expect(store.transfer).toHaveBeenCalledTimes(2);
+  });
+
+  it("does nothing when all are kept already", async () => {
+    store.listLocalCopies.mockResolvedValueOnce([{ ...META, stored: 5, size: 5 }]);
+    const { result } = renderHook(() => hooks.useLocalCopies());
+    await waitFor(() => {
+      expect(result.current.copies).toHaveLength(1);
+    });
+
+    await act(() => hooks.keepAllLocally([META]));
+
+    expect(store.allFit).not.toHaveBeenCalled();
+    expect(store.transfer).not.toHaveBeenCalled();
   });
 
   it("stops once the phone is full", async () => {

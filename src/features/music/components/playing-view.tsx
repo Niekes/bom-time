@@ -153,7 +153,7 @@ const LIST_NAMES = {
   [LOCAL_LIST]: "nav.onDevice",
 } as const;
 const listName = (id: string) =>
-  id in LIST_NAMES ? LIST_NAMES[id as keyof typeof LIST_NAMES] : "music.songsTitle";
+  id in LIST_NAMES ? LIST_NAMES[id as keyof typeof LIST_NAMES] : "music.savedVideosTitle";
 
 /**
  * The full Playing view: the cover, title and channel, the controls, the list it plays

@@ -21,9 +21,9 @@ export const SavedVideosPanel = ({ folderId }: { folderId?: string }) => {
   const setSaved = useSetSavedVideo();
 
   if (list.isPending) return <VideoGridSkeleton />;
-  if (!list.data) return <p role="alert">{t("music.songsFailed")}</p>;
+  if (!list.data) return <p role="alert">{t("music.savedVideosFailed")}</p>;
   const here = folderId ? list.data.filter((entry) => entry.folderId === folderId) : list.data;
-  if (here.length === 0) return folderId ? null : <p>{t("music.songsEmpty")}</p>;
+  if (here.length === 0) return folderId ? null : <p>{t("music.savedVideosEmpty")}</p>;
   return (
     <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {here.map((entry) => (
@@ -36,14 +36,15 @@ export const SavedVideosPanel = ({ folderId }: { folderId?: string }) => {
               thumbnail: `${ROUTES.musicStream}/vi/${entry.videoId}/mqdefault.jpg`,
             }}
             detail={entry.author}
-            list={SAVED_VIDEOS_LIST}
+            // A Folder is not played as one (glossary): its videos play alone
+            list={folderId ? undefined : SAVED_VIDEOS_LIST}
           />
           <AppButton
             variant="ghost"
             size="sm"
             className="justify-self-start"
             disabled={setSaved.isPending}
-            aria-label={t("music.unsaveSong", { title: entry.title })}
+            aria-label={t("music.removeSavedVideo", { title: entry.title })}
             onClick={() => {
               setSaved.mutate({ ...entry, saved: false });
             }}

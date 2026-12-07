@@ -219,6 +219,18 @@ const fits = async (bytes: number) => {
   return bytes <= quota - usage;
 };
 
+/**
+ * Whether all these copies fit on the phone together, by the sizes the server reports; a size it
+ * does not know counts as none, and each transfer still checks its own file.
+ */
+// shortcut: asks for every video's size at once, fine for a Playlist of a few hundred; batch the calls if one gets far longer
+export const allFit = async (metas: LocalCopyMeta[]) => {
+  const infos = await Promise.all(metas.map((meta) => fetchDownloads(meta.videoId)));
+  return fits(
+    infos.reduce((sum, info, n) => sum + (info[(metas[n] as LocalCopyMeta).kind]?.size ?? 0), 0),
+  );
+};
+
 // shortcut: one writer for the page, never ended; fine for a tab that copies now and then
 let writer: Worker | null = null;
 

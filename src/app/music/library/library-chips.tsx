@@ -5,7 +5,7 @@ import { ROUTES } from "@/const/routes";
 
 const SECTIONS = [
   { href: ROUTES.musicLibrary, label: "nav.playlists" },
-  { href: ROUTES.musicSongs, label: "nav.songs" },
+  { href: ROUTES.musicSavedVideos, label: "nav.savedVideos" },
   { href: ROUTES.musicSubscriptions, label: "nav.subscriptions" },
   { href: ROUTES.musicHistory, label: "nav.history" },
   { href: ROUTES.musicOnDevice, label: "nav.onDevice" },

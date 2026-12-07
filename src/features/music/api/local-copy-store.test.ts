@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  allFit,
   completeLocalCopies,
   deleteLocalCopy,
   listLocalCopies,
@@ -269,6 +270,22 @@ const keep = async (kind: "audio" | "video", body: string, total: number, meta =
   fetchMock.mockReturnValueOnce(part(body, 0, total));
   await transfer({ ...meta, kind }, () => {}, new AbortController().signal).catch(() => {});
 };
+
+describe("allFit", () => {
+  it("adds up the sizes the server reports, a missing one as none", async () => {
+    estimate.mockResolvedValue({ quota: 100, usage: 40 });
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ audio: { size: 30, state: "none" }, video: null }))
+      .mockResolvedValueOnce(Response.json({ audio: null, video: null }))
+      .mockResolvedValueOnce(Response.json({ audio: { size: 61, state: "none" }, video: null }));
+    const two = { ...META, kind: "audio" as const, videoId: "oHg5SJYRHA0" };
+    const audio = { ...META, kind: "audio" as const };
+
+    expect(await allFit([audio, two])).toBe(true);
+    expect(await allFit([audio])).toBe(false);
+    expect(fetchMock).toHaveBeenCalledWith("/api/music/download/dQw4w9WgXcQ", undefined);
+  });
+});
 
 describe("playableCopy", () => {
   it("plays the picture copy, and in Audio-only mode the sound copy first", async () => {

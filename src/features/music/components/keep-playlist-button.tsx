@@ -3,8 +3,11 @@
 import { useTranslations } from "next-intl";
 
 import { localCopyKey } from "@/features/music/api/local-copy-store";
-import { useCanKeepLocally } from "@/features/music/components/local-copy-buttons";
-import { keepAllLocally, useLocalCopies } from "@/features/music/hooks/use-local-copies";
+import {
+  keepAllLocally,
+  useCanKeepLocally,
+  useLocalCopies,
+} from "@/features/music/hooks/use-local-copies";
 import type { Playlist } from "@/features/music/types/playlist";
 
 /** Keeps every video of the Playlist on this phone as a sound Local Copy (ADR 0011, 0015). */

@@ -20,8 +20,9 @@ with its own snapshot columns.
 - Deleting a folder moves what it held up to its parent, in one transaction on
   the server; the column's `on delete set null` is only the fallback.
 - Moving a folder into itself or one of its own sub-folders is refused.
-- `watch_later` keeps its table name; everything above the database says
-  **Saved Videos**.
+- `watch_later` keeps its table name; the code says **Saved Videos**. The UI
+  calls them Songs, at `/music/library/songs`, which lists every Saved Video
+  wherever it is filed: the users asked for one list of all their songs.
 
 ## Considered options
 

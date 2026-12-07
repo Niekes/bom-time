@@ -15,7 +15,10 @@ const local = vi.hoisted(() => ({
   keepLocally: vi.fn<(meta: unknown) => void>(),
   removeLocalCopy: vi.fn<(copy: unknown) => Promise<void>>(() => Promise.resolve()),
 }));
-vi.mock("@/features/music/hooks/use-local-copies", () => ({
+vi.mock("@/features/music/hooks/use-local-copies", async (original) => ({
+  // The real check, so a test can take the browser's file support away
+  useCanKeepLocally: (await original<typeof import("@/features/music/hooks/use-local-copies")>())
+    .useCanKeepLocally,
   useLocalCopies: () => local.state,
   keepLocally: local.keepLocally,
   removeLocalCopy: local.removeLocalCopy,

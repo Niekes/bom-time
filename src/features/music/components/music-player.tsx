@@ -250,8 +250,8 @@ type CaptionedVideoProps = {
 const CaptionedVideo = ({ ref, videoId, captions, poster }: CaptionedVideoProps) => {
   const [first, ...rest] = captions;
   return (
-    // The thumbnail shows in place of the picture (ADR 0015)
-    <video ref={ref} autoPlay playsInline poster={poster} className="size-full">
+    // Never seen: an old picture Local Copy still carries frames; the thumbnail behind it is the cover (ADR 0015)
+    <video ref={ref} autoPlay playsInline poster={poster} className="size-full opacity-0">
       {/* Written out, not mapped: the a11y lint only sees a literal captions <track> */}
       <track kind="captions" {...trackProps(videoId, first)} />
       {rest.map((caption) => (
@@ -367,7 +367,8 @@ export const MusicPlayer = ({ videoId, video: meta, segments, onSkip, onElement 
       <div hidden={showsFailure}>
         <div
           ref={container}
-          className="relative aspect-video w-full overflow-hidden rounded-md bg-black"
+          className="relative aspect-video w-full overflow-hidden rounded-md bg-black bg-cover bg-center"
+          style={{ backgroundImage: `url(${videoThumbnail(videoId)})` }}
         >
           <CaptionedVideo
             ref={video}

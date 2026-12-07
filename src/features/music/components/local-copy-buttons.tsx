@@ -1,25 +1,17 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useSyncExternalStore } from "react";
 
 import { localCopyKey } from "@/features/music/api/local-copy-store";
 import { useDownloads } from "@/features/music/api/use-download";
 import {
   keepLocally,
   removeLocalCopy,
+  useCanKeepLocally,
   useLocalCopies,
 } from "@/features/music/hooks/use-local-copies";
 import type { Video } from "@/features/music/types/video";
 import { formatBytes } from "@/features/music/utils/bytes";
-
-const noSubscription = () => () => {};
-// Writing a file piece by piece came with Safari 26 (ADR 0011)
-const canKeep = () =>
-  typeof FileSystemFileHandle !== "undefined" && "createWritable" in FileSystemFileHandle.prototype;
-
-/** Whether this browser can keep Local Copies; never on the server. */
-export const useCanKeepLocally = () => useSyncExternalStore(noSubscription, canKeep, () => false);
 
 const BUTTON =
   "rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2";

@@ -11,7 +11,7 @@ export const ROUTES = {
   musicChannel: "/music/channel",
   // The Library opens on the Saved Playlists; its other sections sit below it
   musicLibrary: "/music/library",
-  musicSongs: "/music/library/songs",
+  musicSavedVideos: "/music/library/songs",
   musicSubscriptions: "/music/library/subscriptions",
   musicHistory: "/music/library/history",
   musicOnDevice: "/music/library/on-device",

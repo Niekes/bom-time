@@ -10,11 +10,11 @@ vi.mock("@/features/music/components/saved-videos-panel", () => ({
   SavedVideosPanel: () => <div data-testid="saved-videos" />,
 }));
 
-const { default: SongsPage } = await import("@/app/music/library/songs/page");
+const { default: SavedVideosPage } = await import("@/app/music/library/songs/page");
 
-describe("SongsPage", () => {
+describe("SavedVideosPage", () => {
   it("frames the user's Saved Videos under its title", async () => {
-    render(await SongsPage(), { wrapper: IntlWrapper });
+    render(await SavedVideosPage(), { wrapper: IntlWrapper });
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Gespeicherte Songs");
     expect(screen.getByTestId("saved-videos")).toBeTruthy();
