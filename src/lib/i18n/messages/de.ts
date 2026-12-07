@@ -142,6 +142,25 @@ export const de = {
       outro: "Outro",
     },
   },
+  weather: {
+    title: "Wetter",
+    noKey: "Für das Wetter brauchst du einen eigenen OpenWeather-Schlüssel.",
+    addKey: "Im Profil eintragen",
+    locationDenied: "Ohne Freigabe deines Standorts gibt es kein Wetter.",
+    unavailable: "Wetter gerade nicht verfügbar.",
+    checkKey: "Schlüssel prüfen",
+    temperature: "{temperature} °C",
+    key: "OpenWeather-Schlüssel",
+    keyHint: "Deinen Schlüssel findest du unter home.openweathermap.org.",
+    keySaved: "Schlüssel gespeichert",
+    save: "Speichern",
+    replace: "Ersetzen",
+    remove: "Entfernen",
+    keyRejected:
+      "OpenWeather kennt diesen Schlüssel nicht. Neue Schlüssel werden erst nach einiger Zeit aktiv; prüfe ihn und versuche es noch einmal.",
+    keyFailed:
+      "Der Schlüssel konnte gerade nicht gespeichert werden. Versuche es später noch einmal.",
+  },
   errors: {
     title: "Etwas ist schiefgelaufen",
     retry: "Erneut versuchen",

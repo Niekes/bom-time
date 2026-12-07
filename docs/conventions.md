@@ -36,7 +36,7 @@
   `label`, `placeholder` and the text-bearing `aria-*` literals. String props
   of other names are not checked, so pass them through `t()` by hand.
   Component tests render with `IntlWrapper` from `src/lib/i18n/test-intl.tsx`
-  (music has its own copy, so the shared one stays under Fallow's fan-in limit);
+  (music and weather have their own copies, so the shared one stays under Fallow's fan-in limit);
   server component tests mock `getTranslations` with `germanTranslations` from
   `src/lib/i18n/test-translations.ts`.
 - **Server Components** import queries from the feature's `server/` (or

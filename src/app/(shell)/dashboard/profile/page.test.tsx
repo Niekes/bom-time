@@ -18,6 +18,15 @@ vi.mock("@/features/profile/components/profile-panel", () => ({
   ProfilePanel: ({ theme }: { theme: string }) => <fieldset data-testid="theme">{theme}</fieldset>,
 }));
 
+vi.mock("@/features/weather/server/weather", () => ({
+  hasWeatherKey: (userId: string) => Promise.resolve(userId === "u1"),
+}));
+vi.mock("@/features/weather/components/weather-key-section", () => ({
+  WeatherKeySection: ({ saved }: { saved: boolean }) => (
+    <p data-testid="weather">{String(saved)}</p>
+  ),
+}));
+
 vi.mock("@/features/profile/components/passkey-list", () => ({
   PasskeyList: () => <section aria-label="passkeys" />,
 }));
@@ -46,6 +55,7 @@ describe("ProfilePage", () => {
     expect(screen.getByRole("region", { name: "passkeys" })).toBeTruthy();
     expect(screen.getByTestId("theme").textContent).toBe("dark");
     expect(screen.getByTestId("skip").textContent).toBe("intro");
+    expect(screen.getByTestId("weather").textContent).toBe("true");
     expect(screen.getByRole("button", { name: "sign-out" })).toBeTruthy();
   });
 

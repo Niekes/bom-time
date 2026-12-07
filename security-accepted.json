@@ -34,5 +34,11 @@
       "count": 5,
       "reason": "Every path is join(the Downloads temp folder, basename(name)); a name is a route-checked video id plus a fixed kind and extension, or an entry read from that folder, so none can leave it"
     }
+  },
+  "src/features/weather/server/weather.ts": {
+    "ssrf": {
+      "count": 1,
+      "reason": "The one fetch to OpenWeather: the host is the fixed literal api.openweathermap.org and only the query varies (zod-checked, rounded lat/lon, fixed units, lang from the user's Language, and the user's saved 32-hex Weather Key), so a browser cannot pick the destination"
+    }
   }
 }

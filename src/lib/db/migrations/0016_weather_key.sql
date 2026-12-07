@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "openweather_api_key" text;

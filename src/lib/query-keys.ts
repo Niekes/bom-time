@@ -14,4 +14,6 @@ export const queryKeys = createQueryKeyStore({
   },
   // The server's Build, shown on Profile
   profile: { version: null },
+  // The Weather where the phone is now; the coordinates are read inside the query
+  weather: { current: null },
 });

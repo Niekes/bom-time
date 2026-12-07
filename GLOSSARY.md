@@ -185,3 +185,20 @@ Bom Time on a phone with no network. It then only plays that phone's **Local
 Copies**, without asking anyone to sign in; everything else waits for the
 network. It begins and ends on its own, never switched on by hand.
 _Avoid_: offline mode, flight mode, airplane mode
+
+**Home**:
+The page the app opens on: the videos a user played last, then the
+**Weather**, then their **Favourites**. In the tab bar it is labelled "Start" ("Início").
+_Avoid_: dashboard, start page, overview
+
+**Weather**:
+The current conditions where the phone is right now: place, temperature and
+sky, in the user's **Language**. It is fetched with that **User**'s own
+**Weather Key** and shown only while not **Offline**. Never a forecast.
+_Avoid_: forecast, weather widget
+
+**Weather Key**:
+A **User**'s own key for the weather service, entered once in the profile.
+Each user brings their own; without one, **Home** shows no **Weather**, only a
+pointer to the profile. Once saved it is never shown again, only replaced or removed.
+_Avoid_: API key and token (in conversation; fine in code)
