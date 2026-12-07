@@ -34,16 +34,25 @@ const ProfileLink = ({ children }: { children: string }) => (
   </Link>
 );
 
-/** Today and the next four days: weekday, sky and the day's highest and lowest temperature. */
+// The phone's own date, YYYY-MM-DD, to compare with the Forecast's days
+const todayHere = () => new Intl.DateTimeFormat("en-CA").format(new Date());
+
+/**
+ * Today and the next days: weekday, sky and the day's highest and lowest temperature. A saved
+ * reading can be from an earlier day, so days already past are left out.
+ */
 const Forecast = ({ days }: { days: ForecastDay[] }) => {
   const t = useTranslations();
   const format = useFormatter();
+  const today = todayHere();
+  const ahead = days.filter((day) => day.date >= today);
+  if (ahead.length === 0) return null;
   return (
     <ul aria-label={t("weather.forecast")} className="mt-4 grid grid-cols-5 gap-1 text-center">
-      {days.map((day, index) => (
+      {ahead.map((day) => (
         <li key={day.date} className="grid gap-1 text-sm">
           <span className="font-medium">
-            {index === 0
+            {day.date === today
               ? t("weather.today")
               : // The date as it stands, in UTC, so no time zone moves it to another day
                 format.dateTime(new Date(`${day.date}T12:00:00Z`), {

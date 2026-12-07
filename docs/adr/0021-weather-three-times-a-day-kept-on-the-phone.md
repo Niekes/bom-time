@@ -23,13 +23,15 @@ the user was.
 - The server counts calls in `weather_call`: one row per user and service, with
   the Europe/Berlin day and a count, updated in one upsert, so two requests at
   once cannot both take the last call. The 4th call of a day answers 429.
-  Checking a key on Profile counts as one call. The table holds no place and
+  Checking a key on Profile counts as one call, and so does a call the service
+  fails to answer. The table holds no place and
   no time of day.
 - The **phone** keeps the last reading, with the coordinates rounded to two
   decimals, in its own storage. It reads anew only when that reading is six
   hours old or the phone is 25 km away. With no location, it shows a reading
   under six hours old. With no calls left, it shows any reading it has. Signing out deletes it.
-- The card says when its reading was taken.
+- The card says when its reading was taken, and leaves out Forecast days
+  already past, since a reading can be from an earlier day.
 
 ## Alternatives
 

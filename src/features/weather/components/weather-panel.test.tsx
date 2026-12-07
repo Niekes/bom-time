@@ -68,6 +68,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   stored.clear();
   vi.unstubAllGlobals();
@@ -76,6 +77,8 @@ afterEach(() => {
 
 describe("WeatherPanel reading anew", () => {
   it("shows the Weather, the five days and when it was read, and keeps it on the phone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T15:00:00Z"));
     at(53.551086, 9.993682);
     const read = weather({
       readAt: "2026-12-07T13:05:00Z",
@@ -146,6 +149,31 @@ describe("WeatherPanel drawing and reading again", () => {
 });
 
 describe("WeatherPanel showing the saved reading", () => {
+  it("leaves out the days already past when the saved reading is from yesterday", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T09:00:00Z"));
+    at(53.55, 9.99);
+    answer({ error: "limit" }, 429);
+    const forecast = ["07", "08", "09", "10", "11"].map((day) => ({
+      date: `2026-12-${day}`,
+      sky: "clear" as const,
+      high: 5,
+      low: 1,
+    }));
+    save({ weather: weather({ readAt: "2026-12-07T15:00:00Z", forecast }), lat: 53.55, lon: 9.99 });
+    render(<WeatherPanel hasKey />, { wrapper });
+
+    const days = await screen.findByRole("list", { name: "Die nächsten fünf Tage" });
+    expect(days.children).toHaveLength(4);
+    expect(days.children[0]?.textContent).toMatch(/^Heute/);
+    cleanup();
+
+    vi.setSystemTime(new Date("2026-12-20T09:00:00Z"));
+    render(<WeatherPanel hasKey />, { wrapper });
+    expect(await screen.findByText("8 °C")).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
   it("asks no one while the saved reading is young and near", async () => {
     at(53.6, 10.05);
     save({ weather: weather({ place: "Gespeichert" }), lat: 53.55, lon: 9.99 });
