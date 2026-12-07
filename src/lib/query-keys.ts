@@ -16,4 +16,6 @@ export const queryKeys = createQueryKeyStore({
     // The phone's storage estimate, read again whenever the number of Local Copies changes
     storage: (localCopies: number) => [localCopies],
   },
+  // The server's Build, shown on Profile
+  profile: { version: null },
 });

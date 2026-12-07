@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { SignOutButton } from "@/app/(shell)/dashboard/sign-out-button";
 import { AppPage } from "@/components/app-page";
+import { BuildInfo } from "@/features/profile/components/build-info";
 import { PasskeyList } from "@/features/profile/components/passkey-list";
 import { ProfilePanel } from "@/features/profile/components/profile-panel";
 import { SkipCategoriesList } from "@/features/profile/components/skip-categories-list";
@@ -16,6 +17,8 @@ const ProfilePage = async () => {
       <SkipCategoriesList initial={user?.skipCategories ?? []} />
       <PasskeyList />
       <SignOutButton />
+      {/* Set by `pnpm build`, never a secret (docs/adr/0008) */}
+      <BuildInfo page={process.env.NEXT_DEPLOYMENT_ID} />
     </AppPage>
   );
 };

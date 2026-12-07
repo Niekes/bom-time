@@ -2,6 +2,8 @@ FROM node:26-alpine AS builder
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install -g "$(node -p "require('./package.json').packageManager")"
+# The Build ID names its commit (docs/adr/0008): .git is in the context, git only in this stage
+RUN apk add --no-cache git
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN pnpm build
