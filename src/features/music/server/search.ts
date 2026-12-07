@@ -4,7 +4,7 @@ import { playlistIdParam } from "@/features/music/api/saved-playlist-input";
 import { MAX_SEARCH_PAGE } from "@/features/music/api/search-input";
 import { avatarOf, invidious } from "@/features/music/server/invidious";
 import type { SearchItem, SearchPage } from "@/features/music/types/search";
-import { VIDEO_ID } from "@/features/music/utils/links";
+import { VIDEO_ID, youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
 import { videoThumbnail } from "@/features/music/utils/paths";
 
 const resultSchema = z.discriminatedUnion("type", [
@@ -78,12 +78,17 @@ export const toItem = (raw: unknown): SearchItem[] => {
 
 const CHANNELS_SHOWN = 3;
 
+// Invidious's JSON answer, cached for `revalidate` seconds; null when it fails
+const invidiousJson = async (path: string, params: Record<string, string>, revalidate: number) => {
+  const res = await invidious(`${path}?${new URLSearchParams(params)}`, {
+    next: { revalidate },
+  }).catch(() => null);
+  return res?.ok ? ((await res.json().catch(() => null)) as unknown) : null;
+};
+
 // The raw results, or null when Invidious fails; cached for ten minutes
 const results = async (params: Record<string, string>) => {
-  const res = await invidious(`api/v1/search?${new URLSearchParams(params)}`, {
-    next: { revalidate: 600 },
-  }).catch(() => null);
-  const body: unknown = res?.ok ? await res.json().catch(() => null) : null;
+  const body = await invidiousJson("api/v1/search", params, 600);
   return Array.isArray(body) ? (body as unknown[]) : null;
 };
 
@@ -108,4 +113,18 @@ export const searchYouTube = async (
   ];
   const next = mixed.length > 0 && page < MAX_SEARCH_PAGE ? page + 1 : null;
   return { ok: true, page: { items, next } };
+};
+
+const suggestionsSchema = z.object({ suggestions: z.array(z.string()) });
+
+/**
+ * YouTube's Search Suggestions for what is typed, in the user's region (Invidious fixes their
+ * language to English); none for a pasted YouTube link, which opens directly, or when Invidious
+ * fails. Cached for an hour.
+ */
+export const suggestYouTube = async (query: string, locale: string) => {
+  if (youtubeVideoId(query) || youtubePlaylistId(query)) return [];
+  const region = locale === "pt-BR" ? "BR" : "DE";
+  const body = await invidiousJson("api/v1/search/suggestions", { q: query, region }, 3600);
+  return suggestionsSchema.safeParse(body).data?.suggestions ?? [];
 };

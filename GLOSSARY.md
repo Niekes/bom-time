@@ -112,6 +112,11 @@ searched for, but not all. It can be started from the **Playing** video, using
 its title as the search.
 _Avoid_: playlist filter, find in playlists
 
+**Search Suggestion**:
+A search phrase YouTube proposes while a search is being typed; choosing one
+runs it as the search, in **Playlist Search** too.
+_Avoid_: autocomplete result, hint, prediction
+
 **Library**:
 Everything a user keeps in **Music**: their **Subscriptions**, **Folders**,
 **Saved Playlists**, **Saved Videos** and history. Each user has their own.

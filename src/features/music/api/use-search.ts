@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { ROUTES } from "@/const/routes";
 import type { SearchPage } from "@/features/music/types/search";
@@ -20,3 +20,17 @@ export const useSearch = (query: string, type?: "playlist") =>
     // The route already reports Invidious down; three retries only delay the message
     retry: 1,
   });
+
+/** YouTube's Search Suggestions for what is typed; none while off or when they fail to load. */
+export const useSuggestions = (query: string, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.music.suggestions(query).queryKey,
+    queryFn: () =>
+      fetchJson<{ suggestions: string[] }>(
+        `${ROUTES.musicSuggestionsApi}?${new URLSearchParams({ q: query })}`,
+      ),
+    enabled,
+    // The last letter's suggestions stay up while the next ones load
+    placeholderData: keepPreviousData,
+    retry: false,
+  }).data?.suggestions ?? [];

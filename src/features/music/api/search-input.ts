@@ -11,3 +11,10 @@ export const searchInput = z.object({
   // Playlist Search; absent searches everything
   type: z.literal("playlist").optional(),
 });
+
+/** Search Suggestions start at the second letter. */
+export const MIN_SUGGESTED_LENGTH = 2;
+
+export const suggestionsInput = z.object({
+  q: z.string().trim().min(MIN_SUGGESTED_LENGTH).max(MAX_QUERY_LENGTH),
+});

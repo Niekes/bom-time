@@ -22,6 +22,7 @@ export const ROUTES = {
   // The authenticated proxy to Invidious (ADR 0006)
   musicStream: "/api/music/stream",
   musicSearchApi: "/api/music/search",
+  musicSuggestionsApi: "/api/music/search/suggestions",
   // + /<channel id>/videos
   musicChannelApi: "/api/music/channel",
   // + /<video id> for one entry

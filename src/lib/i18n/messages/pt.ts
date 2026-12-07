@@ -67,6 +67,7 @@ export const pt: Messages = {
     resultsFor: "Resultados para “{query}”",
     noResults: "Nenhum resultado para esta pesquisa.",
     searchFilter: "Filtro da pesquisa",
+    suggestions: "Sugestões de pesquisa",
     recentlyPlayed: "Tocadas recentemente",
     folders: "Pastas",
     folder: "Pasta",
