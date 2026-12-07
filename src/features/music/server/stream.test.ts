@@ -56,12 +56,17 @@ describe("streamFromInvidious: allowed paths", () => {
       }),
     );
 
-    for (const path of ["vi/dQw4w9WgXcQ/mqdefault.jpg", "ggpht/ytc/AIdro_k=s176-c-k"]) {
+    for (const path of [
+      "vi/dQw4w9WgXcQ/mqdefault.jpg",
+      "vi/dQw4w9WgXcQ/hqdefault.jpg",
+      "ggpht/ytc/AIdro_k=s176-c-k",
+    ]) {
       const res = await streamFromInvidious(path, get(path));
       expect(res.headers.get("cache-control")).toBe("max-age=86400");
     }
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "http://invidious:3000/vi/dQw4w9WgXcQ/mqdefault.jpg",
+      "http://invidious:3000/vi/dQw4w9WgXcQ/hqdefault.jpg",
       "http://invidious:3000/ggpht/ytc/AIdro_k=s176-c-k",
     ]);
   });

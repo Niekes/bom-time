@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import {
   AppAudioPlayer,
@@ -126,16 +127,41 @@ const TitleRow = ({
   videoId,
   video,
   local,
+  onCover,
 }: {
   videoId: string;
   video: Video | null;
   local: boolean;
+  onCover: (videoId: string) => void;
 }) => (
   <div className="flex items-center gap-3">
-    <Cover videoId={videoId} sizes="48px" className="size-12 rounded-lg" />
+    <Cover videoId={videoId} sizes="48px" className="size-12 rounded-lg" onCover={onCover} />
     {video ? <Heading video={video} local={local} /> : <AppSkeleton className="h-9 flex-1" />}
   </div>
 );
+
+/**
+ * The title row and the player, off screen but for its notices (failure, Skip Segment, playing
+ * from the phone). Once the row's Cover has loaded, Now Playing shows it too.
+ */
+const TitleAndSound = ({
+  videoId,
+  video,
+  local,
+  ...player
+}: Pick<
+  Props,
+  "videoId" | "video" | "segments" | "local" | "onSkip" | "onElement" | "onLoading"
+>) => {
+  // The video whose Cover has loaded
+  const [covered, setCovered] = useState<string | null>(null);
+  return (
+    <>
+      <TitleRow videoId={videoId} video={video} local={local} onCover={setCovered} />
+      <MusicPlayer videoId={videoId} video={video} {...player} covered={covered === videoId} />
+    </>
+  );
+};
 
 /** Playlists with this video and the description: both need the server. */
 const VideoActions = ({ video }: { video: Video }) => {
@@ -187,12 +213,11 @@ export const PlayingView = ({
         onNext={onSkip && (() => onSkip(1))}
         className="flex-col items-stretch rounded-xl border p-4"
       >
-        <TitleRow videoId={videoId} video={video} local={local} />
-        {/* Off screen but for its notices: failure, Skip Segment, playing from the phone */}
-        <MusicPlayer
+        <TitleAndSound
           videoId={videoId}
           video={video}
           segments={segments}
+          local={local}
           onSkip={onSkip}
           onElement={onElement}
           onLoading={onLoading}
