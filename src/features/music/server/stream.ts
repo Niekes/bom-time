@@ -7,7 +7,7 @@ const MANIFEST = new RegExp(`^api/manifest/dash/id/${VIDEO_ID}$`);
 // label). Captions come from the companion: Invidious's own endpoint gets YouTube's bot check.
 const PASSTHROUGH = new RegExp(`^companion/(videoplayback|api/v1/captions/${VIDEO_ID})$`);
 // Thumbnails: a video's, and a channel's avatar (search results)
-const IMAGE = new RegExp(`^(vi/${VIDEO_ID}/mqdefault\\.jpg|ggpht/${GGPHT_PATH})$`);
+const IMAGE = new RegExp(`^(vi/${VIDEO_ID}/(?:mq|hq)default\\.jpg|ggpht/${GGPHT_PATH})$`);
 const PASSED_HEADERS = [
   "content-type",
   "content-length",

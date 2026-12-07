@@ -137,6 +137,13 @@ The large view of what is **Playing**, opened from the **Mini Bar**: the cover, 
 list it plays from and what can be done with the video.
 _Avoid_: full player, now playing, player, sheet (that is how it is drawn, not what it is)
 
+**Cover**:
+The picture of what is **Playing**, shown in the **Playing View**, the
+**Mini Bar** and **Now Playing**: the artwork of the record a song comes from,
+when Bom Time is sure which song the video plays, otherwise the video's
+thumbnail. Lists show thumbnails, never Covers. A **Local Copy** keeps its Cover.
+_Avoid_: album cover (an **Album** is a **Playlist**), artwork, art
+
 **Autoplay**:
 Going on to the next video by itself when one ends, but only while playing
 from a list the user can see: a **Playlist**, the **Favourites** or a

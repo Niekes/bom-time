@@ -24,6 +24,8 @@ export const ROUTES = {
   musicChannelApi: "/api/music/channel",
   // + /<video id> for one entry
   musicProgressApi: "/api/music/progress",
+  // + /<video id>: the video's Cover image, 404 for none (docs/adr/0022)
+  musicCoverApi: "/api/music/cover",
   // + /<video id>?list=<list id>: what Playing needs to play the video
   musicPlayingApi: "/api/music/playing",
   // + /<video id> to add or remove
