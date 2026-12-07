@@ -1,6 +1,7 @@
 import "@/app/globals.css";
 
 import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -9,6 +10,10 @@ import { Providers } from "@/app/providers";
 import { SPLASH_DEVICES } from "@/const/splash";
 import { PlayingProvider } from "@/features/music/components/playing";
 import { UpdateBar } from "@/features/update/components/update-bar";
+
+// next/font downloads the fonts at build time and serves them from this app, never from Google
+const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: "Bom Time",
@@ -27,14 +32,14 @@ export const metadata: Metadata = {
 // viewport-fit=cover: iOS only reports the safe-area insets the bottom bar pads by with it
 export const viewport: Viewport = {
   colorScheme: "light dark",
-  themeColor: "#6366f1",
+  themeColor: "#3c1765",
   viewportFit: "cover",
 };
 
 // The build ID is read here, on the server: set by `pnpm build`, never a secret (docs/adr/0008).
 // The provider inherits the locale and messages from src/lib/i18n/request.ts
 const RootLayout = async ({ children }: { children: ReactNode }) => (
-  <html lang={await getLocale()}>
+  <html lang={await getLocale()} className={`${geistSans.variable} ${geistMono.variable}`}>
     {/* With viewport-fit=cover iOS draws the page under the status bar and blurs it there */}
     <body className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top,0px)] antialiased">
       <NextIntlClientProvider>

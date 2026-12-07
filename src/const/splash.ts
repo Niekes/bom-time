@@ -1,5 +1,5 @@
 // iOS start screens, portrait, as CSS width, height and pixel ratio of each iPhone and iPad.
-// shortcut: public/splash/*.png are rendered by hand (icon.svg at 54% width, padded with #6366f1, via sips), redo them when the icon or a device changes.
+// shortcut: public/splash/*.png are rendered by hand (icon.svg at 54% width, padded with #3c1765, via sips), redo them when the icon or a device changes.
 export const SPLASH_DEVICES = [
   [440, 956, 3],
   [420, 912, 3],
