@@ -16,7 +16,8 @@ export const AppRadioList = <T extends string>({ legend, options, value, onChang
   return (
     <fieldset>
       <legend className="mb-3 text-sm font-medium">{legend}</legend>
-      <List strong inset className="m-0">
+      {/* `!`: Konsta's inset ml-/mr-safe-4 would win over a plain m-0 */}
+      <List strong inset className="m-0!">
         {options.map((option) => (
           <ListItem
             key={option.value}
