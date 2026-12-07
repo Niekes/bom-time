@@ -15,13 +15,19 @@ vi.mock("@/features/music/components/search-box", () => ({
   SearchBox: () => <search data-testid="search" />,
 }));
 vi.mock("@/features/music/components/search-panel", () => ({
-  SearchPanel: ({ query }: { query: string }) => <div data-testid="results">{query}</div>,
+  SearchPanel: ({ query, type }: { query: string; type?: string }) => (
+    <div data-testid="results">{[query, type].filter(Boolean).join(" ")}</div>
+  ),
 }));
 
 const { default: SearchPage } = await import("@/app/music/search/page");
 
-const page = async (q?: string | string[]) =>
-  render(await SearchPage({ searchParams: Promise.resolve(q === undefined ? {} : { q }) }));
+const page = async (q?: string | string[], type?: string) =>
+  render(
+    await SearchPage({
+      searchParams: Promise.resolve({ ...(q === undefined ? {} : { q }), ...(type && { type }) }),
+    }),
+  );
 
 afterEach(cleanup);
 
@@ -33,6 +39,15 @@ describe("SearchPage", () => {
     expect(screen.getByTestId("results").textContent).toBe("fado");
     // The search box sits on the Search tab itself
     expect(screen.getByTestId("search")).toBeTruthy();
+  });
+
+  it("passes a Playlist Search on, and ignores any other type", async () => {
+    await page("fado", "playlist");
+    expect(screen.getByTestId("results").textContent).toBe("fado playlist");
+    cleanup();
+
+    await page("fado", "channel");
+    expect(screen.getByTestId("results").textContent).toBe("fado");
   });
 
   it.each([

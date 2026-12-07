@@ -3,7 +3,7 @@ import { createQueryKeyStore } from "@lukemorales/query-key-factory";
 /** Every TanStack Query key in the app (docs/conventions.md). */
 export const queryKeys = createQueryKeyStore({
   music: {
-    search: (query: string) => [query],
+    search: (query: string, type?: "playlist") => [query, type],
     channelVideos: (channelId: string) => [channelId],
     history: null,
     subscriptions: null,

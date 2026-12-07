@@ -108,6 +108,33 @@ describe("GET /api/music/search", () => {
   });
 });
 
+describe("GET /api/music/search: Playlist Search", () => {
+  it("asks YouTube for playlists only, without the channels on top", async () => {
+    const playlist = {
+      type: "playlist",
+      playlistId: "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17",
+      title: "Fado",
+      author: "Someone",
+      videoCount: 12,
+      playlistThumbnail: "https://i.ytimg.com/vi/VGgIlLfVEmQ/hqdefault.jpg",
+    };
+    upstream({ playlist: [playlist], channel: [CHANNEL] });
+
+    const result = await page("q=fado&type=playlist");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://invidious:3000/api/v1/search?q=fado&page=1&type=playlist",
+    );
+    expect(result.items.map((item) => item.type)).toEqual(["playlist"]);
+  });
+
+  it("rejects any other type", async () => {
+    expect((await search("q=fado&type=channel")).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("GET /api/music/search: later pages and failures", () => {
   it("asks only for videos after the first page, and stops when YouTube runs dry", async () => {
     upstream({ all: [VIDEO] });
