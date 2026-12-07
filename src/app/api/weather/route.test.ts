@@ -52,6 +52,7 @@ describe("GET /api/weather", () => {
       ["noKey", 409],
       ["badKey", 422],
       ["unavailable", 502],
+      ["limit", 429],
     ] as const) {
       mockGetWeather.mockResolvedValueOnce({ ok: false, reason });
       const res = await get("lat=0&lon=0");

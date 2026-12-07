@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocalStorageState } from "ahooks";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { AppList, AppListButton } from "@/components/app-list";
 import { AppSection } from "@/components/app-section";
 import { ROUTES } from "@/const/routes";
 import { usePlaying } from "@/features/music/components/playing";
+import { READING_KEY } from "@/features/weather/utils/reading";
 import { authClient } from "@/lib/auth-client";
 
 export const SignOutButton = () => {
@@ -16,6 +18,7 @@ export const SignOutButton = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { stop } = usePlaying();
+  const [, setReading] = useLocalStorageState(READING_KEY);
   const [failed, setFailed] = useState(false);
   const signOut = async () => {
     setFailed(false);
@@ -27,8 +30,9 @@ export const SignOutButton = () => {
     }
     // cache keys are not per user, so the next user on this browser must not see this one's data
     queryClient.clear();
-    // Nor hear what this one was playing
+    // Nor hear what this one was playing, nor see where they were (docs/adr/0021)
     stop();
+    setReading(undefined);
     router.push(ROUTES.signIn);
   };
   return (

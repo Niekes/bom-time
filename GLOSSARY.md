@@ -192,10 +192,18 @@ The page the app opens on: the videos a user played last, then the
 _Avoid_: dashboard, start page, overview
 
 **Weather**:
-The current conditions where the phone is right now: place, temperature and
-sky, in the user's **Language**. It is fetched with that **User**'s own
-**Weather Key** and shown only while not **Offline**. Never a forecast.
-_Avoid_: forecast, weather widget
+The conditions where the phone is: place, temperature and sky, in the user's
+**Language**, with the time they were read. It is read with that **User**'s own
+**Weather Key**, at most three times a day, so it can be a few hours old; a new
+one is read once the last is six hours old or the phone is 25 km away. The phone
+keeps the last one; it is shown only while not **Offline**.
+_Avoid_: weather widget, live weather
+
+**Forecast**:
+The expected sky and the highest and lowest temperature for each of five days,
+today and the next four, at the place of the **Weather**. Read together with it,
+on the same three-a-day budget.
+_Avoid_: outlook, prediction, weather (for the days ahead)
 
 **Weather Key**:
 A **User**'s own key for the weather service, entered once in the profile.

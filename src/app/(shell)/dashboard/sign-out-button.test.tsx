@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 
-const { push, signOut, stop } = vi.hoisted(() => ({
+const { push, signOut, stop, setReading } = vi.hoisted(() => ({
   push: vi.fn<(path: string) => void>(),
   signOut: vi.fn<() => Promise<unknown>>(),
   stop: vi.fn<() => void>(),
+  setReading: vi.fn<(value: unknown) => void>(),
 }));
+vi.mock("ahooks", () => ({ useLocalStorageState: () => [{}, setReading] }));
 vi.mock("@/features/music/components/playing", () => ({ usePlaying: () => ({ stop }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/auth-client", () => ({ authClient: { signOut } }));
@@ -35,7 +37,7 @@ beforeEach(() => {
 });
 
 describe("SignOutButton", () => {
-  it("signs out, drops the cached data, stops Playing and goes to sign-in", async () => {
+  it("signs out, drops the cached data and the saved Weather, stops Playing and goes to sign-in", async () => {
     signOut.mockResolvedValue({ data: { success: true }, error: null });
 
     const queryClient = clickSignOutWithCachedData();
@@ -46,6 +48,7 @@ describe("SignOutButton", () => {
     expect(signOut).toHaveBeenCalledOnce();
     expect(queryClient.getQueryData(["private"])).toBeUndefined();
     expect(stop).toHaveBeenCalledOnce();
+    expect(setReading).toHaveBeenCalledWith(undefined);
   });
 
   it.each([
@@ -62,5 +65,6 @@ describe("SignOutButton", () => {
     expect(push).not.toHaveBeenCalled();
     expect(stop).not.toHaveBeenCalled();
     expect(queryClient.getQueryData(["private"])).toHaveLength(1);
+    expect(setReading).not.toHaveBeenCalled();
   });
 });

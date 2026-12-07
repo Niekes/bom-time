@@ -1,6 +1,6 @@
 # 0020 — Weather through the app, with each user's own key in plain text
 
-- Status: accepted
+- Status: accepted, partly superseded by [0021](0021-weather-three-times-a-day-kept-on-the-phone.md)
 - Date: 2026-12-07
 
 ## Context
