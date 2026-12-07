@@ -367,7 +367,7 @@ export const MusicPlayer = ({ videoId, video: meta, segments, onSkip, onElement 
       <div hidden={showsFailure}>
         <div
           ref={container}
-          className="relative aspect-video w-full overflow-hidden rounded-md bg-black bg-cover bg-center"
+          className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black bg-cover bg-center"
           style={{ backgroundImage: `url(${videoThumbnail(videoId)})` }}
         >
           <CaptionedVideo

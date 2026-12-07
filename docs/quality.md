@@ -67,7 +67,7 @@ declarations, the two function forms above, `navigator.clipboard`,
 **Form controls**: inputs and buttons share one height, 44px. In `src/app/`
 and `src/features/`, `HOUSE_CONTROLS` (same file) bans raw `<button>`,
 `<input>` (except `type="hidden"`), `<select>` and `<textarea>`: use
-`AppButton`, `AppInput`, `AppSelect`, `AppToggle` or `AppChoiceList`. It also
+`AppButton`, `AppInput`, `AppSelect` or `AppChoiceList`. It also
 bans an `h-`, `min-h-`, `max-h-` or `size-` class on `AppButton`, `AppInput`
 and `AppSelect`, which own their height; `AppButton` takes only the sizes
 `default` and `icon`. Base UI's drawer and dialogs are banned for `AppSheet`

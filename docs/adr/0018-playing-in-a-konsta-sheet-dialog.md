@@ -7,8 +7,9 @@ The full Playing view opens in Konsta's iOS Sheet, behind `AppSheet`, rendered
 as a `<dialog>` and opened with `showModal()`. The browser then traps focus,
 makes the page inert, closes it on Escape or the back gesture and returns focus
 to the mini bar, so none of that is our code. A tap on the backdrop and an X at
-the top right close it too. It is at most 90% of the screen high and scrolls
-inside.
+the top right close it too: the search field's round clear icon in a 44px
+touch target, floating over the content without a bar. It is at most 90% of
+the screen high and scrolls inside.
 
 It cannot be swiped down: Konsta's Sheet has no gesture, and we chose its look
 over keeping one. While closed it stays rendered below the screen and `inert`,
