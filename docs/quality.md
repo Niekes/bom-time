@@ -71,7 +71,7 @@ and `src/features/`, `HOUSE_CONTROLS` (same file) bans raw `<button>`,
 bans an `h-`, `min-h-`, `max-h-` or `size-` class on `AppButton`, `AppInput`
 and `AppSelect`, which own their height; `AppButton` takes only the sizes
 `default` and `icon`. Base UI's drawer and dialogs are banned for `AppSheet`
-(`vite.config.ts`, ADR 0018).
+and `AppConfirm` (`vite.config.ts`, ADR 0018).
 
 **Tailwind classes**: `tailwindcss/no-custom-classname` rejects any class
 Tailwind does not know. Theme colours are the shadcn tokens in

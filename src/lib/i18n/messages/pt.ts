@@ -49,10 +49,13 @@ export const pt: Messages = {
     addPasskey: "Adicionar passkey",
     delete: "Excluir",
     deletePasskey: "Excluir {name}",
+    deletePasskeyTitle: "Excluir a passkey “{name}”?",
+    deletePasskeyText: "Depois você não poderá mais entrar com essa passkey.",
     lastPasskey: "Você não pode excluir sua última passkey.",
     passkeyFailed: "Não deu certo. Tente de novo.",
     builds: "Versão · Página {page} · Servidor {server} · Service Worker {worker}",
     noBuild: "—",
+    account: "Conta",
   },
   music: {
     title: "Música",
@@ -128,6 +131,10 @@ export const pt: Messages = {
     keptPartly: "{kind, select, video {Vídeo} other {Áudio}} · {share, number, percent}",
     removeFromDevice:
       "Apagar o {kind, select, video {vídeo} other {áudio}} de “{title}” do aparelho",
+    delete: "Excluir",
+    removeFromDeviceTitle: "Apagar “{title}” do aparelho?",
+    removeFromDeviceText:
+      "{kind, select, video {O vídeo} other {O áudio}} passa a tocar só por streaming.",
     kinds: {
       sponsor: "Patrocínio",
       selfpromo: "Autopromoção",

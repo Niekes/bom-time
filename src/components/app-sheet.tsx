@@ -1,8 +1,9 @@
 "use client";
 
-import { useEventListener } from "ahooks";
 import { Sheet } from "konsta/react";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+
+import { useModalDialog } from "@/lib/hooks/use-modal-dialog";
 
 type Props = {
   open: boolean;
@@ -37,20 +38,8 @@ const CloseButton = ({ label, onClick }: { label: string; onClick: () => void })
  * holds (a playing <video>) carries on.
  */
 export const AppSheet = ({ open, onClose, label, closeLabel, children }: Props) => {
-  // Konsta types its ref as a plain element; component="dialog" makes it a <dialog>
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    // Set once mounted: the Sheet always renders the dialog
-    const dialog = ref.current as HTMLDialogElement;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-  // Every way out (Escape, the back gesture, the X, the backdrop) ends in "close", the one
-  // place that tells the caller; React's div typing lacks it
-  useEventListener("close", onClose, { target: ref });
-  const close = () => {
-    (ref.current as HTMLDialogElement).close();
-  };
+  // Every way out (Escape, the back gesture, the X, the backdrop) ends in onClose
+  const { ref, close } = useModalDialog(open, onClose);
   return (
     <Sheet
       component="dialog"
