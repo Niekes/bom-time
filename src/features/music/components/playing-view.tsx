@@ -6,7 +6,6 @@ import { useFormatter, useTranslations } from "next-intl";
 import {
   AppAudioPlayer,
   AppAudioPlayerNext,
-  AppAudioPlayerPlay,
   AppAudioPlayerPrevious,
   AppAudioPlayerSeek,
   AppAudioPlayerTime,
@@ -17,12 +16,8 @@ import { ROUTES } from "@/const/routes";
 import { DownloadButtons } from "@/features/music/components/download-buttons";
 import { LocalCopyButtons } from "@/features/music/components/local-copy-buttons";
 import { MusicPlayer } from "@/features/music/components/music-player";
-import {
-  NextIcon,
-  PauseIcon,
-  PlayIcon,
-  PreviousIcon,
-} from "@/features/music/components/player-icons";
+import { PlayButton } from "@/features/music/components/play-button";
+import { NextIcon, PreviousIcon } from "@/features/music/components/player-icons";
 import { PlayerSwitch } from "@/features/music/components/player-switch";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { SaveVideoButton } from "@/features/music/components/save-video-button";
@@ -50,7 +45,7 @@ type Props = {
   shuffle: { on: boolean; set: (on: boolean) => void } | null;
 };
 
-/** Seek bar, time, and previous, play and next (previous and next only from a list). */
+/** Seek bar, time played and left, and previous, play and next (previous and next only from a list). */
 const PlayerControls = ({ controller, onSkip }: Pick<Props, "controller" | "onSkip">) => {
   const t = useTranslations();
   return (
@@ -63,14 +58,12 @@ const PlayerControls = ({ controller, onSkip }: Pick<Props, "controller" | "onSk
       <div className="flex w-full items-center gap-2">
         <AppAudioPlayerTime />
         <AppAudioPlayerSeek />
-        <AppAudioPlayerTime type="duration" />
+        <AppAudioPlayerTime type="remaining" />
       </div>
       <AppAudioPlayerPrevious aria-label={t("music.previous")}>
         <PreviousIcon />
       </AppAudioPlayerPrevious>
-      <AppAudioPlayerPlay aria-label={t(controller.playing ? "music.pause" : "music.play")}>
-        {controller.playing ? <PauseIcon /> : <PlayIcon />}
-      </AppAudioPlayerPlay>
+      <PlayButton controller={controller} />
       <AppAudioPlayerNext aria-label={t("music.next")}>
         <NextIcon />
       </AppAudioPlayerNext>

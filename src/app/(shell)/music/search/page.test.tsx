@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { IntlWrapper } from "@/features/music/utils/test-intl";
 import { germanTranslations } from "@/lib/i18n/test-translations";
 
 const { mockRedirect } = vi.hoisted(() => ({
@@ -9,7 +10,10 @@ const { mockRedirect } = vi.hoisted(() => ({
     throw new Error(`NEXT_REDIRECT ${url}`);
   }),
 }));
-vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
+vi.mock("next/navigation", () => ({
+  redirect: mockRedirect,
+  useRouter: vi.fn<() => object>(),
+}));
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
 vi.mock("@/features/music/components/search-box", () => ({
   SearchBox: () => <search data-testid="search" />,
@@ -30,6 +34,7 @@ const page = async (q?: string | string[], type?: string) =>
         ...(type && { type }),
       }),
     }),
+    { wrapper: IntlWrapper },
   );
 
 afterEach(cleanup);
@@ -42,6 +47,7 @@ describe("SearchPage", () => {
     expect(screen.getByTestId("results").textContent).toBe("fado");
     // The search box sits on the Search tab itself
     expect(screen.getByTestId("search")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zurück" })).toBeTruthy();
   });
 
   it("passes a Playlist Search on, and ignores any other type", async () => {
@@ -77,5 +83,6 @@ describe("SearchPage", () => {
 
     expect(screen.getByText(/Gib einen Suchbegriff ein/)).toBeTruthy();
     expect(screen.queryByTestId("results")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Zurück" })).toBeNull();
   });
 });

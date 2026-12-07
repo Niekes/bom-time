@@ -21,7 +21,7 @@ export const de = {
     back: "Zurück",
     main: "Hauptnavigation",
     search: "Suchen",
-    library: "Bibliothek",
+    library: "Musik",
     librarySections: "Bibliothek-Bereiche",
     feed: "Feed",
     playlists: "Playlists",

@@ -103,6 +103,7 @@ _Avoid_: playlist filter, find in playlists
 **Library**:
 Everything a user keeps in **Music**: their **Subscriptions**, **Folders**,
 **Saved Playlists**, **Saved Videos** and history. Each user has their own.
+In the tab bar it is labelled "Musik" ("Música"), but in conversation it is the **Library**.
 _Avoid_: collection, my music, favourites
 
 **Folder**:

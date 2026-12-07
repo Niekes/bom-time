@@ -20,12 +20,7 @@ describe("ShellLayout", () => {
       "/music/library",
       "/dashboard/profile",
     ]);
-    expect(tabs.map((link) => link.textContent)).toEqual([
-      "Feed",
-      "Suchen",
-      "Bibliothek",
-      "Profil",
-    ]);
+    expect(tabs.map((link) => link.textContent)).toEqual(["Feed", "Suchen", "Musik", "Profil"]);
     expect(screen.getByRole("main").textContent).toBe("page");
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
@@ -34,6 +29,6 @@ describe("ShellLayout", () => {
     pathname.current = "/music/library/history";
     render(<ShellLayout>page</ShellLayout>, { wrapper: IntlWrapper });
 
-    expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Bibliothek");
+    expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Musik");
   });
 });
