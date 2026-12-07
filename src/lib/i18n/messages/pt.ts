@@ -59,7 +59,6 @@ export const pt: Messages = {
   },
   music: {
     title: "Música",
-    views: "{count, plural, one {# visualização} other {# visualizações}}",
     playbackFailed: "A reprodução falhou. Recarregue a página para tentar de novo.",
     unavailable:
       "Não é possível reproduzir este vídeo: ele foi removido, é privado ou está bloqueado.",
@@ -114,6 +113,8 @@ export const pt: Messages = {
     closePlaying: "Fechar tocando agora",
     pause: "Pausar",
     next: "Próximo vídeo",
+    skipBack: "Voltar 10 segundos",
+    skipForward: "Avançar 10 segundos",
     previous: "Vídeo anterior",
     keepPlaylist: "Todos no aparelho",
     keepingPlaylist: "Guardando no aparelho … {kept} de {total}",

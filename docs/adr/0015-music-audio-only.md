@@ -19,8 +19,10 @@ planned for later.
   switch goes.
 - New **Local Copies** are sound only. Existing picture copies stay and play
   their sound.
-- The watch page becomes the **Playing** screen: thumbnail as cover, title,
-  **Channel**, controls and **Up Next**.
+- The watch page becomes the **Playing** screen: audiocn's player card with
+  the thumbnail as a small square cover, title, **Channel** and controls, then
+  **Up Next**. The `<video>` stays on the page off screen, since the sound plays
+  through it.
 - The picture code that something still uses stays for the video section:
   picture **Downloads**, the server's picture streams and the storage of
   picture Local Copies. The player's picture switching and the button that

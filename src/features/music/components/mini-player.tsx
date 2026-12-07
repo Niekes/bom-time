@@ -1,15 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { AppAudioPlayer, AppAudioPlayerNext } from "@/components/app-audio-player";
 import { AppButton } from "@/components/app-button";
 import { AppGlass } from "@/components/app-glass";
 import { AppSkeleton } from "@/components/app-skeleton";
+import { Cover } from "@/features/music/components/cover";
 import { PlayButton } from "@/features/music/components/play-button";
 import { NextIcon } from "@/features/music/components/player-icons";
-import { videoThumbnail } from "@/features/music/utils/paths";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
@@ -38,17 +37,7 @@ const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | 
     </>
   ) : (
     <>
-      <span className="relative aspect-video w-16 shrink-0 overflow-hidden rounded bg-muted">
-        {/* unoptimized: Next's optimizer would fetch the proxy without the session cookie */}
-        <Image
-          src={videoThumbnail(videoId)}
-          alt=""
-          fill
-          unoptimized
-          sizes="64px"
-          className="object-cover"
-        />
-      </span>
+      <Cover videoId={videoId} sizes="64px" className="aspect-video w-16 rounded" />
       <span className="grid min-w-0">
         <span className="truncate text-sm font-medium">{title}</span>
         <span className="truncate text-xs text-muted-foreground">{author}</span>
