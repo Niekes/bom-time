@@ -20,7 +20,7 @@ const PlaylistPage = async ({ params }: { params: Promise<{ id: string }> }) => 
   }
   const { playlist } = result;
   return (
-    <AppPage title={playlist.title} back={ROUTES.musicLibrary} className="max-w-5xl">
+    <AppPage title={playlist.title} back={ROUTES.musicLibrary}>
       <PlaylistPanel
         playlist={playlist}
         cappedAt={playlist.videoCount > MAX_PLAYLIST_VIDEOS ? MAX_PLAYLIST_VIDEOS : null}

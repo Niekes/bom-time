@@ -7,7 +7,7 @@ import { SavedVideosPanel } from "@/features/music/components/saved-videos-panel
 const SavedVideosPage = async () => {
   const t = await getTranslations();
   return (
-    <AppPage title={t("music.savedVideosTitle")} pinned={<LibraryChips />} className="max-w-5xl">
+    <AppPage title={t("music.savedVideosTitle")} pinned={<LibraryChips />}>
       <SavedVideosPanel />
     </AppPage>
   );

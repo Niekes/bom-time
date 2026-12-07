@@ -55,7 +55,7 @@ export const OfflinePanel = () => {
   const t = useTranslations("offline");
   const backOnline = useBackOnline();
   return (
-    <AppPage title={t("title")} className="max-w-5xl">
+    <AppPage title={t("title")}>
       <p className="mb-4">{t("intro")}</p>
       {backOnline && (
         <AppButton className="mb-4" onClick={backOnline}>

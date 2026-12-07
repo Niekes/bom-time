@@ -10,7 +10,8 @@ import { AppSkeleton } from "@/components/app-skeleton";
  * (chips, a search box) below it staying at the top on glass, under the navbar on a subpage. A subpage (`back`: where the ‹ leads
  * when there is nothing to go back to; with `up` always) shows it in Konsta's navbar (docs/adr/0013, 0014).
  * Scrolled content shows blurred behind the status bar: on a main page through a strip of glass,
- * on a subpage through the navbar, which blurs behind it itself.
+ * on a subpage through the navbar, which blurs behind it itself. Every page shares one width;
+ * only the sign-in and sign-up pages narrow it.
  */
 export const AppPage = ({
   title,
@@ -37,7 +38,7 @@ export const AppPage = ({
       />
     )}
     <section
-      className={cn("mx-auto w-full max-w-3xl flex-1 p-4 lg:p-8", !back && "mt-safe", className)}
+      className={cn("mx-auto w-full max-w-5xl flex-1 p-4 lg:p-8", !back && "mt-safe", className)}
     >
       {!back && title !== null && (
         <h1 className="mb-4 text-[34px] leading-tight font-bold text-foreground">{title}</h1>
