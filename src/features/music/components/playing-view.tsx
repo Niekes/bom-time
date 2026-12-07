@@ -14,19 +14,15 @@ import { AppButton } from "@/components/app-button";
 import { AppSkeleton } from "@/components/app-skeleton";
 import { AppToggle } from "@/components/app-toggle";
 import { ROUTES } from "@/const/routes";
-import { DownloadButtons } from "@/features/music/components/download-buttons";
-import { LocalCopyButtons } from "@/features/music/components/local-copy-buttons";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { PlayButton } from "@/features/music/components/play-button";
 import { NextIcon, PreviousIcon } from "@/features/music/components/player-icons";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { SaveVideoButton } from "@/features/music/components/save-video-button";
-import { SubscribeButton } from "@/features/music/components/subscribe-button";
 import { VideoDescription } from "@/features/music/components/video-description";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
-import { FEED_LIST } from "@/features/music/utils/feed";
 import { LOCAL_LIST } from "@/features/music/utils/offline";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
@@ -72,7 +68,7 @@ const PlayerControls = ({ controller, onSkip }: Pick<Props, "controller" | "onSk
   );
 };
 
-/** The title, channel, date, views and Subscribe. */
+/** The title, channel, date and views, and the heart. */
 const VideoHeading = ({ video }: { video: Video }) => {
   const t = useTranslations();
   const format = useFormatter();
@@ -93,13 +89,7 @@ const VideoHeading = ({ video }: { video: Video }) => {
             t("music.views", { count: video.viewCount }),
           ].join(" · ")}
         </p>
-        <SubscribeButton
-          channel={{
-            channelId: video.authorId,
-            name: video.author,
-            thumbnail: video.authorThumbnail,
-          }}
-        />
+        <SaveVideoButton video={video} />
       </div>
     </>
   );
@@ -117,13 +107,12 @@ const Heading = ({ video, local }: { video: Video | null; local: boolean }) => {
   );
 };
 
-/** Saved Videos, Download, Local Copies and the description: all need the server. */
+/** Playlists with this video and the description: both need the server. */
 const VideoActions = ({ video }: { video: Video }) => {
   const t = useTranslations();
   return (
     <>
       <div className="mt-6 flex flex-wrap gap-2">
-        <SaveVideoButton video={video} />
         <AppButton variant="outline" asChild>
           <Link
             href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
@@ -131,8 +120,6 @@ const VideoActions = ({ video }: { video: Video }) => {
             {t("music.findPlaylists")}
           </Link>
         </AppButton>
-        <DownloadButtons videoId={video.videoId} />
-        <LocalCopyButtons video={video} />
       </div>
       <div className="mt-4">
         <VideoDescription text={video.description} />
@@ -141,17 +128,12 @@ const VideoActions = ({ video }: { video: Video }) => {
   );
 };
 
-// The lists without a title of their own, named in the user's language
-const LIST_NAMES = {
-  [FEED_LIST]: "nav.feed",
-  [LOCAL_LIST]: "nav.onDevice",
-} as const;
-const listName = (id: string) =>
-  id in LIST_NAMES ? LIST_NAMES[id as keyof typeof LIST_NAMES] : "music.savedVideosTitle";
+// The lists without a title of their own, named in the user's language: the phone's or the Favourites
+const listName = (id: string) => (id === LOCAL_LIST ? "nav.onDevice" : "music.savedVideosTitle");
 
 /**
  * The full Playing view: the cover, title and channel, the controls, the list it plays
- * from, then Saved Videos, Download and the description. What needs the video's details
+ * from, then the description. What needs the video's details
  * shows once they are in.
  */
 export const PlayingView = ({

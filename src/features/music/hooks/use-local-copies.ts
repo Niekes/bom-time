@@ -11,6 +11,7 @@ import {
   type LocalCopy,
   localCopyKey,
   type LocalCopyMeta,
+  planLocalCopies,
   transfer,
   type TransferResult,
 } from "@/features/music/api/local-copy-store";
@@ -68,23 +69,20 @@ const finish = async (meta: LocalCopyMeta, result: TransferResult, cancelled: bo
   const problems = new Map(state.problems);
   if (result !== "done" && !cancelled) problems.set(key, result);
   set({ running, problems });
-  // A copy that never fit is no copy: nothing to resume
-  if (result === "no-space") {
+  // A copy that never fit, or that the server cannot build, is no copy: nothing to resume
+  if (result === "no-space" || result === "unavailable") {
     await deleteLocalCopy(meta);
     await reload();
   }
 };
 
-/** Starts or resumes copying a video onto this phone; does nothing while it already runs. */
-export const keepLocally = ({ videoId, kind, title, author, lengthSeconds }: LocalCopyMeta) => {
+// Starts copying a video onto this phone; false when it cannot start (already running, being deleted)
+const keepLocally = ({ videoId, kind, title, author, lengthSeconds }: LocalCopyMeta) => {
   const meta = { videoId, kind, title, author, lengthSeconds };
   const key = localCopyKey(meta);
-  if (transfers.has(key) || removing.has(key)) return;
-  const controller = new AbortController();
-  const problems = new Map(state.problems);
-  problems.delete(key);
-  set({ running: new Set([...state.running, key]), problems });
+  if (transfers.has(key) || removing.has(key)) return false;
   // A lost connection is expected here (a locked phone): it shows as failed and resumes later
+  const controller = new AbortController();
   const done = transfer(
     meta,
     (stored, size) => {
@@ -98,37 +96,94 @@ export const keepLocally = ({ videoId, kind, title, author, lengthSeconds }: Loc
     })
     .then((result) => finish(meta, result, controller.signal.aborted));
   transfers.set(key, { controller, done });
+  return true;
 };
 
-const isKept = (meta: Key) =>
-  state.copies?.some((c) => localCopyKey(c) === localCopyKey(meta) && c.stored === c.size) ?? false;
+// The copies waiting their turn: one loop copies them one after another, so the server builds one
+// file at a time. Each counts as running from the moment it waits
+const queue: LocalCopyMeta[] = [];
+let draining = false;
+
+const stopWaiting = (keys: string[]) => {
+  const running = new Set(state.running);
+  for (const key of keys) running.delete(key);
+  set({ running });
+};
+
+// A full phone stops the rest too: their entries go (they cannot fit either), or every resume
+// would try them again
+const dropWaiting = async () => {
+  const dropped = queue.splice(0);
+  stopWaiting(dropped.map(localCopyKey));
+  for (const meta of dropped) await deleteLocalCopy(meta).catch(() => undefined);
+  await reload();
+};
+
+const drain = async () => {
+  draining = true;
+  for (let meta = queue.shift(); meta; meta = queue.shift()) {
+    const key = localCopyKey(meta);
+    if (!keepLocally(meta)) {
+      stopWaiting([key]);
+      continue;
+    }
+    // A failed clean-up after the transfer must not stop the line
+    await transfers.get(key)?.done.catch(() => undefined);
+    if (state.problems.get(key) === "no-space") await dropWaiting();
+  }
+  draining = false;
+};
+
+// Lines the copies up; the caller marks them running first (wait)
+const enqueue = (metas: LocalCopyMeta[]) => {
+  queue.push(...metas);
+  if (!draining) void drain();
+};
+
+const wait = (metas: LocalCopyMeta[]) => {
+  const keys = metas.map(localCopyKey);
+  const problems = new Map(state.problems);
+  for (const key of keys) problems.delete(key);
+  set({ running: new Set([...state.running, ...keys]), problems });
+};
+
+/** Whether the video is on this phone, in either kind: Audio-only mode plays a picture copy's sound too. */
+export const isKept = (copies: LocalCopy[], videoId: string) =>
+  copies.some((c) => c.videoId === videoId && c.stored === c.size);
 
 /**
- * Copies the videos onto this phone one after another, so the server builds one file at a time.
- * Skips the ones already there; refuses at once when they cannot all fit, and stops if the phone
- * fills up on the way.
+ * Copies the videos onto this phone one after another, each once, passing over the ones already
+ * there or on their way. Refuses at once when they cannot all fit, and stops if the phone fills up.
  */
 export const keepAllLocally = async (metas: LocalCopyMeta[]) => {
-  const missing = metas.filter((meta) => !isKept(meta));
+  const copies = state.copies ?? [];
+  const missing = [...new Map(metas.map((meta) => [localCopyKey(meta), meta])).values()].filter(
+    (meta) => !isKept(copies, meta.videoId) && !state.running.has(localCopyKey(meta)),
+  );
   const [first] = missing;
   if (!first) return;
+  // Running at once: the button shows it during the check, and a second tap adds nothing
+  wait(missing);
   // Sizes the server cannot tell leave the check to each transfer
   if (!(await allFit(missing).catch(() => true))) {
+    stopWaiting(missing.map(localCopyKey));
     set({ problems: new Map([...state.problems, [localCopyKey(first), "no-space"]]) });
     return;
   }
-  for (const meta of missing) {
-    const key = localCopyKey(meta);
-    keepLocally(meta);
-    await transfers.get(key)?.done;
-    if (state.problems.get(key) === "no-space") return;
-  }
+  // Written down first, so after a reload the resume goes on with the rest
+  await planLocalCopies(missing).catch(() => undefined);
+  // One the user deleted meanwhile is no longer running: it stays out
+  enqueue(missing.filter((meta) => state.running.has(localCopyKey(meta))));
 };
 
 /** Cancels a running transfer and deletes the Local Copy, whole or half. */
 export const removeLocalCopy = async (copy: Key) => {
   const key = localCopyKey(copy);
   removing.add(key);
+  // One still waiting its turn (or its size check) is taken out of line, or it would be copied again
+  const waiting = queue.findIndex((meta) => localCopyKey(meta) === key);
+  if (waiting !== -1) queue.splice(waiting, 1);
+  if (!transfers.has(key)) stopWaiting([key]);
   const running = transfers.get(key);
   running?.controller.abort();
   try {
@@ -164,9 +219,15 @@ export const useCanKeepLocally = () => useSyncExternalStore(noSubscription, canK
 export const useLocalCopies = () => useSyncExternalStore(subscribe, snapshot, snapshot);
 
 const resume = () => {
-  for (const copy of state.copies ?? []) {
-    if (copy.stored !== copy.size) keepLocally(copy);
-  }
+  const unfinished = (state.copies ?? []).filter(
+    (copy) =>
+      copy.stored !== copy.size &&
+      !state.running.has(localCopyKey(copy)) &&
+      !removing.has(localCopyKey(copy)),
+  );
+  if (unfinished.length === 0) return;
+  wait(unfinished);
+  enqueue(unfinished);
 };
 
 /**

@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 const { default: ShellLayout, metadata } = await import("@/app/(shell)/layout");
 
 describe("ShellLayout", () => {
-  it("renders the page with a tab bar to Feed, Search, Library and Profile, hidden from search engines", () => {
+  it("renders the page with a tab bar to Start, Search, Library and Profile, hidden from search engines", () => {
     render(<ShellLayout>page</ShellLayout>, { wrapper: IntlWrapper });
 
     const tabs = screen.getAllByRole("link");
@@ -20,12 +20,12 @@ describe("ShellLayout", () => {
       "/music/library",
       "/dashboard/profile",
     ]);
-    expect(tabs.map((link) => link.textContent)).toEqual(["Feed", "Suchen", "Musik", "Profil"]);
+    expect(tabs.map((link) => link.textContent)).toEqual(["Start", "Suchen", "Musik", "Profil"]);
     expect(screen.getByRole("main").textContent).toBe("page");
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
-  it("marks the tab the user is in: the Library for its sections, the Feed only on itself", () => {
+  it("marks the tab the user is in: the Library for its sections, Start only on itself", () => {
     pathname.current = "/music/library/history";
     render(<ShellLayout>page</ShellLayout>, { wrapper: IntlWrapper });
 

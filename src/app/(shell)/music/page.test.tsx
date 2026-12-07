@@ -4,28 +4,24 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
-vi.mock("@/features/music/components/folder-links", () => ({
-  FolderLinks: () => <div data-testid="folders" />,
-}));
-vi.mock("@/features/music/components/new-folder-form", () => ({
-  NewFolderForm: () => <div data-testid="new-folder" />,
-}));
 vi.mock("@/features/music/components/recently-played", () => ({
   RecentlyPlayed: () => <div data-testid="recent" />,
 }));
-vi.mock("@/features/music/components/feed-panel", () => ({
-  FeedPanel: () => <div data-testid="feed" />,
+vi.mock("@/features/music/components/saved-videos-panel", () => ({
+  SavedVideosPanel: () => <div data-testid="favourites" />,
 }));
 
 const { default: MusicPage } = await import("@/app/(shell)/music/page");
 
 describe("MusicPage", () => {
-  it("shows what the user played last, then the Feed, under the Music title", () => {
+  it("shows what the user played last, then the Favourites, under the Start title", () => {
     render(<MusicPage />, { wrapper: IntlWrapper });
 
-    expect(screen.getByRole("heading").textContent).toBe("Feed");
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+      "Start",
+      "Favoriten",
+    ]);
     expect(screen.getByTestId("recent")).toBeTruthy();
-    expect(screen.getByTestId("folders")).toBeTruthy();
-    expect(screen.getByTestId("feed")).toBeTruthy();
+    expect(screen.getByTestId("favourites")).toBeTruthy();
   });
 });

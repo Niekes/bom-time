@@ -1,6 +1,6 @@
-# 0009 — Downloads built on the server, saved through Safari on iPhone
+# 0009 — Files built on the server
 
-- Status: accepted
+- Status: accepted; saving the file outside the app dropped by [ADR 0019](0019-favourites-and-whole-list-local-copies.md): the built file now only feeds Local Copies (ADR 0011)
 - Date: 2026-12-05
 
 ## Context

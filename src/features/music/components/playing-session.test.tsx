@@ -42,11 +42,6 @@ vi.mock("@/features/music/components/music-player", async () => {
   };
 });
 vi.mock("@/features/music/components/save-video-button", () => ({ SaveVideoButton: () => null }));
-vi.mock("@/features/music/components/download-buttons", () => ({ DownloadButtons: () => null }));
-vi.mock("@/features/music/components/local-copy-buttons", () => ({
-  LocalCopyButtons: () => null,
-}));
-vi.mock("@/features/music/components/subscribe-button", () => ({ SubscribeButton: () => null }));
 
 const VIDEO = {
   videoId: "b",
@@ -354,13 +349,9 @@ describe("PlayingSession: keys", () => {
 });
 
 describe("PlayingSession list names", () => {
-  it("names the Feed and Saved Videos in the user's language", () => {
+  it("names the Favourites in the user's language", () => {
     session({ ok: true, video: VIDEO, segments: [], list: WL }, true);
-    expect(screen.getByRole("heading", { name: "Gespeicherte Songs" })).toBeTruthy();
-    cleanup();
-
-    session({ ok: true, video: VIDEO, segments: [], list: { ...WL, id: "FEED" } }, true);
-    expect(screen.getByRole("heading", { name: "Feed" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Favoriten" })).toBeTruthy();
   });
 
   it("plays from a Local Copy with only what it keeps: no channel link, the phone's list by name", () => {
