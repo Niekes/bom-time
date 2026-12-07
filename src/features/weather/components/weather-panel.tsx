@@ -1,14 +1,15 @@
 "use client";
 
-import { useNetwork } from "ahooks";
+import { useLocalStorageState, useNetwork } from "ahooks";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { AppCard } from "@/components/app-card";
 import { AppSkeleton } from "@/components/app-skeleton";
 import { ROUTES } from "@/const/routes";
 import { useWeather } from "@/features/weather/api/use-weather";
-import type { Weather } from "@/features/weather/types/weather";
+import type { ForecastDay, SavedReading, Weather } from "@/features/weather/types/weather";
+import { READING_KEY } from "@/features/weather/utils/reading";
 
 const SKY: Record<string, string> = {
   clear: "☀️",
@@ -19,8 +20,8 @@ const SKY: Record<string, string> = {
   snow: "❄️",
 };
 
-// Mist, fog, haze, dust and the rest of OpenWeather's atmosphere group share one picture
-const sky = ({ condition, isDay }: Weather) =>
+// Fog, mist, haze, dust and the rest of OpenWeather's atmosphere group share one picture
+const picture = (condition: string, isDay = true) =>
   condition === "clear" && !isDay ? "🌙" : (SKY[condition] ?? "🌫️");
 
 // GeolocationPositionError's PERMISSION_DENIED; jsdom has no such class to check against
@@ -33,9 +34,80 @@ const ProfileLink = ({ children }: { children: string }) => (
   </Link>
 );
 
+// The phone's own date, YYYY-MM-DD, to compare with the Forecast's days
+const todayHere = () => new Intl.DateTimeFormat("en-CA").format(new Date());
+
+/**
+ * Today and the next days: weekday, sky and the day's highest and lowest temperature. A saved
+ * reading can be from an earlier day, so days already past are left out.
+ */
+const Forecast = ({ days }: { days: ForecastDay[] }) => {
+  const t = useTranslations();
+  const format = useFormatter();
+  const today = todayHere();
+  const ahead = days.filter((day) => day.date >= today);
+  if (ahead.length === 0) return null;
+  return (
+    <ul aria-label={t("weather.forecast")} className="mt-4 grid grid-cols-5 gap-1 text-center">
+      {ahead.map((day) => (
+        <li key={day.date} className="grid gap-1 text-sm">
+          <span className="font-medium">
+            {day.date === today
+              ? t("weather.today")
+              : // The date as it stands, in UTC, so no time zone moves it to another day
+                format.dateTime(new Date(`${day.date}T12:00:00Z`), {
+                  weekday: "short",
+                  timeZone: "UTC",
+                })}
+          </span>
+          <span aria-hidden className="text-2xl">
+            {picture(day.sky)}
+          </span>
+          <span className="sr-only">{t(`weather.skies.${day.sky}`)}</span>
+          <span className="text-muted-foreground">
+            {t("weather.range", { high: day.high, low: day.low })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const Reading = ({ weather }: { weather: Weather }) => {
+  const t = useTranslations();
+  const format = useFormatter();
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        <span aria-hidden className="text-5xl leading-none">
+          {picture(weather.condition, weather.isDay)}
+        </span>
+        <div>
+          <p className="text-3xl font-semibold">
+            {t("weather.temperature", { temperature: weather.temperature })}
+          </p>
+          <p>{weather.place}</p>
+          <p className="text-sm text-muted-foreground">{weather.description}</p>
+        </div>
+      </div>
+      {weather.forecast && <Forecast days={weather.forecast} />}
+      <p className="mt-3 text-xs text-muted-foreground">
+        {t("weather.readAt", {
+          // The phone's own clock, as on Profile's Build
+          time: format.dateTime(new Date(weather.readAt), {
+            timeStyle: "short",
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }),
+        })}
+      </p>
+    </>
+  );
+};
+
 const WeatherBody = ({ hasKey }: { hasKey: boolean }) => {
   const t = useTranslations();
-  const weather = useWeather(hasKey);
+  const [saved, keep] = useLocalStorageState<SavedReading>(READING_KEY);
+  const weather = useWeather(hasKey, saved, keep);
   if (!hasKey) {
     return (
       <p>
@@ -44,33 +116,18 @@ const WeatherBody = ({ hasKey }: { hasKey: boolean }) => {
     );
   }
   if (weather.isPending) return <AppSkeleton className="h-16 w-full" />;
-  if (weather.isError) {
-    if (locationDenied(weather.error)) return <p>{t("weather.locationDenied")}</p>;
-    return (
-      <p>
-        {t("weather.unavailable")}{" "}
-        {weather.error.message === "badKey" && <ProfileLink>{t("weather.checkKey")}</ProfileLink>}
-      </p>
-    );
-  }
-  const { data } = weather;
+  if (weather.isSuccess) return <Reading weather={weather.data} />;
+  if (locationDenied(weather.error)) return <p>{t("weather.locationDenied")}</p>;
+  if (weather.error.message === "limit") return <p>{t("weather.limit")}</p>;
   return (
-    <div className="flex items-center gap-4">
-      <span aria-hidden className="text-5xl leading-none">
-        {sky(data)}
-      </span>
-      <div>
-        <p className="text-3xl font-semibold">
-          {t("weather.temperature", { temperature: data.temperature })}
-        </p>
-        <p>{data.place}</p>
-        <p className="text-sm text-muted-foreground">{data.description}</p>
-      </div>
-    </div>
+    <p>
+      {t("weather.unavailable")}{" "}
+      {weather.error.message === "badKey" && <ProfileLink>{t("weather.checkKey")}</ProfileLink>}
+    </p>
   );
 };
 
-/** Home's Weather where the phone is now; a pointer to Profile without a Weather Key, nothing Offline. */
+/** Home's Weather and Forecast; a pointer to Profile without a Weather Key, nothing Offline. */
 export const WeatherPanel = ({ hasKey }: { hasKey: boolean }) => {
   const t = useTranslations();
   const { online } = useNetwork();

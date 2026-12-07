@@ -38,7 +38,7 @@
   "src/features/weather/server/weather.ts": {
     "ssrf": {
       "count": 1,
-      "reason": "The one fetch to OpenWeather: the host is the fixed literal api.openweathermap.org and only the query varies (zod-checked, rounded lat/lon, fixed units, lang from the user's Language, and the user's saved 32-hex Weather Key), so a browser cannot pick the destination"
+      "reason": "The one fetch to a weather service: both hosts are fixed literals (api.openweathermap.org, api.open-meteo.com) and only the query varies (zod-checked, rounded lat/lon, fixed units and fields, lang from the user's Language, and the user's saved 32-hex Weather Key), so a browser cannot pick the destination"
     }
   }
 }

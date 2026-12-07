@@ -10,6 +10,12 @@ import { AppSection } from "@/components/app-section";
 import { useSetWeatherKey } from "@/features/weather/api/use-weather";
 import { formText } from "@/lib/forms";
 
+// What a failed save says; a malformed key (400) or a refused one says "rejected"
+const ERROR_TEXT: Record<string, "weather.keyFailed" | "weather.limit"> = {
+  unavailable: "weather.keyFailed",
+  limit: "weather.limit",
+};
+
 /** A saved key, named but never shown, with replace and remove. */
 const SavedKey = ({
   disabled,
@@ -127,7 +133,7 @@ export const WeatherKeySection = ({ saved: initial }: { saved: boolean }) => {
       )}
       {save.isError && (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          {save.error.message === "unavailable" ? t("weather.keyFailed") : t("weather.keyRejected")}
+          {t(ERROR_TEXT[save.error.message] ?? "weather.keyRejected")}
         </p>
       )}
     </AppSection>

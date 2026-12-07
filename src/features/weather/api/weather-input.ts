@@ -27,4 +27,5 @@ export const FAILURE_STATUS: Record<WeatherFailure, number> = {
   noKey: 409,
   badKey: 422,
   unavailable: 502,
+  limit: 429,
 };

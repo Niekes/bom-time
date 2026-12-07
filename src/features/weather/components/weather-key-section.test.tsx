@@ -54,7 +54,7 @@ describe("WeatherKeySection", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("says when OpenWeather refuses the key, and when it cannot check it", async () => {
+  it("says when OpenWeather refuses the key, cannot check it, or today's calls are used up", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ error: "badKey" }, { status: 422 }));
     render(<WeatherKeySection saved={false} />, { wrapper });
 
@@ -65,6 +65,12 @@ describe("WeatherKeySection", () => {
     enter(KEY);
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toMatch(/später/);
+    });
+
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "limit" }, { status: 429 }));
+    enter(KEY);
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toMatch(/morgen/);
     });
   });
 });
