@@ -4,6 +4,7 @@ import { createQueryKeyStore } from "@lukemorales/query-key-factory";
 export const queryKeys = createQueryKeyStore({
   music: {
     search: (query: string, type?: "playlist") => [query, type],
+    suggestions: (query: string) => [query],
     channelVideos: (channelId: string) => [channelId],
     history: null,
     subscriptions: null,

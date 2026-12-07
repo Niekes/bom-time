@@ -63,6 +63,7 @@ export const de = {
     resultsFor: "Ergebnisse für „{query}“",
     noResults: "Keine Ergebnisse für diese Suche.",
     searchFilter: "Suchfilter",
+    suggestions: "Suchvorschläge",
     recentlyPlayed: "Zuletzt gehört",
     folders: "Ordner",
     folder: "Ordner",

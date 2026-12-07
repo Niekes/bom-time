@@ -4,7 +4,7 @@ import { playlistIdParam } from "@/features/music/api/saved-playlist-input";
 import { MAX_SEARCH_PAGE } from "@/features/music/api/search-input";
 import { avatarOf, invidious } from "@/features/music/server/invidious";
 import type { SearchItem, SearchPage } from "@/features/music/types/search";
-import { VIDEO_ID } from "@/features/music/utils/links";
+import { VIDEO_ID, youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
 import { videoThumbnail } from "@/features/music/utils/paths";
 
 const resultSchema = z.discriminatedUnion("type", [
@@ -108,4 +108,22 @@ export const searchYouTube = async (
   ];
   const next = mixed.length > 0 && page < MAX_SEARCH_PAGE ? page + 1 : null;
   return { ok: true, page: { items, next } };
+};
+
+const suggestionsSchema = z.object({ suggestions: z.array(z.string()) });
+
+/**
+ * YouTube's Search Suggestions for what is typed, in the user's region (Invidious fixes their
+ * language to English); none for a pasted YouTube link, which opens directly, or when Invidious
+ * fails. Cached for an hour.
+ */
+export const suggestYouTube = async (query: string, locale: string) => {
+  if (youtubeVideoId(query) || youtubePlaylistId(query)) return [];
+  const region = locale === "pt-BR" ? "BR" : "DE";
+  const res = await invidious(
+    `api/v1/search/suggestions?${new URLSearchParams({ q: query, region })}`,
+    { next: { revalidate: 3600 } },
+  ).catch(() => null);
+  const body: unknown = res?.ok ? await res.json().catch(() => null) : null;
+  return suggestionsSchema.safeParse(body).data?.suggestions ?? [];
 };
