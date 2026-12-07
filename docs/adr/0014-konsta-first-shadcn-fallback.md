@@ -14,8 +14,8 @@ instead of our own code. shadcn stays for what Konsta lacks.
 
 - **Konsta first.** A UI part comes from Konsta whenever it has one, in its
   `ios` theme only. shadcn (`src/components/ui/`) is the fallback, today for
-  `Skeleton`. The player (ADR 0010) and its sheet (vaul) stay, because Konsta
-  has no player and its Sheet cannot be swiped down nor traps focus.
+  `Skeleton`. The player (ADR 0010) stays, because Konsta
+  has no player. Its sheet is Konsta's, as a native dialog (ADR 0018).
 - **One wrapper, one surface.** `AppRoot` (Konsta's `App`, theme `ios`,
   safe areas) wraps the whole app. Pages and features import only the `App*`
   components in `src/components/`; lint (`vite.config.ts`) fails on a direct
@@ -44,4 +44,4 @@ instead of our own code. shadcn stays for what Konsta lacks.
 - **A `.dark` class set by an inline script**: not needed once the variant
   reads the color-scheme meta (ADR 0017).
 - **Konsta's Sheet for Playing, with our own swipe and focus trap**: more own
-  code than keeping vaul.
+  code than keeping a drawer library; ADR 0018 took Konsta's Sheet without the swipe.

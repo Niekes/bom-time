@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { PlayingSession } from "@/features/music/components/playing-session";
@@ -7,6 +7,7 @@ import type { PlayingData } from "@/features/music/types/playing";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { Video } from "@/features/music/types/video";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { stubDialog } from "@/lib/test-dialog";
 
 const { player } = vi.hoisted(() => ({
   player: {
@@ -15,6 +16,8 @@ const { player } = vi.hoisted(() => ({
     shown: null as { videoId: string; video: unknown } | null,
   },
 }));
+stubDialog();
+
 vi.mock("@/features/music/components/music-player", async () => {
   const { useEffect } = await import("react");
   return {
@@ -269,10 +272,11 @@ describe("PlayingSession: Shuffle", () => {
       { ok: true, video: { ...VIDEO, videoId: "c" }, segments: [], list: playlist("PL-2") },
       true,
     );
-    // The open drawer hides the mini bar behind it, so these are the full view's buttons
-    fireEvent.click(screen.getByRole("button", { name: "Vorheriges Video" }));
+    // The full view's buttons; in a browser the open sheet makes the mini bar inert
+    const sheet = within(screen.getByRole("dialog"));
+    fireEvent.click(sheet.getByRole("button", { name: "Vorheriges Video" }));
     expect(play).toHaveBeenLastCalledWith("a", "PL-2");
-    fireEvent.click(screen.getByRole("button", { name: "Nächstes Video" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Nächstes Video" }));
     expect(play).toHaveBeenLastCalledWith("d", "PL-2");
   });
 });
@@ -295,9 +299,10 @@ describe("PlayingSession: playing", () => {
 
   it("closes the full view on Escape, and keeps it mounted so the <video> plays on", () => {
     const { rerender } = session({ ok: true, video: VIDEO, segments: [], list: null }, true);
-    const sheet = screen.getByRole("dialog", { name: "Läuft gerade" });
+    const sheet = screen.getByRole<HTMLDialogElement>("dialog", { name: "Läuft gerade" });
 
-    fireEvent.keyDown(sheet, { key: "Escape" });
+    // What Escape does in a browser
+    sheet.close();
     expect(setOpen).toHaveBeenCalledWith(false);
     rerender(
       <PlayingSession

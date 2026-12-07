@@ -28,9 +28,8 @@ component here uses Radix (`radix-ui`).
   the player uses. `audio-player.tsx` and
   `use-audio-player.ts` say where they differ.
 - Base UI is accepted for this player only. Radix stays the default for every
-  other component. The player includes its full view: Base UI's `Drawer`, pulled
-  down to close, which stays mounted while closed so the `<video>` inside it
-  keeps playing.
+  other component. The player's full view is no longer Base UI's `Drawer`
+  but Konsta's Sheet as a native dialog (ADR 0018).
 
 Rejected: rebuilding audiocn's look by hand on Radix (more code we own, and it
 drifts from upstream). Rejected for the full view: vaul (unmaintained since
