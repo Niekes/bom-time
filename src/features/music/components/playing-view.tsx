@@ -25,9 +25,9 @@ import {
 } from "@/features/music/components/player-icons";
 import { PlayerSwitch } from "@/features/music/components/player-switch";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
+import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { SubscribeButton } from "@/features/music/components/subscribe-button";
 import { VideoDescription } from "@/features/music/components/video-description";
-import { WatchLaterButton } from "@/features/music/components/watch-later-button";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
@@ -125,13 +125,13 @@ const Heading = ({ video, local }: { video: Video | null; local: boolean }) => {
   );
 };
 
-/** Watch Later, Download, Local Copies and the description: all need the server. */
+/** Saved Videos, Download, Local Copies and the description: all need the server. */
 const VideoActions = ({ video }: { video: Video }) => {
   const t = useTranslations();
   return (
     <>
       <div className="mt-6 flex flex-wrap gap-2">
-        <WatchLaterButton video={video} />
+        <SaveVideoButton video={video} />
         <AppButton variant="outline" size="sm" asChild>
           <Link
             href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
@@ -155,11 +155,11 @@ const LIST_NAMES = {
   [LOCAL_LIST]: "nav.onDevice",
 } as const;
 const listName = (id: string) =>
-  id in LIST_NAMES ? LIST_NAMES[id as keyof typeof LIST_NAMES] : "music.watchLaterTitle";
+  id in LIST_NAMES ? LIST_NAMES[id as keyof typeof LIST_NAMES] : "music.songsTitle";
 
 /**
  * The full Playing view: the picture, title and channel, the controls, the list it plays
- * from, then Watch Later, Download and the description. What needs the video's details
+ * from, then Saved Videos, Download and the description. What needs the video's details
  * shows once they are in.
  */
 export const PlayingView = ({

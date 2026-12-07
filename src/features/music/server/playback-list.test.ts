@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { mockGetPlaylist, mockListWatchLater, mockGetFeed, mockListWatched, mockChannelVideos } =
+const { mockGetPlaylist, mockListSavedVideos, mockGetFeed, mockListWatched, mockChannelVideos } =
   vi.hoisted(() => ({
     mockGetPlaylist: vi.fn<(id: string) => Promise<unknown>>(),
-    mockListWatchLater: vi.fn<(userId: string) => Promise<unknown[]>>(),
+    mockListSavedVideos: vi.fn<(userId: string) => Promise<unknown[]>>(),
     mockGetFeed: vi.fn<(userId: string) => Promise<unknown>>(),
     mockListWatched: vi.fn<(userId: string, ids: string[]) => Promise<Set<string>>>(),
     mockChannelVideos: vi.fn<(id: string) => Promise<unknown>>(),
   }));
 vi.mock("@/features/music/server/playlist", () => ({ getPlaylist: mockGetPlaylist }));
-vi.mock("@/features/music/server/watch-later", () => ({
-  listUnwatched: mockListWatchLater,
+vi.mock("@/features/music/server/saved-videos", () => ({
+  listSavedVideos: mockListSavedVideos,
   listWatched: mockListWatched,
 }));
 vi.mock("@/features/music/server/feed", () => ({ getFeed: mockGetFeed }));
@@ -36,14 +36,14 @@ beforeEach(() => {
 });
 
 describe("getPlaybackList", () => {
-  it("plays the user's Watch Later in its order, without Shuffle or the videos they watched", async () => {
+  it("plays the user's Saved Videos in its order, without Shuffle", async () => {
     const entry = (videoId: string) => ({
       ...VIDEO,
       videoId,
       author: "Rick Astley",
       authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
     });
-    mockListWatchLater.mockResolvedValue([entry("dQw4w9WgXcQ")]);
+    mockListSavedVideos.mockResolvedValue([entry("dQw4w9WgXcQ")]);
 
     expect(await getPlaybackList("WL", "u1")).toEqual({
       id: "WL",
@@ -51,7 +51,7 @@ describe("getPlaybackList", () => {
       videos: [VIDEO],
       shuffles: false,
     });
-    expect(mockListWatchLater).toHaveBeenCalledWith("u1");
+    expect(mockListSavedVideos).toHaveBeenCalledWith("u1");
   });
 
   it("plays a Playlist with Shuffle", async () => {
@@ -68,7 +68,7 @@ describe("getPlaybackList", () => {
     });
   });
 
-  it("plays the video alone without a list, a user for Watch Later, or a playlist that loads", async () => {
+  it("plays the video alone without a list, a user for Saved Videos, or a playlist that loads", async () => {
     mockGetPlaylist.mockResolvedValue({ ok: false });
 
     expect(await getPlaybackList(undefined, "u1")).toBeNull();
@@ -76,7 +76,7 @@ describe("getPlaybackList", () => {
     expect(await getPlaybackList("WL", undefined)).toBeNull();
     expect(await getPlaybackList("FEED", undefined)).toBeNull();
     expect(await getPlaybackList(ID, "u1")).toBeNull();
-    expect(mockListWatchLater).not.toHaveBeenCalled();
+    expect(mockListSavedVideos).not.toHaveBeenCalled();
   });
 });
 

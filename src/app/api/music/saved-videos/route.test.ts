@@ -5,18 +5,18 @@ const { mockGetUser, mockList } = vi.hoisted(() => ({
   mockList: vi.fn<(userId: string) => Promise<unknown[]>>(),
 }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
-vi.mock("@/features/music/server/watch-later", () => ({ listWatchLater: mockList }));
+vi.mock("@/features/music/server/saved-videos", () => ({ listSavedVideos: mockList }));
 
-const { GET } = await import("@/app/api/music/watch-later/route");
+const { GET } = await import("@/app/api/music/saved-videos/route");
 
-const list = () => GET(new Request("http://localhost/api/music/watch-later"), {});
+const list = () => GET(new Request("http://localhost/api/music/saved-videos"), {});
 
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetUser.mockResolvedValue({ id: "u1", role: "member" });
 });
 
-describe("GET /api/music/watch-later", () => {
+describe("GET /api/music/saved-videos", () => {
   it("rejects a visitor", async () => {
     mockGetUser.mockResolvedValue(null);
 
@@ -24,7 +24,7 @@ describe("GET /api/music/watch-later", () => {
     expect(mockList).not.toHaveBeenCalled();
   });
 
-  it("lists only the signed-in user's Watch Later", async () => {
+  it("lists only the signed-in user's Saved Videos", async () => {
     mockList.mockResolvedValue([{ videoId: "dQw4w9WgXcQ" }]);
 
     const res = await list();

@@ -20,7 +20,7 @@ export const playOrder = (
 
 /**
  * The video after (1) or before (-1) the current one in the order, or null past an end. A
- * video not in the order (gone from Watch Later) is followed by the order's first.
+ * video not in the order (gone from Saved Videos) is followed by the order's first.
  */
 export const neighbour = (order: string[], current: string, step: 1 | -1) =>
   order[order.indexOf(current) + step] ?? null;

@@ -1,10 +1,9 @@
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 
 import type { ProgressInput } from "@/features/music/api/progress-input";
-import { removeFromWatchLater } from "@/features/music/server/watch-later";
 import type { HistoryEntry } from "@/features/music/types/progress";
 import type { SearchItem } from "@/features/music/types/search";
-import { isWatched, watchedShare } from "@/features/music/utils/progress";
+import { watchedShare } from "@/features/music/utils/progress";
 import { db } from "@/lib/db/drizzle";
 import { progress } from "@/lib/db/schema";
 
@@ -17,7 +16,6 @@ const own = (userId: string, videoId: string) =>
 /**
  * Saves where the user is in the video; the newest save is the one that counts, so Progress
  * kept Offline and sent later (with its time, never one ahead of now) loses to a newer one.
- * A video watched to the end leaves the user's Watch Later.
  */
 export const saveProgress = async (
   userId: string,
@@ -34,7 +32,6 @@ export const saveProgress = async (
       set: { ...input, updatedAt },
       setWhere: lt(progress.updatedAt, updatedAt),
     });
-  if (isWatched(input)) await removeFromWatchLater(userId, videoId);
 };
 
 /** The user's saved position in the video, or null. */

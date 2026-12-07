@@ -7,7 +7,7 @@ import * as schema from "./index";
 const tables = Object.values(schema) as PgTable[];
 
 describe("schema", () => {
-  it("defines the Better Auth tables and Music's progress, subscriptions, Watch Later and Saved Playlists", () => {
+  it("defines the Better Auth tables and Music's progress, subscriptions, Saved Videos and Saved Playlists", () => {
     expect(tables.map((table) => getTableConfig(table).name)).toEqual([
       "user",
       "session",
@@ -44,7 +44,12 @@ describe("schema", () => {
   });
 
   it("gives every Music table created_at and updated_at", () => {
-    const music = [schema.progress, schema.subscriptions, schema.watchLater, schema.savedPlaylists];
+    const music = [
+      schema.progress,
+      schema.subscriptions,
+      schema.savedVideos,
+      schema.savedPlaylists,
+    ];
 
     for (const table of music) {
       const names = getTableConfig(table).columns.map((column) => column.name);

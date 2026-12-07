@@ -40,7 +40,7 @@ describe("neighbour", () => {
     expect(neighbour(order, "c", -1)).toBeNull();
   });
 
-  it("starts at the beginning when the current video is not in the list (gone from Watch Later)", () => {
+  it("starts at the beginning when the current video is not in the list (gone from Saved Videos)", () => {
     expect(neighbour(order, "x", 1)).toBe("c");
     expect(neighbour(order, "x", -1)).toBeNull();
   });

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { WatchLaterPanel } from "@/features/music/components/watch-later-panel";
+import { SavedVideosPanel } from "@/features/music/components/saved-videos-panel";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -19,7 +19,7 @@ const entry = (videoId: string, title: string) => ({
 });
 const answer = (body: unknown, status = 200) => Promise.resolve(Response.json(body, { status }));
 const showList = () =>
-  render(<WatchLaterPanel />, {
+  render(<SavedVideosPanel />, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -34,7 +34,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("WatchLaterPanel", () => {
+describe("SavedVideosPanel", () => {
   it("lists the videos in the order saved, each playing on down the list, and removes one", async () => {
     fetchMock
       .mockReturnValueOnce(answer([entry("dQw4w9WgXcQ", "Newest"), entry("aaaaaaaaaaa", "Older")]))
@@ -47,13 +47,11 @@ describe("WatchLaterPanel", () => {
       "/music/watch/dQw4w9WgXcQ?list=WL",
       "/music/watch/aaaaaaaaaaa?list=WL",
     ]);
-    fireEvent.click(
-      screen.getByRole("button", { name: "„Newest“ aus „Später ansehen“ entfernen" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "„Newest“ aus deinen Songs entfernen" }));
 
     await screen.findByText("Older");
     expect(screen.queryByText("Newest")).toBeNull();
-    expect(fetchMock).toHaveBeenCalledWith("/api/music/watch-later/dQw4w9WgXcQ", {
+    expect(fetchMock).toHaveBeenCalledWith("/api/music/saved-videos/dQw4w9WgXcQ", {
       method: "DELETE",
     });
   });
@@ -61,7 +59,7 @@ describe("WatchLaterPanel", () => {
   it("says when the list is empty or cannot be loaded", async () => {
     fetchMock.mockReturnValueOnce(answer([]));
     showList();
-    expect(await screen.findByText(/für später merkst/)).toBeTruthy();
+    expect(await screen.findByText(/die du speicherst/)).toBeTruthy();
     cleanup();
 
     fetchMock.mockReturnValueOnce(answer({}, 502));

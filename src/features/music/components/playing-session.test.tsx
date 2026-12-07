@@ -40,7 +40,7 @@ vi.mock("@/features/music/components/music-player", async () => {
     },
   };
 });
-vi.mock("@/features/music/components/watch-later-button", () => ({ WatchLaterButton: () => null }));
+vi.mock("@/features/music/components/save-video-button", () => ({ SaveVideoButton: () => null }));
 vi.mock("@/features/music/components/download-buttons", () => ({ DownloadButtons: () => null }));
 vi.mock("@/features/music/components/local-copy-buttons", () => ({
   LocalCopyButtons: () => null,
@@ -351,9 +351,9 @@ describe("PlayingSession: keys", () => {
 });
 
 describe("PlayingSession list names", () => {
-  it("names the Feed and Watch Later in the user's language", () => {
+  it("names the Feed and Saved Videos in the user's language", () => {
     session({ ok: true, video: VIDEO, segments: [], list: WL }, true);
-    expect(screen.getByRole("heading", { name: "Später ansehen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Gespeicherte Songs" })).toBeTruthy();
     cleanup();
 
     session({ ok: true, video: VIDEO, segments: [], list: { ...WL, id: "FEED" } }, true);

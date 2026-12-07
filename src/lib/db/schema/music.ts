@@ -43,8 +43,8 @@ export const subscriptions = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.channelId] })],
 );
 
-/** A user's Watch Later list (glossary), with a snapshot so the list needs no Invidious call. */
-export const watchLater = pgTable(
+/** A user's Saved Videos (glossary; the table keeps its old name, ADR 0016), with a snapshot so the list needs no Invidious call. */
+export const savedVideos = pgTable(
   "watch_later",
   {
     userId: text("user_id")

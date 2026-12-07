@@ -11,7 +11,7 @@ export const ROUTES = {
   musicChannel: "/music/channel",
   // The Library opens on the Saved Playlists; its other sections sit below it
   musicLibrary: "/music/library",
-  musicWatchLater: "/music/library/watch-later",
+  musicSongs: "/music/library/songs",
   musicSubscriptions: "/music/library/subscriptions",
   musicHistory: "/music/library/history",
   musicOnDevice: "/music/library/on-device",
@@ -30,7 +30,7 @@ export const ROUTES = {
   // + /<video id>?list=<list id>: what Playing needs to play the video
   musicPlayingApi: "/api/music/playing",
   // + /<video id> to add or remove
-  musicWatchLaterApi: "/api/music/watch-later",
+  musicSavedVideosApi: "/api/music/saved-videos",
   // + /<playlist id> to save or remove
   musicPlaylistsApi: "/api/music/playlists",
   // + /<video id> for its Downloads, + /<video id>/<video|audio> to build (PUT) or save (GET)
