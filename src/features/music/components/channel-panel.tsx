@@ -2,7 +2,6 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { ChannelVideos } from "@/features/music/components/channel-videos";
-import { SubscribeButton } from "@/features/music/components/subscribe-button";
 import { VideoDescription } from "@/features/music/components/video-description";
 import type { Channel } from "@/features/music/types/channel";
 
@@ -22,9 +21,6 @@ export const ChannelPanel = ({ channel }: { channel: Channel }) => {
           <p className="text-sm text-muted-foreground">
             {t("music.subscribers", { count: channel.subCount })}
           </p>
-          <div>
-            <SubscribeButton channel={channel} />
-          </div>
           <VideoDescription text={channel.description} />
         </div>
       </div>

@@ -1,6 +1,6 @@
 # 0013 — iOS navigation: a tab bar, a back button and one glass style
 
-- Status: accepted; its parts now come from Konsta UI (ADR 0014)
+- Status: accepted; the Feed is gone ([ADR 0019](0019-favourites-and-whole-list-local-copies.md)): its tab is now Start, with what was played last and the Favourites; its parts now come from Konsta UI (ADR 0014)
 - Date: 2026-12-07
 
 ## Context

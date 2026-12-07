@@ -17,7 +17,6 @@ const confirm = (open: boolean) => (
     text="Das lässt sich nicht rückgängig machen."
     confirmLabel="Löschen"
     cancelLabel="Abbrechen"
-    destructive
   />
 );
 

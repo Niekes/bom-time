@@ -53,7 +53,6 @@ const PasskeyRow = ({
             text={t("profile.deletePasskeyText")}
             confirmLabel={t("profile.delete")}
             cancelLabel={t("nav.cancel")}
-            destructive
           />
         </>
       }

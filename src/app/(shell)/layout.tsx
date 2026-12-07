@@ -25,11 +25,11 @@ const Icon = ({ children }: { children: ReactNode }) => (
   </svg>
 );
 
-// The Feed is Music's own page: exact, or it would be current on every Music page
+// Music's start page: exact, or it would be current on every Music page
 const TABS = [
   {
     href: ROUTES.music,
-    label: "nav.feed",
+    label: "nav.home",
     exact: true,
     icon: (
       <>

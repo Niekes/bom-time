@@ -73,7 +73,6 @@ const CopyLine = ({ copy }: { copy: LocalCopy }) => {
         text={t("music.removeFromDeviceText", { kind: copy.kind })}
         confirmLabel={t("music.delete")}
         cancelLabel={t("nav.cancel")}
-        destructive
       />
     </div>
   );

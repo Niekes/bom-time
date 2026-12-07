@@ -3,6 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { LocalCopy, TransferResult } from "@/features/music/api/local-copy-store";
+import type { LocalCopies } from "@/features/music/hooks/use-local-copies";
 
 const store = vi.hoisted(() => ({
   localCopyKey: ({ videoId, kind }: { videoId: string; kind: string }) => `${videoId}-${kind}`,
@@ -10,6 +11,7 @@ const store = vi.hoisted(() => ({
   deleteLocalCopy: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   completeLocalCopies: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   allFit: vi.fn<(metas: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
+  planLocalCopies: vi.fn<(metas: unknown[]) => Promise<void>>(() => Promise.resolve()),
   transfer:
     vi.fn<
       (
@@ -64,102 +66,147 @@ describe("useLocalCopies", () => {
   });
 });
 
-describe("keepLocally", () => {
-  it("shows a transfer's progress, once only, and drops it when done", async () => {
-    let done = (_result: TransferResult) => {};
+// A promise the test settles when it likes
+const later = <T>() => {
+  let settle = (_value: T) => {};
+  const promise = new Promise<T>((resolve) => {
+    settle = resolve;
+  });
+  return { promise, settle };
+};
+
+// The hook, once it has read the phone's copies
+const mounted = async (copies: LocalCopy[] = []) => {
+  store.listLocalCopies.mockResolvedValueOnce(copies);
+  const hook = renderHook(() => hooks.useLocalCopies());
+  await waitFor(() => {
+    expect(hook.result.current.copies).toEqual(copies);
+  });
+  return hook.result;
+};
+
+const idle = (result: { current: LocalCopies }) =>
+  waitFor(() => {
+    expect(result.current.running.size).toBe(0);
+  });
+
+const second = { ...META, videoId: "oHg5SJYRHA0", title: "Two" };
+const third = { ...META, videoId: "aaaaaaaaaaa", title: "Three" };
+
+describe("keepAllLocally: one transfer", () => {
+  it("shows a transfer's progress and drops it when done", async () => {
+    const done = later<TransferResult>();
     store.transfer.mockImplementation((_meta, onProgress) => {
       onProgress(0, null);
       onProgress(2, 4);
-      return new Promise((resolve) => {
-        done = resolve;
-      });
+      return done.promise;
     });
-    const other = { ...META, kind: "video" as const, stored: 1, size: 1 };
-    store.listLocalCopies.mockResolvedValueOnce([other]);
-    const { result } = renderHook(() => hooks.useLocalCopies());
-    await waitFor(() => {
-      expect(result.current.copies).toEqual([other]);
-    });
+    const other = { ...META, kind: "video" as const, stored: 1, size: 2 };
+    const result = await mounted([other]);
 
-    act(() => {
-      hooks.keepLocally({ ...META, extra: true } as typeof META);
-      hooks.keepLocally(META);
-    });
+    await act(() => hooks.keepAllLocally([{ ...META, extra: true } as typeof META]));
 
-    expect(store.transfer).toHaveBeenCalledOnce();
     expect(store.transfer.mock.calls[0]?.[0]).toEqual(META);
     expect(result.current.running.has(KEY)).toBe(true);
     expect(result.current.copies).toEqual([other, { ...META, stored: 2, size: 4 }]);
     act(() => {
-      done("done");
+      done.settle("done");
     });
-    await waitFor(() => {
-      expect(result.current.running.size).toBe(0);
-    });
+    await idle(result);
     expect(result.current.problems.size).toBe(0);
-  });
-
-  it("keeps why a transfer stopped, until it is tried again", async () => {
-    store.transfer.mockResolvedValueOnce("failed").mockRejectedValueOnce(new TypeError("offline"));
-    const { result } = renderHook(() => hooks.useLocalCopies());
-
-    act(() => {
-      hooks.keepLocally(META);
-    });
-    await waitFor(() => {
-      expect(result.current.problems.get(KEY)).toBe("failed");
-    });
-
-    act(() => {
-      hooks.keepLocally(META);
-    });
-    expect(result.current.problems.has(KEY)).toBe(false);
-    await waitFor(() => {
-      expect(result.current.problems.get(KEY)).toBe("failed");
-    });
   });
 });
 
-describe("keepAllLocally", () => {
-  const second = { ...META, videoId: "oHg5SJYRHA0", title: "Two" };
-  const third = { ...META, videoId: "aaaaaaaaaaa", title: "Three" };
+describe("keepAllLocally: a failed transfer", () => {
+  it("keeps why it stopped, and its entry to resume, until it is tried again", async () => {
+    store.transfer.mockResolvedValueOnce("failed").mockRejectedValueOnce(new TypeError("offline"));
+    const result = await mounted();
 
-  it("copies one video after another, passing over one already kept", async () => {
+    await act(() => hooks.keepAllLocally([META]));
+    await idle(result);
+    expect(result.current.problems.get(KEY)).toBe("failed");
+
+    await act(() => hooks.keepAllLocally([META]));
+    await idle(result);
+    expect(store.transfer).toHaveBeenCalledTimes(2);
+    expect(result.current.problems.get(KEY)).toBe("failed");
+    expect(store.deleteLocalCopy).not.toHaveBeenCalled();
+  });
+});
+
+describe("keepAllLocally, before the copies are read", () => {
+  it("lists the copy it transfers, even when writing the entries down failed", async () => {
+    store.transfer.mockImplementation((_meta, onProgress) => {
+      onProgress(1, 2);
+      return Promise.resolve("failed");
+    });
+    store.planLocalCopies.mockRejectedValueOnce(new Error("no storage"));
+
+    await hooks.keepAllLocally([META]);
+    const { result } = renderHook(() => hooks.useLocalCopies());
+
+    expect(result.current.copies).toEqual([{ ...META, stored: 1, size: 2 }]);
+  });
+});
+
+describe("keepAllLocally: the order", () => {
+  it("copies each video once, one after another, passing over one kept in either kind", async () => {
     const order: string[] = [];
     store.transfer.mockImplementation((meta) => {
       order.push((meta as typeof META).videoId);
       return Promise.resolve("done");
     });
-    store.listLocalCopies.mockResolvedValueOnce([{ ...second, stored: 5, size: 5 }]);
-    const { result } = renderHook(() => hooks.useLocalCopies());
-    await waitFor(() => {
-      expect(result.current.copies).toHaveLength(1);
-    });
+    const result = await mounted([{ ...second, kind: "video", stored: 5, size: 5 }]);
 
-    await act(() => hooks.keepAllLocally([META, second, third]));
+    await act(() => hooks.keepAllLocally([META, second, third, META]));
+    await idle(result);
 
     expect(order).toEqual([META.videoId, third.videoId]);
+    // Written down before copying, so a reload goes on with the rest
+    expect(store.planLocalCopies).toHaveBeenCalledWith([META, third]);
+  });
+});
+
+describe("keepAllLocally: the space check", () => {
+  it("shows the videos as running during it, and a second tap adds nothing", async () => {
+    const fit = later<boolean>();
+    store.allFit.mockReturnValueOnce(fit.promise);
+    store.transfer.mockResolvedValue("done");
+    const result = await mounted();
+
+    let first: Promise<void> = Promise.resolve();
+    act(() => {
+      first = hooks.keepAllLocally([META, second]);
+    });
+    expect(result.current.running).toEqual(new Set([KEY, "oHg5SJYRHA0-audio"]));
+    await act(() => hooks.keepAllLocally([META, second]));
+    fit.settle(true);
+    await act(() => first);
+    await idle(result);
+
+    expect(store.allFit).toHaveBeenCalledOnce();
+    expect(store.transfer).toHaveBeenCalledTimes(2);
   });
 
   it("refuses at once when they cannot all fit, and tries when the sizes are unknown", async () => {
     store.allFit.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("offline"));
     store.transfer.mockResolvedValue("done");
-    const { result } = renderHook(() => hooks.useLocalCopies());
+    const result = await mounted();
 
     await act(() => hooks.keepAllLocally([META, second]));
     expect(store.transfer).not.toHaveBeenCalled();
     expect(result.current.problems.get(KEY)).toBe("no-space");
+    expect(result.current.running.size).toBe(0);
 
     await act(() => hooks.keepAllLocally([META, second]));
+    await idle(result);
     expect(store.transfer).toHaveBeenCalledTimes(2);
   });
+});
 
+describe("keepAllLocally: when it stops", () => {
   it("does nothing when all are kept already", async () => {
-    store.listLocalCopies.mockResolvedValueOnce([{ ...META, stored: 5, size: 5 }]);
-    const { result } = renderHook(() => hooks.useLocalCopies());
-    await waitFor(() => {
-      expect(result.current.copies).toHaveLength(1);
-    });
+    await mounted([{ ...META, stored: 5, size: 5 }]);
 
     await act(() => hooks.keepAllLocally([META]));
 
@@ -167,62 +214,121 @@ describe("keepAllLocally", () => {
     expect(store.transfer).not.toHaveBeenCalled();
   });
 
-  it("stops once the phone is full", async () => {
+  it("stops once the phone is full, and deletes the copy that did not fit", async () => {
     store.transfer.mockResolvedValueOnce("no-space");
-    renderHook(() => hooks.useLocalCopies());
+    // Deleting a waiting one may fail: it is tried again by a later resume
+    store.deleteLocalCopy.mockResolvedValueOnce().mockRejectedValueOnce(new Error("no storage"));
+    const result = await mounted();
 
     await act(() => hooks.keepAllLocally([META, second]));
+    await idle(result);
 
     expect(store.transfer).toHaveBeenCalledOnce();
+    // The one that did not fit, and the empty entry of the one that waited, or a resume retries it
+    expect(store.deleteLocalCopy.mock.calls).toEqual([[META], [second]]);
+    expect(result.current.problems.get(KEY)).toBe("no-space");
   });
 });
 
-describe("a transfer that stops", () => {
-  it("deletes a copy that does not fit", async () => {
-    store.transfer.mockResolvedValueOnce("no-space");
-    const { result } = renderHook(() => hooks.useLocalCopies());
+describe("keepAllLocally: a video the server cannot build", () => {
+  it("goes on past it, and deletes its entry", async () => {
+    store.transfer.mockResolvedValueOnce("unavailable").mockResolvedValueOnce("done");
+    const result = await mounted();
 
-    act(() => {
-      hooks.keepLocally(META);
-    });
+    await act(() => hooks.keepAllLocally([META, second]));
+    await idle(result);
 
-    await waitFor(() => {
-      expect(store.deleteLocalCopy).toHaveBeenCalledWith(META);
-    });
-    expect(result.current.problems.get(KEY)).toBe("no-space");
+    expect(store.transfer).toHaveBeenCalledTimes(2);
+    expect(store.deleteLocalCopy).toHaveBeenCalledWith(META);
+    expect(result.current.problems.get(KEY)).toBe("unavailable");
   });
+});
 
+describe("keepAllLocally: a failed clean-up", () => {
+  it("does not stop the line", async () => {
+    store.transfer.mockResolvedValueOnce("unavailable").mockResolvedValueOnce("done");
+    store.deleteLocalCopy.mockRejectedValueOnce(new Error("no storage"));
+    const result = await mounted();
+
+    await act(() => hooks.keepAllLocally([META, second]));
+    await idle(result);
+
+    expect(store.transfer).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("removeLocalCopy, during the space check", () => {
+  it("keeps the deleted copy out of line", async () => {
+    const fit = later<boolean>();
+    store.allFit.mockReturnValueOnce(fit.promise);
+    store.transfer.mockResolvedValue("done");
+    const result = await mounted();
+
+    let keeping: Promise<void> = Promise.resolve();
+    act(() => {
+      keeping = hooks.keepAllLocally([META, second]);
+    });
+    await act(() => hooks.removeLocalCopy(second));
+    fit.settle(true);
+    await act(() => keeping);
+    await idle(result);
+
+    expect(store.transfer.mock.calls.map(([meta]) => meta)).toEqual([META]);
+  });
+});
+
+describe("removeLocalCopy", () => {
   it("cancels a running transfer and deletes the copy only once its last write landed", async () => {
-    // Progress before the copies are read: the list starts with this one
-    let land = () => {};
+    const land = later<undefined>();
     store.transfer.mockImplementation(
-      (_meta, onProgress, signal) =>
+      (_meta, _onProgress, signal) =>
         new Promise((_resolve, reject) => {
-          onProgress(0, null);
           signal.addEventListener("abort", () => {
-            land = () => {
+            void land.promise.then(() => {
               reject(new Error("aborted"));
-            };
+            });
           });
         }),
     );
-    const { result } = renderHook(() => hooks.useLocalCopies());
-    act(() => {
-      hooks.keepLocally(META);
-    });
+    const result = await mounted();
+    await act(() => hooks.keepAllLocally([META]));
 
     const removing = hooks.removeLocalCopy(META);
     await Promise.resolve();
     expect(store.deleteLocalCopy).not.toHaveBeenCalled();
-    // A resume while it is being deleted does not bring it back
-    hooks.keepLocally(META);
-    expect(store.transfer).toHaveBeenCalledOnce();
-    land();
+    land.settle(undefined);
     await act(() => removing);
 
     expect(store.deleteLocalCopy).toHaveBeenCalledWith(META);
     expect(result.current.running.size).toBe(0);
     expect(result.current.problems.size).toBe(0);
+  });
+});
+
+describe("removeLocalCopy, while copies wait", () => {
+  it("takes a waiting copy out of line, and skips one asked for again while it is deleted", async () => {
+    const first = later<TransferResult>();
+    store.transfer.mockReturnValueOnce(first.promise).mockResolvedValue("done");
+    const deleted = later<undefined>();
+    store.deleteLocalCopy.mockReturnValueOnce(deleted.promise);
+    const result = await mounted();
+    await act(() => hooks.keepAllLocally([META, second]));
+
+    let removing: Promise<void> = Promise.resolve();
+    act(() => {
+      removing = hooks.removeLocalCopy(second);
+    });
+    expect(result.current.running.has("oHg5SJYRHA0-audio")).toBe(false);
+    // Asked for again while it is still being deleted: it waits, then is skipped
+    await act(() => hooks.keepAllLocally([second]));
+    act(() => {
+      first.settle("done");
+    });
+    await idle(result);
+    deleted.settle(undefined);
+    await act(() => removing);
+
+    expect(store.transfer).toHaveBeenCalledOnce();
   });
 });
 

@@ -13,13 +13,11 @@ type Props = {
   text: string;
   confirmLabel: string;
   cancelLabel: string;
-  /** Paints the confirm button red: it deletes something */
-  destructive?: boolean;
 };
 
 /**
- * Konsta's iOS alert as a native modal <dialog>, like AppSheet (docs/adr/0018): asks before an
- * action, Cancel first so it holds the focus. Escape cancels; a tap beside it does not, as on iOS.
+ * Konsta's iOS alert as a native modal <dialog>, like AppSheet (docs/adr/0018): asks before a
+ * delete, Cancel first so it holds the focus. Escape cancels; a tap beside it does not, as on iOS.
  */
 export const AppConfirm = ({
   open,
@@ -29,7 +27,6 @@ export const AppConfirm = ({
   text,
   confirmLabel,
   cancelLabel,
-  destructive = false,
 }: Props) => {
   const titleId = useId();
   const textId = useId();
@@ -52,8 +49,9 @@ export const AppConfirm = ({
           <DialogButton onClick={close}>{cancelLabel}</DialogButton>
           <DialogButton
             strong
-            // DialogButton takes no colours; `!` wins over its bg-primary
-            className={destructive ? "bg-destructive! active:opacity-85" : undefined}
+            // Red: every question so far is before a delete. DialogButton takes no colours;
+            // `!` wins over its bg-primary
+            className="bg-destructive! active:opacity-85"
             // Closed first: while it is modal the rest of the page is inert
             onClick={() => {
               close();

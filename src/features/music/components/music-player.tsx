@@ -215,11 +215,15 @@ type Props = {
 
 type Track = Parameters<typeof useMediaSession>[1];
 
+// While the details load, whether a list follows is unknown: next and previous wait for them
+const WAIT = () => true;
+
 /** The lock screen's controls, and Autoplay: the next video in the list when this one ends. */
 const usePlaybackControls = (
   video: RefObject<HTMLVideoElement | null>,
   track: Track,
   onSkip: Props["onSkip"],
+  pending: boolean,
 ) => {
   // The parent hands a new onSkip each render; the handlers below call the latest through a
   // ref, so they stay registered instead of being set up again on every render
@@ -232,7 +236,7 @@ const usePlaybackControls = (
     (step: 1 | -1) => (latest.current as NonNullable<Props["onSkip"]>)(step),
     [],
   );
-  const skip = onSkip ? stableSkip : undefined;
+  const skip = onSkip ? stableSkip : pending ? WAIT : undefined;
   useMediaSession(video, track, skip);
   useEffect(() => {
     const element = video.current;
@@ -283,6 +287,7 @@ const useAroundPlayback = (
     video,
     { title: meta?.title ?? "", artist: meta?.author ?? "", artwork },
     onSkip,
+    meta === null,
   );
   useEffect(() => {
     onElement?.(video.current);

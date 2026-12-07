@@ -4,7 +4,7 @@ import { fetchJson } from "@/lib/fetch-json";
 export const fetchSaved = <T>(url: string) => fetchJson<T[]>(url);
 
 /** Sends a JSON body (or none) to the Library's API. */
-export const sendJson = (url: string, method: string, body?: object) =>
+const sendJson = (url: string, method: string, body?: object) =>
   fetchJson(url, {
     method,
     headers: { "content-type": "application/json" },

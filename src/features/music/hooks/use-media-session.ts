@@ -2,8 +2,6 @@
 
 import { type RefObject, useEffect } from "react";
 
-const SEEK_STEP = 10;
-
 type Track = { title: string; artist: string; artwork: string };
 
 /**
@@ -36,9 +34,9 @@ const useMetadata = (
 };
 
 /**
- * Shows the video on the lock screen and in the system's media controls, with play, pause
- * and seeking, so Audio-only mode can be run without unlocking the phone. Playing from a list
- * swaps the 10-second skips for next and previous; previous on the first video goes back to its start.
+ * Shows the video on the lock screen and in the system's media controls, with play, pause,
+ * previous and next, and seeking along the bar, so Audio-only mode can be run without unlocking
+ * the phone. With nothing to go to, previous goes back to the start and next ends the video.
  */
 export const useMediaSession = (
   video: RefObject<HTMLVideoElement | null>,
@@ -50,11 +48,7 @@ export const useMediaSession = (
     const element = video.current;
     if (!element || !("mediaSession" in navigator)) return;
     const session = navigator.mediaSession;
-    // The system's skip buttons; -1 goes back
-    const seek = (direction: number) => (details: MediaSessionActionDetails) => {
-      const step = direction * (details.seekOffset ?? SEEK_STEP);
-      element.currentTime = Math.max(0, element.currentTime + step);
-    };
+    // Never the 10-second skips: iOS shows them in place of next and previous while they exist
     const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
       ["play", () => void element.play()],
       [
@@ -64,20 +58,22 @@ export const useMediaSession = (
         },
       ],
       ["seekto", (details) => (element.currentTime = details.seekTime ?? element.currentTime)],
+      [
+        "nexttrack",
+        () => {
+          // Ends as if played out; the length is unknown (NaN) until the stream is in
+          if (!onSkip?.(1) && Number.isFinite(element.duration)) {
+            element.currentTime = element.duration;
+          }
+        },
+      ],
+      [
+        "previoustrack",
+        () => {
+          if (!onSkip?.(-1)) element.currentTime = 0;
+        },
+      ],
     ];
-    // iOS shows ±10s buttons instead of next/previous while seek handlers exist, so a list gets only the track buttons
-    if (!onSkip) handlers.push(["seekbackward", seek(-1)], ["seekforward", seek(1)]);
-    else {
-      handlers.push(
-        ["nexttrack", () => onSkip(1)],
-        [
-          "previoustrack",
-          () => {
-            if (!onSkip(-1)) element.currentTime = 0;
-          },
-        ],
-      );
-    }
     for (const [action, handler] of handlers) session.setActionHandler(action, handler);
     return () => {
       for (const [action] of handlers) session.setActionHandler(action, null);

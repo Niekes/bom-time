@@ -21,8 +21,9 @@ const SNAPSHOT = {
 const VIDEO = { videoId: ID, ...SNAPSHOT, description: "long text" };
 const answer = (body: unknown) => Promise.resolve(Response.json(body));
 // The button waits, disabled, until the list is loaded
-const clickWhenReady = async (name: string) => {
-  const button = await screen.findByRole<HTMLButtonElement>("button", { name });
+const NAME = "„Never Gonna Give You Up“ als Favorit markieren";
+const clickWhenReady = async () => {
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name: NAME });
   await waitFor(() => {
     expect(button.disabled).toBe(false);
   });
@@ -40,16 +41,16 @@ afterEach(() => {
 });
 
 describe("SaveVideoButton", () => {
-  it("saves the video, then shows it as saved", async () => {
+  it("marks the video as a Favourite with the heart, then shows it pressed", async () => {
     fetchMock
       .mockReturnValueOnce(answer([]))
       .mockReturnValueOnce(answer({ ok: true }))
       .mockReturnValueOnce(answer([{ videoId: ID, ...SNAPSHOT }]));
 
     render(<SaveVideoButton video={VIDEO} />, { wrapper });
-    await clickWhenReady("Speichern");
+    await clickWhenReady();
 
-    expect(await screen.findByRole("button", { name: "Gespeichert", pressed: true })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: NAME, pressed: true })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(`/api/music/saved-videos/${ID}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -57,16 +58,16 @@ describe("SaveVideoButton", () => {
     });
   });
 
-  it("takes a saved video off the list", async () => {
+  it("unmarks a Favourite", async () => {
     fetchMock
       .mockReturnValueOnce(answer([{ videoId: ID, ...SNAPSHOT }]))
       .mockReturnValueOnce(answer({ ok: true }))
       .mockReturnValueOnce(answer([]));
 
     render(<SaveVideoButton video={VIDEO} />, { wrapper });
-    await clickWhenReady("Gespeichert");
+    await clickWhenReady();
 
-    expect(await screen.findByRole("button", { name: "Speichern" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: NAME, pressed: false })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(`/api/music/saved-videos/${ID}`, { method: "DELETE" });
   });
 });
