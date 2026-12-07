@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const { pathname } = vi.hoisted(() => ({ pathname: { current: "/music/library" } }));
@@ -36,14 +36,17 @@ describe("AppTabbar", () => {
     expect(marked()[0]).toEqual({ pill: true, current: "page" });
   });
 
-  it("stops the browser following the href after Konsta's own click, so a tap stays a soft navigation", () => {
+  it("puts the pill on the first tab on a cold load into a page of no tab", () => {
+    pathname.current = "/music/channel/UC1";
     render(tabbar());
-    fireEvent.click(screen.getByRole("navigation")); // Konsta's own click is untrusted, as in jsdom
+    expect(marked()[0]).toEqual({ pill: true, current: null });
+  });
 
-    const konstaClicked = { current: false };
+  it("stops the browser following the href after Konsta's own click, so a tap stays a soft navigation", () => {
+    const onClick = preventKonstaDoubleClick();
     const click = (isTrusted: boolean) => {
       const preventDefault = vi.fn<() => void>();
-      preventKonstaDoubleClick(konstaClicked, { isTrusted, preventDefault });
+      onClick({ nativeEvent: { isTrusted }, preventDefault });
       return preventDefault.mock.calls.length;
     };
     expect(click(true)).toBe(0); // a tap on the current tab: Konsta clicks nothing
