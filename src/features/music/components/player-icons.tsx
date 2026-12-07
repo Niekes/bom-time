@@ -1,7 +1,16 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
 
 // Icons from Lucide (ISC), inlined like the app's navigation icons
-const Icon = ({ children, filled = false }: { children: ReactNode; filled?: boolean }) => (
+const Icon = ({
+  children,
+  filled = false,
+  className,
+}: {
+  children: ReactNode;
+  filled?: boolean;
+  className?: string;
+}) => (
   <svg
     aria-hidden="true"
     viewBox="0 0 24 24"
@@ -10,7 +19,7 @@ const Icon = ({ children, filled = false }: { children: ReactNode; filled?: bool
     strokeWidth={2}
     strokeLinecap="round"
     strokeLinejoin="round"
-    className="size-5"
+    className={cn("size-5", className)}
   >
     {children}
   </svg>
@@ -46,5 +55,11 @@ export const PreviousIcon = () => (
 export const CloseIcon = () => (
   <Icon>
     <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
+
+export const SpinnerIcon = () => (
+  <Icon className="animate-spin">
+    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
   </Icon>
 );

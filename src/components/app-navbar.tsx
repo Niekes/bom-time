@@ -7,9 +7,17 @@ import type { ReactNode } from "react";
 
 /**
  * Konsta's iOS navbar of a subpage: the ‹ at the top left goes back to where the user came from,
- * else to `back`; the title sits in the middle.
+ * else to `back`; with `up`, always to `back`. The title sits in the middle.
  */
-export const AppNavbar = ({ title, back }: { title: ReactNode; back: string }) => {
+export const AppNavbar = ({
+  title,
+  back,
+  up = false,
+}: {
+  title: ReactNode;
+  back: string;
+  up?: boolean;
+}) => {
   const t = useTranslations();
   const router = useRouter();
   return (
@@ -24,7 +32,8 @@ export const AppNavbar = ({ title, back }: { title: ReactNode; back: string }) =
           aria-label={t("nav.back")}
           onClick={() => {
             // shortcut: any earlier entry counts, even another site's; track in-app navigations if that bites
-            if (window.history.length > 1) router.back();
+            if (up) router.push(back);
+            else if (window.history.length > 1) router.back();
             else router.replace(back);
           }}
         />

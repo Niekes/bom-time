@@ -23,7 +23,7 @@ describe("MusicPage", () => {
   it("shows what the user played last, then the Feed, under the Music title", () => {
     render(<MusicPage />, { wrapper: IntlWrapper });
 
-    expect(screen.getByRole("heading").textContent).toBe("Musik");
+    expect(screen.getByRole("heading").textContent).toBe("Feed");
     expect(screen.getByTestId("recent")).toBeTruthy();
     expect(screen.getByTestId("folders")).toBeTruthy();
     expect(screen.getByTestId("feed")).toBeTruthy();

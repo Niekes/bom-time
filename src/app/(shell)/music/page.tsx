@@ -8,7 +8,7 @@ import { RecentlyPlayed } from "@/features/music/components/recently-played";
 const MusicPage = () => {
   const t = useTranslations();
   return (
-    <AppPage title={t("music.title")} className="max-w-5xl">
+    <AppPage title={t("nav.feed")} className="max-w-5xl">
       <RecentlyPlayed />
       <FolderLinks parentId={null} />
       <FeedPanel />

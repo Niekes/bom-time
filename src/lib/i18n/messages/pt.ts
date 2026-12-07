@@ -23,7 +23,7 @@ export const pt: Messages = {
     back: "Voltar",
     main: "Navegação principal",
     search: "Pesquisar",
-    library: "Biblioteca",
+    library: "Música",
     librarySections: "Seções da biblioteca",
     feed: "Feed",
     playlists: "Playlists",

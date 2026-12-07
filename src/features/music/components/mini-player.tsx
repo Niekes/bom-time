@@ -3,14 +3,11 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
-import {
-  AppAudioPlayer,
-  AppAudioPlayerNext,
-  AppAudioPlayerPlay,
-} from "@/components/app-audio-player";
+import { AppAudioPlayer, AppAudioPlayerNext } from "@/components/app-audio-player";
 import { AppGlass } from "@/components/app-glass";
 import { AppSkeleton } from "@/components/app-skeleton";
-import { NextIcon, PauseIcon, PlayIcon } from "@/features/music/components/player-icons";
+import { PlayButton } from "@/features/music/components/play-button";
+import { NextIcon } from "@/features/music/components/player-icons";
 import { videoThumbnail } from "@/features/music/utils/paths";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
@@ -33,7 +30,7 @@ type Props = {
  */
 export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen }: Props) => {
   const t = useTranslations();
-  const { currentTime, duration, playing } = controller;
+  const { currentTime, duration } = controller;
   return (
     // 0.5rem above the tab bar, in line with its sides: the gap belongs to the design (docs/adr/0013)
     <AppGlass className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto max-w-lg overflow-hidden rounded-3xl">
@@ -54,32 +51,36 @@ export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen 
           aria-haspopup="dialog"
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-start"
         >
-          <span className="relative aspect-video w-16 shrink-0 overflow-hidden rounded bg-muted">
-            {/* unoptimized: Next's optimizer would fetch the proxy without the session cookie */}
-            <Image
-              src={videoThumbnail(videoId)}
-              alt=""
-              fill
-              unoptimized
-              sizes="64px"
-              className="object-cover"
-            />
-          </span>
-          <span className="grid min-w-0">
-            {title === null ? (
-              <>
+          {title === null ? (
+            <>
+              <AppSkeleton className="aspect-video w-16 shrink-0 rounded" />
+              <span className="grid min-w-0 gap-1">
                 <AppSkeleton className="h-4 w-32" />
+                <AppSkeleton className="h-3 w-20" />
                 <span className="sr-only">{t("music.loading")}</span>
-              </>
-            ) : (
-              <span className="truncate text-sm font-medium">{title}</span>
-            )}
-            <span className="truncate text-xs text-muted-foreground">{author}</span>
-          </span>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="relative aspect-video w-16 shrink-0 overflow-hidden rounded bg-muted">
+                {/* unoptimized: Next's optimizer would fetch the proxy without the session cookie */}
+                <Image
+                  src={videoThumbnail(videoId)}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="64px"
+                  className="object-cover"
+                />
+              </span>
+              <span className="grid min-w-0">
+                <span className="truncate text-sm font-medium">{title}</span>
+                <span className="truncate text-xs text-muted-foreground">{author}</span>
+              </span>
+            </>
+          )}
         </button>
-        <AppAudioPlayerPlay aria-label={t(playing ? "music.pause" : "music.play")}>
-          {playing ? <PauseIcon /> : <PlayIcon />}
-        </AppAudioPlayerPlay>
+        <PlayButton controller={controller} />
         <AppAudioPlayerNext aria-label={t("music.next")} className="size-10">
           <NextIcon />
         </AppAudioPlayerNext>

@@ -32,7 +32,14 @@ const SearchPage = async ({ searchParams }: Props) => {
     </Suspense>
   );
   return query ? (
-    <AppPage title={t("music.resultsFor", { query })} pinned={box} className="max-w-5xl">
+    <AppPage
+      title={t("music.resultsFor", { query })}
+      // Up to the empty search, not through each earlier query
+      back={ROUTES.musicSearch}
+      up
+      pinned={box}
+      className="max-w-5xl"
+    >
       <SearchPanel key={`${type ?? "all"}:${query}`} query={query} type={type} />
     </AppPage>
   ) : (
