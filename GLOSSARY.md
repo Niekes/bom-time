@@ -187,8 +187,9 @@ network. It begins and ends on its own, never switched on by hand.
 _Avoid_: offline mode, flight mode, airplane mode
 
 **Home**:
-The page the app opens on: the videos a user played last, then the
-**Weather**, then their **Favourites**. In the tab bar it is labelled "Start" ("Início").
+The page the app opens on: the **Weather**, then the videos a user played
+last. The **Favourites** live in the **Library**, not here. In the tab bar it is
+labelled "Start" ("Início").
 _Avoid_: dashboard, start page, overview
 
 **Weather**:

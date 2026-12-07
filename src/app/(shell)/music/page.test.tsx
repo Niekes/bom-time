@@ -20,9 +20,6 @@ vi.mock("@/features/weather/components/weather-panel", () => ({
     <div data-testid="weather">{String(hasKey)}</div>
   ),
 }));
-vi.mock("@/features/music/components/saved-videos-panel", () => ({
-  SavedVideosPanel: () => <div data-testid="favourites" />,
-}));
 
 const { default: MusicPage } = await import("@/app/(shell)/music/page");
 
@@ -33,17 +30,14 @@ beforeEach(() => {
 });
 
 describe("MusicPage", () => {
-  it("shows what the user played last, the Weather, then the Favourites, under the Start title", async () => {
+  it("shows the Weather, then what the user played last, under the Start title, without the Favourites", async () => {
     const { container } = render(await MusicPage(), { wrapper: IntlWrapper });
 
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
-      "Start",
-      "Favoriten",
-    ]);
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Start"]);
     const order = [...container.querySelectorAll("[data-testid]")].map((el) =>
       el.getAttribute("data-testid"),
     );
-    expect(order).toEqual(["recent", "weather", "favourites"]);
+    expect(order).toEqual(["weather", "recent"]);
     expect(screen.getByTestId("weather").textContent).toBe("true");
     expect(mockHasKey).toHaveBeenCalledWith("u1");
   });
