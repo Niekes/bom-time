@@ -80,6 +80,10 @@ const CAPTIONS = [
   { label: "Deutsch (automatisch erzeugt)", languageCode: "de" },
 ];
 
+// jsdom plays nothing
+const play = vi.fn<() => Promise<void>>(() => Promise.resolve());
+HTMLMediaElement.prototype.play = play;
+
 beforeEach(() => {
   playableCopy.mockResolvedValue(null);
   keptProgress.mockResolvedValue(null);
@@ -254,6 +258,87 @@ describe("MusicPlayer: failures", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("MusicPlayer: loading", () => {
+  it("says it loads until the video is in, and lets each new video start by itself", async () => {
+    const onLoading = vi.fn<(loading: boolean) => void>();
+    const { container, rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} onLoading={onLoading} />,
+      { wrapper: IntlWrapper },
+    );
+    expect(onLoading).toHaveBeenLastCalledWith(true);
+    await waitFor(() => {
+      expect(onLoading).toHaveBeenLastCalledWith(false);
+    });
+
+    // Paused during the load before: the next video starts by itself all the same
+    const element = container.querySelector("video") as HTMLVideoElement;
+    element.autoplay = false;
+    rerender(<MusicPlayer videoId="other-id" video={null} segments={[]} onLoading={onLoading} />);
+
+    expect(onLoading).toHaveBeenLastCalledWith(true);
+    await waitFor(() => {
+      expect(element.autoplay).toBe(true);
+    });
+  });
+
+  it("starts the video once in, when pausing and playing during the load left it paused", async () => {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(play).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("stays quiet when the phone refuses to start it", async () => {
+    play.mockRejectedValueOnce(new Error("NotAllowedError"));
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(play).toHaveBeenCalledOnce();
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("MusicPlayer: loading, failures", () => {
+  it("says it loads again when a video that failed is tried again", async () => {
+    shaka.player.load.mockRejectedValueOnce(new Error("shaka error 1001"));
+    const onLoading = vi.fn<(loading: boolean) => void>();
+    const player = (videoId: string) => (
+      <MusicPlayer videoId={videoId} video={null} segments={[]} onLoading={onLoading} />
+    );
+    const { rerender } = render(player(ID), { wrapper: IntlWrapper });
+    await waitFor(() => {
+      expect(onLoading).toHaveBeenLastCalledWith(false);
+    });
+    rerender(player("other-id"));
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(onLoading).toHaveBeenLastCalledWith(false);
+    });
+
+    shaka.player.load.mockReturnValueOnce(new Promise(() => undefined));
+    rerender(player(ID));
+
+    expect(onLoading).toHaveBeenLastCalledWith(true);
+  });
+
+  it("stops saying it loads when the load fails", async () => {
+    shaka.player.load.mockRejectedValueOnce(new Error("shaka error 1001"));
+    const onLoading = vi.fn<(loading: boolean) => void>();
+
+    render(<MusicPlayer videoId={ID} video={null} segments={[]} onLoading={onLoading} />, {
+      wrapper: IntlWrapper,
+    });
+
+    await waitFor(() => {
+      expect(onLoading).toHaveBeenLastCalledWith(false);
+    });
   });
 });
 
