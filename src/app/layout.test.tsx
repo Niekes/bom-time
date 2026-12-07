@@ -8,6 +8,7 @@ vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next-intl/server", () => ({ getLocale: () => Promise.resolve("pt-BR") }));
 
 const { default: RootLayout, metadata } = await import("@/app/layout");
+const { AppGlass } = await import("@/components/app-glass");
 const { UpdateBar } = await import("@/features/update/components/update-bar");
 const { PlayingProvider } = await import("@/features/music/components/playing");
 
@@ -16,14 +17,15 @@ type Wrapper = ReactElement<{ children: Wrapper | string }>;
 describe("RootLayout", () => {
   vi.stubEnv("NEXT_DEPLOYMENT_ID", "build-1");
 
-  it("wraps the page in the messages, providers and Playing, with the Update bar, inside a document in the user's language", async () => {
+  it("puts the glass strip behind the status bar, then wraps the page in the messages, providers and Playing, with the Update bar, inside a document in the user's language", async () => {
     const html = (await RootLayout({ children: "page" })) as ReactElement<{
       lang: string;
       children: Wrapper;
     }>;
 
     expect(html.props.lang).toBe("pt-BR");
-    const intl = html.props.children.props.children as Wrapper;
+    const [glass, intl] = html.props.children.props.children as unknown as [Wrapper, Wrapper];
+    expect(glass.type).toBe(AppGlass);
     const [providers, updateBar] = intl.props.children as unknown as Wrapper[];
     expect(isValidElement(providers)).toBe(true);
     const playing = providers?.props.children as Wrapper;
@@ -39,7 +41,7 @@ describe("RootLayout", () => {
       statusBarStyle: string;
       startupImage: { url: string; media: string }[];
     };
-    expect(images.statusBarStyle).toBe("default");
+    expect(images.statusBarStyle).toBe("black-translucent");
 
     // iOS only shows startup images with the legacy tag, which Next no longer renders itself
     expect(metadata.other).toEqual({ "apple-mobile-web-app-capable": "yes" });

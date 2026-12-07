@@ -16,8 +16,8 @@ export const de = {
     toSignIn: "Schon registriert? Anmelden",
   },
   nav: {
+    back: "Zurück",
     main: "Hauptnavigation",
-    musicSections: "Musik-Bereiche",
     search: "Suchen",
     library: "Bibliothek",
     librarySections: "Bibliothek-Bereiche",
@@ -27,13 +27,10 @@ export const de = {
     history: "Verlauf",
     onDevice: "Auf dem Gerät",
     subscriptions: "Abonnements",
-    home: "Start",
     profile: "Profil",
-    music: "Musik",
     signOut: "Abmelden",
     signOutFailed: "Abmelden fehlgeschlagen. Du bist noch angemeldet.",
   },
-  home: { greeting: "Hallo, {name}!" },
   profile: {
     title: "Profil",
     language: "Sprache",

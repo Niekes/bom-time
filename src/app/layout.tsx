@@ -6,6 +6,7 @@ import { getLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
+import { AppGlass } from "@/components/app-glass";
 import { SPLASH_DEVICES } from "@/const/splash";
 import { PlayingProvider } from "@/features/music/components/playing";
 import { UpdateBar } from "@/features/update/components/update-bar";
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
   title: "Bom Time",
   appleWebApp: {
     title: "Bom Time",
-    // Asks iOS for an opaque status bar: the translucent one blurs further down than the safe area
-    statusBarStyle: "default",
+    // The page runs under the status bar, behind the glass strip below (docs/adr/0013)
+    statusBarStyle: "black-translucent",
     startupImage: SPLASH_DEVICES.map(([width, height, ratio]) => ({
       url: `/splash/${String(width * ratio)}x${String(height * ratio)}.png`,
       media: `(device-width: ${String(width)}px) and (device-height: ${String(height)}px) and (-webkit-device-pixel-ratio: ${String(ratio)}) and (orientation: portrait)`,
@@ -37,8 +38,10 @@ export const viewport: Viewport = {
 // The provider inherits the locale and messages from src/lib/i18n/request.ts
 const RootLayout = async ({ children }: { children: ReactNode }) => (
   <html lang={await getLocale()}>
-    {/* With viewport-fit=cover iOS draws the page under the status bar and blurs it there */}
+    {/* With viewport-fit=cover iOS draws the page under the status bar: content starts below it */}
     <body className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top,0px)] antialiased">
+      {/* Scrolled content shows blurred behind the status bar, on every page */}
+      <AppGlass className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top,0px)]" />
       <NextIntlClientProvider>
         <Providers>
           {/* Up here, so Playing keeps playing on every page, not just in Music */}

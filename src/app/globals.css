@@ -85,9 +85,9 @@
   * {
     @apply border-border outline-ring/50;
   }
-  /* On phones the navigation bar covers the bottom: scroll focused elements clear of it */
+  /* The tab bar covers the bottom: scroll focused elements clear of it */
   html {
-    @apply max-md:scroll-pb-[calc(3rem+env(safe-area-inset-bottom,0px))];
+    @apply scroll-pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))];
   }
   body {
     @apply bg-background text-foreground;

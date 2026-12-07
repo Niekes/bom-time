@@ -13,7 +13,7 @@ const { mockGetChannel, mockNotFound } = vi.hoisted(() => ({
   }),
 }));
 vi.mock("@/features/music/server/channel", () => ({ getChannel: mockGetChannel }));
-vi.mock("next/navigation", () => ({ notFound: mockNotFound }));
+vi.mock("next/navigation", () => ({ notFound: mockNotFound, useRouter: vi.fn<() => object>() }));
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
 vi.mock("@/features/music/components/channel-videos", () => ({
   ChannelVideos: ({ channelId }: { channelId: string }) => <div data-testid={channelId} />,

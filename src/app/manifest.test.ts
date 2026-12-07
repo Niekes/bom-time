@@ -6,11 +6,11 @@ import { describe, expect, it } from "vite-plus/test";
 import manifest from "@/app/manifest";
 
 describe("manifest", () => {
-  it("installs Bom Time as a standalone app that opens on the home page", () => {
+  it("installs Bom Time as a standalone app that opens on the Feed", () => {
     expect(manifest()).toMatchObject({
       name: "Bom Time",
       display: "standalone",
-      start_url: "/dashboard",
+      start_url: "/music",
     });
   });
 

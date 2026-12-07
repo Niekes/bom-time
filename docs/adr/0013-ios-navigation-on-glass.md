@@ -1,0 +1,47 @@
+# 0013 — iOS navigation: a tab bar, a back button and one glass style
+
+- Status: accepted
+- Date: 2026-12-07
+
+## Context
+
+Bom Time lives as a home-screen app on two iPhones. A row of tabs at the top
+of Music (Feed, Search, Library) and a Start page that only greeted the user
+made it feel like a website, and the top row competed with the status bar:
+`265862a` made the status bar opaque so scrolled content would not show
+through it.
+
+## Decision
+
+- **No menu at the top.** The four main pages (Feed, Search, Library and
+  Profile) sit in a tab bar at the bottom, on every screen size. Start is gone:
+  `/` and `/dashboard` open the Feed.
+- At the top a main page shows only its large title. Chips such as the
+  Library's sections look like filters: each one is still its own page, but
+  switching chips replaces the history entry, so the chips are main pages too.
+  The chips and the search box stay at the top on glass.
+- **Every subpage has a ‹ at the top left**, in a glass bar with its title
+  (`AppPage` with `back`). It goes back to where the user came from, or to a
+  fixed main page when there is nothing to go back to (opened from the home
+  screen or a link). The full view of **Playing** is a sheet and closes
+  downwards instead.
+- **One glass style**, `AppGlass`, under the status bar strip, the bars, the
+  chips row, the search box and the mini bar. A change there changes them all.
+  It turns opaque for users who reduce transparency.
+- The status bar is translucent again (`black-translucent`): the page runs
+  under it, behind a strip of glass on every page, instead of stopping at an
+  opaque bar.
+- The mini bar floats above the tab bar with a gap the page shows through,
+  as in Apple Music.
+
+## Considered Options
+
+- **An opaque status bar** (`265862a`): dropped, because glass that stops
+  under a solid bar breaks the iOS look, and the glass strip keeps scrolled
+  content readable behind the clock.
+- **Keeping Start, Music and Profile at the bottom with Music's tabs as
+  chips**: rejected. Start had nothing on it, and chips for top-level sections
+  are the menu we wanted to get rid of.
+- **Slide animations and swiping back from the edge**: left out for now. The
+  installed app on iOS has no edge swipe anyway, and an animation can come
+  later without changing this structure.

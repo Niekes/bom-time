@@ -23,22 +23,20 @@ const SearchPage = async ({ searchParams }: Props) => {
   if (link) redirect(link);
 
   const t = await getTranslations();
-  return (
-    <>
-      {/* useSearchParams needs a Suspense boundary */}
-      <Suspense>
-        <SearchBox />
-      </Suspense>
-      {query ? (
-        <AppPage title={t("music.resultsFor", { query })} className="max-w-5xl">
-          <SearchPanel key={query} query={query} />
-        </AppPage>
-      ) : (
-        <AppPage title={t("music.search")}>
-          <p className="text-muted-foreground">{t("music.searchEmpty")}</p>
-        </AppPage>
-      )}
-    </>
+  // useSearchParams needs a Suspense boundary
+  const box = (
+    <Suspense>
+      <SearchBox />
+    </Suspense>
+  );
+  return query ? (
+    <AppPage title={t("music.resultsFor", { query })} pinned={box} className="max-w-5xl">
+      <SearchPanel key={query} query={query} />
+    </AppPage>
+  ) : (
+    <AppPage title={t("music.search")} pinned={box}>
+      <p className="text-muted-foreground">{t("music.searchEmpty")}</p>
+    </AppPage>
   );
 };
 

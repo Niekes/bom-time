@@ -168,8 +168,8 @@ export const PlayingSession = ({ videoId, data, actions }: Props) => {
   const bar = barText(details);
   return (
     <>
-      {/* Keeps the end of the page clear of the mini bar */}
-      <div aria-hidden="true" className="h-16" />
+      {/* Keeps the end of the page clear of the mini bar and its gap */}
+      <div aria-hidden="true" className="h-18" />
       <MiniPlayer
         videoId={videoId}
         title={"title" in bar ? bar.title : t(bar.titleKey)}
