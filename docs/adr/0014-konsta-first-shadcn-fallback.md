@@ -26,9 +26,9 @@ instead of our own code. shadcn stays for what Konsta lacks.
   Konsta's iOS surfaces, glass and font point at our tokens. Konsta reads its
   brand colour only as hex: `--color-brand-primary` mirrors the light
   `--primary`, and `globals.test.ts` keeps the two equal.
-- **Dark follows the system.** Konsta's `dark` variant wants a `.dark`
-  class; we redefine it as the `prefers-color-scheme` media query for both
-  libraries, so no script and no switch is needed.
+- **Dark follows the user's Theme.** Konsta's `dark` variant wants a `.dark`
+  class; we redefine it from `<meta name="color-scheme">` for both libraries
+  (ADR 0017).
 - **The page scrolls, not Konsta's `Page`**, so tapping the status bar still
   scrolls to the top. Main pages keep their large title in the page.
 - Konsta's English defaults (Back, Cancel, Clear) are passed translated, and
@@ -41,7 +41,7 @@ instead of our own code. shadcn stays for what Konsta lacks.
 ## Considered Options
 
 - **Material theme for the touch ripple**: rejected, it gives up the iOS look.
-- **A `.dark` class set by an inline script**: not needed once the variant is
-  a media query.
+- **A `.dark` class set by an inline script**: not needed once the variant
+  reads the color-scheme meta (ADR 0017).
 - **Konsta's Sheet for Playing, with our own swipe and focus trap**: more own
   code than keeping vaul.

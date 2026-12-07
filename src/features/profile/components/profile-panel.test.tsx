@@ -21,14 +21,15 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ProfilePanel", () => {
+describe("ProfilePanel Language", () => {
   it("marks the current language", () => {
-    render(<ProfilePanel />, { wrapper });
+    render(<ProfilePanel theme="system" />, { wrapper });
 
     expect(screen.getByRole("group", { name: "Sprache" })).toBeTruthy();
     expect(button("Deutsch").getAttribute("aria-pressed")).toBe("true");
@@ -38,7 +39,7 @@ describe("ProfilePanel", () => {
 
   it("saves the chosen language and re-renders the page in it", async () => {
     fetchMock.mockResolvedValue(Response.json({ locale: "pt-BR" }));
-    render(<ProfilePanel />, { wrapper });
+    render(<ProfilePanel theme="system" />, { wrapper });
 
     fireEvent.click(button("Português"));
 
@@ -53,7 +54,7 @@ describe("ProfilePanel", () => {
 
   it("says so when saving fails", async () => {
     fetchMock.mockResolvedValue(Response.json({ error: "Invalid input" }, { status: 400 }));
-    render(<ProfilePanel />, { wrapper });
+    render(<ProfilePanel theme="system" />, { wrapper });
 
     fireEvent.click(button("Português"));
 
@@ -61,5 +62,36 @@ describe("ProfilePanel", () => {
       "Die Sprache konnte nicht gespeichert werden.",
     );
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProfilePanel Theme", () => {
+  it("shows the user's Theme, saves a tap and re-renders the page in it", async () => {
+    fetchMock.mockResolvedValue(Response.json({ theme: "dark" }));
+    render(<ProfilePanel theme="system" />, { wrapper });
+
+    expect(screen.getByRole("group", { name: "Darstellung" })).toBeTruthy();
+    expect(radio("System").checked).toBe(true);
+    fireEvent.click(radio("Dunkel"));
+
+    expect(radio("Dunkel").checked).toBe(true);
+    await waitFor(() => {
+      expect(refresh).toHaveBeenCalled();
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/profile/theme", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: "dark" }),
+    });
+  });
+
+  it("goes back to the saved Theme and says so when saving fails", async () => {
+    fetchMock.mockResolvedValue(Response.json({}, { status: 500 }));
+    render(<ProfilePanel theme="light" />, { wrapper });
+
+    fireEvent.click(radio("Dunkel"));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Darstellung/);
+    expect(radio("Hell").checked).toBe(true);
   });
 });

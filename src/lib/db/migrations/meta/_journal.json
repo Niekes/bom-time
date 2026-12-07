@@ -92,6 +92,13 @@
       "when": 1796653909876,
       "tag": "0012_music_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796658828098,
+      "tag": "0013_user_theme",
+      "breakpoints": true
     }
   ]
 }

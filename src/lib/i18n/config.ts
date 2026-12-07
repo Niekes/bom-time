@@ -4,13 +4,6 @@ export const DEFAULT_LOCALE: Locale = "de";
 
 // next-intl's default cookie name; it mirrors the user's locale stored in the database
 export const LOCALE_COOKIE = "NEXT_LOCALE";
-export const LOCALE_COOKIE_OPTIONS = {
-  path: "/",
-  maxAge: 60 * 60 * 24 * 365,
-  sameSite: "lax",
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-} as const;
 
 export const isLocale = (value: unknown): value is Locale => LOCALES.some((l) => l === value);
 
