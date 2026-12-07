@@ -89,7 +89,7 @@ export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen 
           <BarTitle videoId={videoId} title={title} author={author} />
         </AppButton>
         <PlayButton controller={controller} />
-        <AppAudioPlayerNext aria-label={t("music.next")} className="size-10">
+        <AppAudioPlayerNext aria-label={t("music.next")} className="size-11">
           <NextIcon />
         </AppAudioPlayerNext>
       </AppAudioPlayer>

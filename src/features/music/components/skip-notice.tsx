@@ -16,7 +16,6 @@ export const SkipNotice = ({ segment, onJumpBack, onHold }: Props) => {
   return (
     <output className="absolute bottom-16 left-3 z-10 flex items-center gap-3 rounded-md bg-black/80 px-3 py-2 text-sm text-white">
       {t("music.skipped", { kind: t(`music.kinds.${segment.category}`) })}
-      {/* Native, not AppButton: AppButton is at fallow's fan-in limit */}
       <AppButton
         type="button"
         onClick={onJumpBack}
@@ -26,8 +25,8 @@ export const SkipNotice = ({ segment, onJumpBack, onHold }: Props) => {
         onBlur={() => {
           onHold(false);
         }}
-        variant="outline"
-        className="border-0 bg-white text-black hover:bg-white/90 focus-visible:ring-white"
+        // The default variant sets no dark background that would beat the white
+        className="bg-white text-black hover:bg-white/90 focus-visible:ring-white"
       >
         {t("music.jumpBack")}
       </AppButton>

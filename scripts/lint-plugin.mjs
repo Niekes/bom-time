@@ -82,7 +82,7 @@ export const HOUSE_CONTROLS = [
   },
   {
     selector:
-      "JSXOpeningElement[name.name=/^App(Button|Input|Select)$/] > JSXAttribute[name.name='className'] Literal[value=/(^|\\s|:)(h|min-h|max-h|size)-/]",
+      "JSXOpeningElement[name.name=/^App(Button|Input|Select)$/] > JSXAttribute[name.name='className'] Literal[value=/(^|\\s|:)!?(h|min-h|max-h|size)-/]",
     message:
       "AppButton, AppInput and AppSelect own their height (44px); size the layout around them.",
   },

@@ -43,7 +43,6 @@ export const HistoryPanel = () => {
               when: format.relativeTime(new Date(entry.watchedAt)),
             })}
           />
-          {/* Native, not AppButton: AppButton is at fallow's fan-in limit */}
           <AppButton
             type="button"
             disabled={remove.isPending}
