@@ -13,6 +13,7 @@ import { VideoGridSkeleton } from "@/features/music/components/skeletons";
 import { removeLocalCopy, useLocalCopies } from "@/features/music/hooks/use-local-copies";
 import { formatBytes } from "@/features/music/utils/bytes";
 import { queryKeys } from "@/lib/query-keys";
+import { toastWhen } from "@/lib/toast";
 
 /** The space Bom Time uses on the phone and what is left, read again as copies come and go. */
 const StorageLine = ({ count }: { count: number }) => {
@@ -67,7 +68,7 @@ const CopyLine = ({ copy }: { copy: LocalCopy }) => {
           setAsking(false);
         }}
         onConfirm={() => {
-          void removeLocalCopy(copy);
+          toastWhen(removeLocalCopy(copy), t("toast.removedFromDevice"), t("toast.failed"));
         }}
         title={t("music.removeFromDeviceTitle", { title: copy.title })}
         text={t("music.removeFromDeviceText", { kind: copy.kind })}

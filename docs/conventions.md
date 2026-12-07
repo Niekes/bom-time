@@ -26,6 +26,21 @@
 - **Data mutations**: API route → TanStack Query `useMutation` →
   `queryClient.invalidateQueries({ queryKey })` on success; when the change
   shows in Server Components instead (the locale), `router.refresh()`.
+- **Asking and telling**: an action that removes something the user kept
+  (a Favourite, a saved Playlist, a history entry, a Local Copy, a Passkey,
+  the Weather Key) asks first with `AppConfirm` (Konsta's Dialog). Once a
+  removal or a creation (Favourite, saved Playlist, Passkey, Weather Key, a
+  whole list kept as Local Copies) has worked, a toast says so in a short
+  sentence (`toast.*` messages), and says when a button's action failed.
+  `toastWhen(promise, done, failed)` from `src/lib/toast.ts` shows it in
+  `AppToast` (Konsta's Toast, once in `AppRoot` and once inside `AppSheet`,
+  whose modal hides the page's); `showToast(text)` when there is no promise.
+  Pass `toastWhen` the promise
+  (`mutateAsync`), never `mutate`'s per-call callbacks: those are dropped
+  once the page that called them is gone. Settings (Theme, language, skip
+  categories) get no toast, and a form's error stays at the form. Music tests
+  import `AppToast` and `stubDialog` through `src/features/music/utils/test-overlays.ts`,
+  for the same fan-in reason as their own `IntlWrapper`.
 - **Query keys**: the first query adds a `queryKeys` store in
   `src/lib/query-keys.ts` (`@lukemorales/query-key-factory`); define and
   consume every key through it. Never write key arrays by hand.

@@ -9,6 +9,7 @@ import { AppList, AppListButton, AppListItem } from "@/components/app-list";
 import { AppSection } from "@/components/app-section";
 import { useAddPasskey, useDeletePasskey } from "@/features/profile/api/use-passkeys";
 import { authClient } from "@/lib/auth-client";
+import { toastWhen } from "@/lib/toast";
 
 /** One passkey: its name, when it was added, and a delete that asks first. */
 const PasskeyRow = ({
@@ -78,27 +79,24 @@ export const PasskeyList = () => {
             passkey={passkey}
             disabled={pending || isLast}
             onDelete={() => {
-              addPasskey.reset();
-              deletePasskey.mutate(passkey.id);
+              toastWhen(
+                deletePasskey.mutateAsync(passkey.id),
+                t("toast.passkeyDeleted"),
+                t("toast.failed"),
+              );
             }}
           />
         ))}
         <AppListButton
           disabled={pending}
           onClick={() => {
-            deletePasskey.reset();
-            addPasskey.mutate();
+            toastWhen(addPasskey.mutateAsync(), t("toast.passkeyAdded"), t("toast.failed"));
           }}
         >
           {t("profile.addPasskey")}
         </AppListButton>
       </AppList>
       {isLast && <p className="mt-2 text-sm text-muted-foreground">{t("profile.lastPasskey")}</p>}
-      {(addPasskey.isError || deletePasskey.isError) && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {t("profile.passkeyFailed")}
-        </p>
-      )}
     </AppSection>
   );
 };

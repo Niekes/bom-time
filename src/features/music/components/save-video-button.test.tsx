@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
+stubDialog();
+// Says yes in the question that opened
+const confirm = async (name: string) => {
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name }));
+};
 
 const ID = "dQw4w9WgXcQ";
 const SNAPSHOT = {
@@ -31,7 +37,10 @@ const clickWhenReady = async () => {
 };
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <IntlWrapper>{children}</IntlWrapper>
+    <IntlWrapper>
+      {children}
+      <AppToast />
+    </IntlWrapper>
   </QueryClientProvider>
 );
 
@@ -56,9 +65,12 @@ describe("SaveVideoButton", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(SNAPSHOT),
     });
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Zu den Favoriten hinzugefügt");
+    });
   });
 
-  it("unmarks a Favourite", async () => {
+  it("unmarks a Favourite after asking", async () => {
     fetchMock
       .mockReturnValueOnce(answer([{ videoId: ID, ...SNAPSHOT }]))
       .mockReturnValueOnce(answer({ ok: true }))
@@ -66,8 +78,27 @@ describe("SaveVideoButton", () => {
 
     render(<SaveVideoButton video={VIDEO} />, { wrapper });
     await clickWhenReady();
+    await confirm("Entfernen");
 
     expect(await screen.findByRole("button", { name: NAME, pressed: false })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(`/api/music/saved-videos/${ID}`, { method: "DELETE" });
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Aus den Favoriten entfernt");
+    });
+  });
+
+  it("says so when the heart cannot be saved", async () => {
+    fetchMock
+      .mockReturnValueOnce(answer([]))
+      .mockReturnValueOnce(Promise.resolve(new Response(null, { status: 500 })));
+
+    render(<SaveVideoButton video={VIDEO} />, { wrapper });
+    await clickWhenReady();
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe(
+        "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      );
+    });
   });
 });

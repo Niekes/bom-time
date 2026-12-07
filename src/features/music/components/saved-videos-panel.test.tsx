@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SavedVideosPanel } from "@/features/music/components/saved-videos-panel";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
+stubDialog();
+// Says yes in the question that opened
+const confirm = async (name: string) => {
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name }));
+};
 // The server: a read answers the list as it is now (or `status`), a DELETE takes the video off it
 let favourites: { videoId: string }[] = [];
 let status = 200;
@@ -33,7 +39,10 @@ const showList = () =>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <IntlWrapper>{children}</IntlWrapper>
+        <IntlWrapper>
+          {children}
+          <AppToast />
+        </IntlWrapper>
       </QueryClientProvider>
     ),
   });
@@ -56,6 +65,7 @@ describe("SavedVideosPanel", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "„Newest“ als Favorit markieren", pressed: true }),
     );
+    await confirm("Entfernen");
 
     await waitFor(() => {
       expect(screen.queryByText("Newest")).toBeNull();
@@ -63,6 +73,10 @@ describe("SavedVideosPanel", () => {
     expect(screen.getByText("Older")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith("/api/music/saved-videos/dQw4w9WgXcQ", {
       method: "DELETE",
+    });
+    // Said after the card is gone
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Aus den Favoriten entfernt");
     });
   });
 });

@@ -14,8 +14,10 @@ import {
   type LocalCopies,
   useCanKeepLocally,
   useLocalCopies,
+  whenKept,
 } from "@/features/music/hooks/use-local-copies";
 import type { PlaylistVideo } from "@/features/music/types/playlist";
+import { showToast } from "@/lib/toast";
 
 type Props = { videos: (PlaylistVideo & { author: string })[] };
 
@@ -85,7 +87,12 @@ export const KeepPlaylistButton = ({ videos }: Props) => {
           type="button"
           disabled={status.busy}
           onClick={() => {
-            void keepAllLocally(metas);
+            // A failure also says why below the button (KeepNotes)
+            void keepAllLocally(metas)
+              .then(() => whenKept(metas))
+              .then((kept) => {
+                showToast(t(kept ? "toast.kept" : "toast.failed"));
+              });
           }}
           variant="outline"
         >

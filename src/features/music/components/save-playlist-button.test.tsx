@@ -1,21 +1,30 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SavePlaylistButton } from "@/features/music/components/save-playlist-button";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
+stubDialog();
+// Says yes in the question that opened
+const confirm = async (name: string) => {
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name }));
+};
 
 const ID = "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17";
 const PLAYLIST = { playlistId: ID, title: "KPop 2026", author: "Top Charts" };
 const answer = (body: unknown) => Promise.resolve(Response.json(body));
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <IntlWrapper>{children}</IntlWrapper>
+    <IntlWrapper>
+      {children}
+      <AppToast />
+    </IntlWrapper>
   </QueryClientProvider>
 );
 const clickOnceLoaded = async (name: string) => {
@@ -47,9 +56,27 @@ describe("SavePlaylistButton", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ title: "KPop 2026", author: "Top Charts" }),
     });
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Playlist gespeichert");
+    });
   });
 
-  it("removes a saved playlist", async () => {
+  it("says so when the playlist cannot be saved", async () => {
+    fetchMock
+      .mockReturnValueOnce(answer([]))
+      .mockReturnValueOnce(Promise.resolve(new Response(null, { status: 500 })));
+
+    render(<SavePlaylistButton playlist={PLAYLIST} />, { wrapper });
+    await clickOnceLoaded("Playlist speichern");
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe(
+        "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      );
+    });
+  });
+
+  it("removes a saved playlist after asking", async () => {
     fetchMock
       .mockReturnValueOnce(answer([PLAYLIST]))
       .mockReturnValueOnce(answer({ ok: true }))
@@ -57,8 +84,12 @@ describe("SavePlaylistButton", () => {
 
     render(<SavePlaylistButton playlist={PLAYLIST} />, { wrapper });
     await clickOnceLoaded("Gespeichert");
+    await confirm("Entfernen");
 
     expect(await screen.findByRole("button", { name: "Playlist speichern" })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(`/api/music/playlists/${ID}`, { method: "DELETE" });
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Playlist entfernt");
+    });
   });
 });

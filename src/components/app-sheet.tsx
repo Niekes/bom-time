@@ -3,6 +3,7 @@
 import { Sheet } from "konsta/react";
 import type { ReactNode } from "react";
 
+import { AppToast } from "@/components/app-toast";
 import { useModalDialog } from "@/lib/hooks/use-modal-dialog";
 
 type Props = {
@@ -64,6 +65,11 @@ export const AppSheet = ({ open, onClose, label, closeLabel, children }: Props) 
       {/* pt-10 keeps the content's top clear of the X */}
       <div className="mx-auto max-w-3xl px-4 pt-10 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
         {children}
+      </div>
+      {/* The page's toast sits behind this modal, inert and unheard: a second one shows in here.
+          Sticky at the bottom; contain-layout so the fixed toast places itself in this line */}
+      <div className="sticky bottom-0 h-0 contain-[layout]">
+        <AppToast className="bottom-4!" />
       </div>
     </Sheet>
   );
