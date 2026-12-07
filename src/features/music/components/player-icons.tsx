@@ -52,12 +52,6 @@ export const PreviousIcon = () => (
   </Icon>
 );
 
-export const CloseIcon = () => (
-  <Icon>
-    <path d="m6 9 6 6 6-6" />
-  </Icon>
-);
-
 export const SpinnerIcon = () => (
   <Icon className="animate-spin">
     <path d="M21 12a9 9 0 1 1-6.219-8.56" />

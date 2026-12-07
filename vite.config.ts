@@ -11,6 +11,12 @@ const RADIX_IMPORT_BAN = {
   name: "radix-ui",
   message: "Add the primitive with `pnpm dlx shadcn add`, then wrap it in an app-* component",
 };
+// Every overlay is a native <dialog> behind AppSheet (docs/adr/0018)
+const OVERLAY_MESSAGE = "Use AppSheet from @/components/app-sheet";
+const OVERLAY_BANS = ["drawer", "dialog", "alert-dialog"].map((part) => ({
+  name: `@base-ui/react/${part}`,
+  message: OVERLAY_MESSAGE,
+}));
 
 // Client code reaches browser APIs through ahooks (`pnpm add ahooks` on first use) or house hooks
 const viaHook = (hook: string) => `Use ${hook}`;
@@ -358,7 +364,7 @@ export default defineConfig({
           "no-restricted-imports": [
             "error",
             {
-              paths: [SHADCN_IMPORT_BAN, RADIX_IMPORT_BAN],
+              paths: [SHADCN_IMPORT_BAN, RADIX_IMPORT_BAN, ...OVERLAY_BANS],
               patterns: [SHADCN_PATTERN_BAN, KONSTA_PATTERN_BAN],
             },
           ],
@@ -370,7 +376,7 @@ export default defineConfig({
           "no-restricted-imports": [
             "error",
             {
-              paths: [SHADCN_IMPORT_BAN, RADIX_IMPORT_BAN],
+              paths: [SHADCN_IMPORT_BAN, RADIX_IMPORT_BAN, ...OVERLAY_BANS],
               patterns: [
                 SHADCN_PATTERN_BAN,
                 KONSTA_PATTERN_BAN,
@@ -387,7 +393,7 @@ export default defineConfig({
         // The app-* wrappers are the only consumers of Konsta and the shadcn primitives
         files: ["src/components/app-*.tsx"],
         rules: {
-          "no-restricted-imports": ["error", { paths: [RADIX_IMPORT_BAN] }],
+          "no-restricted-imports": ["error", { paths: [RADIX_IMPORT_BAN, ...OVERLAY_BANS] }],
         },
       },
       {
