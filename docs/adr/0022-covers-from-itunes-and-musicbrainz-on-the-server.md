@@ -28,7 +28,8 @@ from a third party.
   "none found", which is asked again after 30 days.
 - Lookup happens on a video's first play and when a **Local Copy** is kept;
   the thumbnail shows until the Cover is there. A Local Copy keeps its Cover in
-  the same cache as its thumbnails, so it shows **Offline**.
+  the same cache as its thumbnails, so it shows **Offline**; it asks again each
+  time the copies are completed until the Cover is kept.
 - Lists (search, Playlists, Favourites, history, Home) keep thumbnails.
 - The Cover is always square; until one arrives, or when there is none, the
   thumbnail is cropped to its centre, so the layout never jumps.
