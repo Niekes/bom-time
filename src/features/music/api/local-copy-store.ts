@@ -51,7 +51,7 @@ const THUMBNAILS = "thumbnails";
 // The two sizes the app shows (utils/paths.ts videoThumbnail), written out: paths has fan-in enough
 const thumbnailsOf = (videoId: string) =>
   ["mqdefault", "hqdefault"].map((size) => `${ROUTES.musicStream}/vi/${videoId}/${size}.jpg`);
-// Kept with them, but on its own: a video without a Cover answers 404, which would fail addAll
+// Kept with them, but on its own (keepCover)
 const coverOf = (videoId: string) => `${ROUTES.musicCoverApi}/${videoId}`;
 
 const folder = async () =>
@@ -164,6 +164,13 @@ export const localPlaying = async (
 const thumbnails = () =>
   typeof caches === "undefined" ? Promise.reject(new Error("No caches")) : caches.open(THUMBNAILS);
 
+// Tried on every completion until kept: a lookup that failed when the copy was kept may work now,
+// and a video without a Cover answers 404, which add refuses
+const keepCover = (videoId: string) =>
+  thumbnails()
+    .then(async (cache) => (await cache.match(coverOf(videoId))) ?? cache.add(coverOf(videoId)))
+    .catch(() => undefined);
+
 /** Deletes a Local Copy, finished or not, and its video's thumbnails once no copy is left. */
 export const deleteLocalCopy = async (copy: Pick<LocalCopyMeta, "videoId" | "kind">) => {
   const dir = await folder();
@@ -185,15 +192,11 @@ export const deleteLocalCopy = async (copy: Pick<LocalCopyMeta, "videoId" | "kin
  * choices now, and the thumbnails and Cover. Fails (to be tried again later) while the server is out of reach.
  */
 const completed = async (entry: Entry): Promise<Entry> => {
+  await keepCover(entry.videoId);
   if (entry.segments) return entry;
   const playing = await fetchPlaying(entry.videoId, null);
   await thumbnails()
-    .then((cache) =>
-      Promise.allSettled([
-        cache.addAll(thumbnailsOf(entry.videoId)),
-        cache.add(coverOf(entry.videoId)),
-      ]),
-    )
+    .then((cache) => cache.addAll(thumbnailsOf(entry.videoId)))
     .catch(() => undefined);
   return playing.ok
     ? { ...entry, authorId: playing.video.authorId, segments: playing.segments }

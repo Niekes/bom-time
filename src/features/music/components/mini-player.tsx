@@ -28,7 +28,7 @@ const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | 
   const t = useTranslations();
   return title === null ? (
     <>
-      <AppSkeleton className="size-12 shrink-0 rounded" />
+      <AppSkeleton className="size-11 shrink-0 rounded" />
       <span className="grid min-w-0 gap-1">
         <AppSkeleton className="h-4 w-32" />
         <AppSkeleton className="h-3 w-20" />
@@ -37,7 +37,7 @@ const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | 
     </>
   ) : (
     <>
-      <Cover videoId={videoId} sizes="48px" className="w-12 shrink-0 overflow-hidden rounded" />
+      <Cover videoId={videoId} sizes="44px" className="w-11 shrink-0 overflow-hidden rounded" />
       <span className="grid min-w-0">
         <span className="truncate text-sm font-medium">{title}</span>
         <span className="truncate text-xs text-muted-foreground">{author}</span>

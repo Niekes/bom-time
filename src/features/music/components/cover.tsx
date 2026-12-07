@@ -39,6 +39,8 @@ export const Cover = ({ videoId, sizes, className, onCover }: Props) => {
           alt=""
           fill
           unoptimized
+          // Eager: the Playing View sits closed below the screen, and Now Playing waits for this load
+          loading="eager"
           sizes={sizes}
           className={loaded === videoId ? "object-cover" : "object-cover opacity-0"}
           onLoad={() => {

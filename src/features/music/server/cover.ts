@@ -6,7 +6,7 @@ import { db } from "@/lib/db/drizzle";
 import { covers } from "@/lib/db/schema";
 
 // docs/adr/0022: a contact would tell MusicBrainz who runs the app
-const HEADERS = { "user-agent": "BomTime/1.0", accept: "application/json" };
+const HEADERS = { "user-agent": "BomTime/1.0" };
 const RETRY_MISS_MS = 30 * 24 * 60 * 60 * 1000;
 
 // The one fetch to a Cover source: iTunes and MusicBrainz searches go to fixed hosts, and the
@@ -19,12 +19,20 @@ const ask = (url: string, method: "GET" | "HEAD" = "GET", ms = 3000) =>
     signal: AbortSignal.timeout(ms),
   }).catch(() => null);
 
-const getJson = async (url: string, method: "GET" | "HEAD" = "GET") => {
-  const res = await ask(url, method);
-  // A source that fails or times out throws: nothing is stored, so the next play asks again
-  if (!res || res.status >= 500 || res.status === 429) throw new Error(`${url} is down`);
-  if (!res.ok || method !== "GET") return res.ok;
+// Only a clean answer counts: a source that fails, blocks us, times out or answers garbage throws,
+// so nothing is stored and the next play asks again
+const getJson = async (url: string) => {
+  const res = await ask(url);
+  if (!res?.ok) throw new Error(`${url} is down`);
   return (await res.json()) as unknown;
+};
+
+/** Whether the Cover Art Archive has the image; 404 is a clean "no". */
+const exists = async (url: string) => {
+  const res = await ask(url, "HEAD");
+  if (res?.status === 404) return false;
+  if (!res?.ok) throw new Error(`${url} is down`);
+  return true;
 };
 
 /** Lower case, no accents, no "(…)", "[…]" or "feat. …", only letters and digits. */
@@ -67,8 +75,8 @@ const fromItunes = async (song: Song) => {
     entity: "song",
     limit: "10",
   });
-  const body = itunesSchema.safeParse(await getJson(`https://itunes.apple.com/search?${query}`));
-  const matches = (body.data?.results ?? []).filter(
+  const body = itunesSchema.parse(await getJson(`https://itunes.apple.com/search?${query}`));
+  const matches = body.results.filter(
     (r) => sameSong(song, r.artistName, r.trackName) && MZSTATIC.test(r.artworkUrl100),
   );
   const best =
@@ -97,10 +105,10 @@ const fromMusicbrainz = async (song: Song) => {
     fmt: "json",
     limit: "5",
   });
-  const body = musicbrainzSchema.safeParse(
+  const body = musicbrainzSchema.parse(
     await getJson(`https://musicbrainz.org/ws/2/recording?${query}`),
   );
-  const releases = (body.data?.recordings ?? [])
+  const releases = body.recordings
     .filter((r) =>
       sameSong(song, r["artist-credit"].map((c) => c.name + c.joinphrase).join(""), r.title),
     )
@@ -108,7 +116,7 @@ const fromMusicbrainz = async (song: Song) => {
   const best = releases.find((r) => normalize(r.title) === normalize(song.album)) ?? releases.at(0);
   if (!best) return null;
   const url = `https://coverartarchive.org/release-group/${best["release-group"].id}/front-500`;
-  return (await getJson(url, "HEAD")) ? url : null;
+  return (await exists(url)) ? url : null;
 };
 
 /** iTunes first, then MusicBrainz with the Cover Art Archive (docs/adr/0022). */
@@ -132,7 +140,8 @@ const lookUp = async (videoId: string, now: Date) => {
   return url;
 };
 
-// The Mini Bar and the Playing View ask at once on a first play: one lookup serves both
+// The Mini Bar and the Playing View ask at once on a first play: one lookup serves both.
+// shortcut: per process and no 1-a-second pace for MusicBrainz, fine for two users; share it if the app scales out
 const pending = new Map<string, Promise<string | null>>();
 
 /** The address of the video's Cover, or null to show its thumbnail. */

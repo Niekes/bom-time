@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { Song } from "@/features/music/server/playing";
 
+// Its own small db stub, not test-db.ts's createDbMock: that file is at fallow's fan-in limit.
 // The stored Covers each lookup reads, oldest first, and the rows it writes
 const { stored, saved, songMock } = vi.hoisted(() => ({
   stored: [] as unknown[][],
@@ -128,11 +129,21 @@ describe("findCover", () => {
 describe("findCover: no Cover", () => {
   it("finds none when neither source knows the song", async () => {
     songMock.mockResolvedValue(song);
-    mockFetch
-      .mockResolvedValueOnce(new Response(null, { status: 404 }))
-      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+    mockFetch.mockResolvedValueOnce(itunes()).mockResolvedValueOnce(json({ recordings: [] }));
 
     expect(await findCover("dQw4w9WgXcQ")).toBeNull();
+  });
+
+  it("counts a blocked or unreachable source as down, not as no Cover", async () => {
+    songMock.mockResolvedValue(song);
+    mockFetch.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    await expect(findCover("dQw4w9WgXcQ")).rejects.toThrow("is down");
+
+    mockFetch
+      .mockResolvedValueOnce(itunes())
+      .mockResolvedValueOnce(musicbrainz())
+      .mockRejectedValueOnce(new Error("offline"));
+    await expect(findCover("dQw4w9WgXcQ")).rejects.toThrow("is down");
   });
 
   it("finds none when the Cover Art Archive has no art for the record", async () => {
