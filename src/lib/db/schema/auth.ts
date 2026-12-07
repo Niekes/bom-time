@@ -28,6 +28,9 @@ export const users = pgTable("user", {
     .$type<SkipCategory[]>()
     .notNull()
     .default([...SKIP_CATEGORIES]),
+  // The user's own OpenWeather key (docs/adr/0020); only PUT /api/profile/weather-key writes it,
+  // and it stays out of Better Auth's additionalFields so the session never carries it
+  openweatherApiKey: text("openweather_api_key"),
   ...timestamps,
 });
 

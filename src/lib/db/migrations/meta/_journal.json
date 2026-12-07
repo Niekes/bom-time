@@ -113,6 +113,13 @@
       "when": 1796669243323,
       "tag": "0015_no_folders_no_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796677352422,
+      "tag": "0016_weather_key",
+      "breakpoints": true
     }
   ]
 }
