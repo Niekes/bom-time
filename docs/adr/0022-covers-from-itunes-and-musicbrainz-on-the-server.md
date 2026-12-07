@@ -31,8 +31,9 @@ from a third party.
   the same cache as its thumbnails, so it shows **Offline**; it asks again each
   time the copies are completed until the Cover is kept.
 - Lists (search, Playlists, Favourites, history, Home) keep thumbnails.
-- The Cover is always square; until one arrives, or when there is none, the
-  thumbnail is cropped to its centre, so the layout never jumps.
+- The Cover fills the box the view gives it (a square in the Playing View,
+  16:9 in the Mini Bar, ADR 0010); until one arrives, or when there is none,
+  the thumbnail fills the same box, cropped to its centre, so nothing jumps.
 - A source that errors or takes over 3 seconds stores nothing: the thumbnail
   shows and the next play asks again. Only a clean miss is "none found".
 - MusicBrainz gets the User-Agent `BomTime/1.0` with no contact, so it does not

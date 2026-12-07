@@ -565,14 +565,9 @@ describe("MusicPlayer: sound only", () => {
     expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
     expect(playableCopy).toHaveBeenCalledWith(ID, true);
     expect(screen.queryByRole("checkbox")).toBeNull();
-    // A picture Local Copy's frames stay hidden; the Cover shows instead
+    // The <video> plays on off screen, out of reach: no picture, no shaka controls
     const video = document.querySelector("video") as HTMLVideoElement;
-    expect(video.className).toContain("opacity-0");
-    const pictures = [...(video.parentElement as HTMLElement).querySelectorAll("img")];
-    expect(pictures.map((img) => img.getAttribute("src"))).toEqual([
-      "/api/music/stream/vi/dQw4w9WgXcQ/mqdefault.jpg",
-      "/api/music/cover/dQw4w9WgXcQ",
-    ]);
+    expect(video.closest("[inert]")?.className).toContain("sr-only");
   });
 });
 
@@ -671,21 +666,20 @@ describe("MusicPlayer: lock screen", () => {
 describe("MusicPlayer: lock screen artwork", () => {
   afterEach(dropMediaSession);
 
-  it("shows the thumbnail until the Cover has loaded, then the Cover", async () => {
+  it("shows the thumbnail until the Cover has loaded, then the Cover", () => {
     const { session } = fakeMediaSession();
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
     const artwork = () => (session.metadata as unknown as { init: MediaMetadataInit }).init.artwork;
 
     expect(artwork()).toEqual([
       { src: `/api/music/stream/vi/${ID}/hqdefault.jpg`, sizes: "480x360", type: "image/jpeg" },
     ]);
-    fireEvent.load(document.querySelector(`img[src="/api/music/cover/${ID}"]`) as HTMLElement);
-    // next/image calls onLoad once the picture is decoded, a tick later
-    await waitFor(() => {
-      expect(artwork()).toEqual([
-        { src: `/api/music/cover/${ID}`, sizes: "600x600", type: "image/jpeg" },
-      ]);
-    });
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} covered />);
+    expect(artwork()).toEqual([
+      { src: `/api/music/cover/${ID}`, sizes: "600x600", type: "image/jpeg" },
+    ]);
   });
 });
 

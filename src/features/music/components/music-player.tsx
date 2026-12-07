@@ -9,7 +9,6 @@ import { ROUTES } from "@/const/routes";
 import { keptProgress } from "@/features/music/api/kept-progress";
 import { playableCopy } from "@/features/music/api/local-copy-store";
 import { fetchSavedProgress } from "@/features/music/api/saved-progress";
-import { Cover } from "@/features/music/components/cover";
 import { SkipNotice } from "@/features/music/components/skip-notice";
 import { useMediaSession } from "@/features/music/hooks/use-media-session";
 import { useSaveProgress } from "@/features/music/hooks/use-save-progress";
@@ -212,6 +211,8 @@ type Props = {
   onElement?: ((element: HTMLVideoElement | null) => void) | undefined;
   /** Whether this video is still loading, until it is in or its load failed */
   onLoading?: ((loading: boolean) => void) | undefined;
+  /** Whether the video's Cover has loaded (the Playing View shows it): Now Playing shows it then */
+  covered?: boolean;
 };
 
 type Track = Parameters<typeof useMediaSession>[1];
@@ -261,7 +262,7 @@ type CaptionedVideoProps = {
 const CaptionedVideo = ({ ref, videoId, captions, poster }: CaptionedVideoProps) => {
   const [first, ...rest] = captions;
   return (
-    // Never seen: an old picture Local Copy still carries frames; the thumbnail behind it is the cover (ADR 0015)
+    // Never seen: an old picture Local Copy still carries frames (ADR 0015)
     <video ref={ref} autoPlay playsInline poster={poster} className="size-full opacity-0">
       {/* Written out, not mapped: the a11y lint only sees a literal captions <track> */}
       <track kind="captions" {...trackProps(videoId, first)} />
@@ -384,6 +385,7 @@ export const MusicPlayer = ({
   onSkip,
   onElement,
   onLoading,
+  covered = false,
 }: Props) => {
   const t = useTranslations();
   const container = useRef<HTMLDivElement>(null);
@@ -392,9 +394,7 @@ export const MusicPlayer = ({
     videoId,
     meta,
   });
-  // The video whose Cover has loaded, for Now Playing
-  const [covered, setCovered] = useState<string | null>(null);
-  useAroundPlayback(video, videoId, meta, covered === videoId, { onSkip, onElement });
+  useAroundPlayback(video, videoId, meta, covered, { onSkip, onElement });
   useEffect(() => {
     onLoading?.(pending);
     // Gone (the video cannot play): nothing loads
@@ -404,34 +404,29 @@ export const MusicPlayer = ({
   return (
     <>
       {showsFailure && <p role="alert">{t("music.playbackFailed")}</p>}
-      {/* Hidden, not removed: the next video plays in the same <video> */}
-      <div hidden={showsFailure}>
-        <div
-          ref={container}
-          className="relative aspect-square w-full overflow-hidden rounded-2xl bg-black"
-        >
-          <Cover
-            videoId={videoId}
-            sizes="(min-width: 32rem) 32rem, 100vw"
-            className="absolute inset-0"
-            onCover={setCovered}
-          />
-          <CaptionedVideo
-            ref={video}
-            videoId={videoId}
-            captions={meta?.captions ?? NO_CAPTIONS}
-            poster={videoThumbnail(videoId)}
-          />
-          <Track
-            key={videoId}
-            video={video}
-            player={player}
-            videoId={videoId}
-            meta={meta}
-            segments={segments}
-            load={load}
-          />
+      {/* Hidden, not removed: the next video plays in the same <video>. contents: only its notices take
+          space in the card, never an empty row */}
+      <div hidden={showsFailure} className="contents">
+        {/* Off screen, never removed: the sound plays through this <video> (ADR 0015, 0018) */}
+        <div className="sr-only" inert>
+          <div ref={container}>
+            <CaptionedVideo
+              ref={video}
+              videoId={videoId}
+              captions={meta?.captions ?? NO_CAPTIONS}
+              poster={videoThumbnail(videoId)}
+            />
+          </div>
         </div>
+        <Track
+          key={videoId}
+          video={video}
+          player={player}
+          videoId={videoId}
+          meta={meta}
+          segments={segments}
+          load={load}
+        />
         <FromDevice on={local} />
       </div>
     </>

@@ -23,12 +23,12 @@ type Props = {
   onOpen: () => void;
 };
 
-/** The Cover, title and channel, or their placeholders while the details load. */
+/** The thumbnail, title and channel, or their placeholders while the details load. */
 const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | "author">) => {
   const t = useTranslations();
   return title === null ? (
     <>
-      <AppSkeleton className="size-11 shrink-0 rounded" />
+      <AppSkeleton className="aspect-video w-16 shrink-0 rounded" />
       <span className="grid min-w-0 gap-1">
         <AppSkeleton className="h-4 w-32" />
         <AppSkeleton className="h-3 w-20" />
@@ -37,7 +37,7 @@ const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | 
     </>
   ) : (
     <>
-      <Cover videoId={videoId} sizes="44px" className="w-11 shrink-0 overflow-hidden rounded" />
+      <Cover videoId={videoId} sizes="64px" className="aspect-video w-16 rounded" />
       <span className="grid min-w-0">
         <span className="truncate text-sm font-medium">{title}</span>
         <span className="truncate text-xs text-muted-foreground">{author}</span>
@@ -48,7 +48,7 @@ const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | 
 
 /**
  * The mini bar floating just above the tab bar while something plays, with a gap the page shows
- * through: the Cover, title and channel (a tap opens the full view), play or pause and next,
+ * through: the thumbnail, title and channel (a tap opens the full view), play or pause and next,
  * and how far it is along its bottom edge.
  */
 export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen }: Props) => {

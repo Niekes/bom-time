@@ -138,7 +138,7 @@ list it plays from and what can be done with the video.
 _Avoid_: full player, now playing, player, sheet (that is how it is drawn, not what it is)
 
 **Cover**:
-The square picture of what is **Playing**, shown in the **Playing View**, the
+The picture of what is **Playing**, shown in the **Playing View**, the
 **Mini Bar** and **Now Playing**: the artwork of the record a song comes from,
 when Bom Time is sure which song the video plays, otherwise the video's
 thumbnail. Lists show thumbnails, never Covers. A **Local Copy** keeps its Cover.
