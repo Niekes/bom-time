@@ -12,7 +12,7 @@ const { player } = vi.hoisted(() => ({
   player: {
     onSkip: undefined as ((step: 1 | -1) => boolean) | undefined,
     element: null as HTMLVideoElement | null,
-    shown: null as { videoId: string; video: unknown; open: boolean } | null,
+    shown: null as { videoId: string; video: unknown } | null,
   },
 }));
 vi.mock("@/features/music/components/music-player", async () => {
@@ -21,18 +21,16 @@ vi.mock("@/features/music/components/music-player", async () => {
     MusicPlayer: ({
       videoId,
       video,
-      open,
       onSkip,
       onElement,
     }: {
       videoId: string;
       video: unknown;
-      open: boolean;
       onSkip?: (step: 1 | -1) => boolean;
       onElement: (element: HTMLVideoElement | null) => void;
     }) => {
       player.onSkip = onSkip;
-      player.shown = { videoId, video, open };
+      player.shown = { videoId, video };
       useEffect(() => {
         onElement(player.element);
       }, [onElement]);
@@ -196,7 +194,7 @@ describe("PlayingSession: before the details arrive", () => {
   it("starts the player with the video id alone, the mini bar saying it loads", () => {
     loading("b", null);
 
-    expect(player.shown).toEqual({ videoId: "b", video: null, open: false });
+    expect(player.shown).toEqual({ videoId: "b", video: null });
     expect(screen.getByRole("group", { name: "Läuft gerade" }).textContent).toContain(
       "Wird geladen",
     );

@@ -39,8 +39,6 @@ type Props = {
   videoId: string;
   /** The video's details, null while they load: the player starts without them */
   video: Video | null;
-  /** Whether the full view is open, so the player shows the picture */
-  open: boolean;
   segments: SkipSegment[];
   /** Played from what a Local Copy keeps (Offline): no channel link, no buttons that need the server */
   local: boolean;
@@ -158,14 +156,13 @@ const listName = (id: string) =>
   id in LIST_NAMES ? LIST_NAMES[id as keyof typeof LIST_NAMES] : "music.songsTitle";
 
 /**
- * The full Playing view: the picture, title and channel, the controls, the list it plays
+ * The full Playing view: the cover, title and channel, the controls, the list it plays
  * from, then Saved Videos, Download and the description. What needs the video's details
  * shows once they are in.
  */
 export const PlayingView = ({
   videoId,
   video,
-  open,
   segments,
   local,
   list,
@@ -180,7 +177,6 @@ export const PlayingView = ({
       <MusicPlayer
         videoId={videoId}
         video={video}
-        open={open}
         segments={segments}
         onSkip={onSkip}
         onElement={onElement}

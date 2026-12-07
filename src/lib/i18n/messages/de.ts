@@ -92,7 +92,6 @@ export const de = {
     feedNoSubscriptions:
       "Hier erscheinen die neuen Videos der Kanäle, die du abonnierst. Such einen Kanal und tippe auf „Abonnieren“, auf seiner Seite oder unter einem seiner Videos.",
     feedEmpty: "Deine Kanäle haben in den letzten {days} Tagen keine Videos hochgeladen.",
-    audioOnly: "Nur Audio",
     saveSong: "Speichern",
     songSaved: "Gespeichert",
     songsTitle: "Gespeicherte Songs",
@@ -132,10 +131,8 @@ export const de = {
     noWifi: "Kein WLAN. Trotzdem {size} über deine mobilen Daten herunterladen?",
     maybeNoWifi: "{size} herunterladen? Ohne WLAN geht das über deine mobilen Daten.",
     openInSafari: "Kopiere den Link, öffne ihn in Safari und lade das Video dort herunter.",
-    keepVideo: "Video aufs Gerät ({size})",
     keepAudio: "Audio aufs Gerät ({size})",
     keeping: "Wird aufs Gerät geladen … {share, number, percent}",
-    keptVideo: "Video ist auf dem Gerät",
     keptAudio: "Audio ist auf dem Gerät",
     cancel: "Abbrechen",
     noSpace: "Auf dem Gerät ist nicht genug Platz.",

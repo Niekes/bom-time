@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { MusicPlayer } from "@/features/music/components/music-player";
 import type { Caption, Video } from "@/features/music/types/video";
-import { audioOnlyChoice } from "@/features/music/utils/audio-only";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const { shaka } = vi.hoisted(() => {
@@ -90,7 +89,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  audioOnlyChoice.on = false;
 });
 
 describe("MusicPlayer", () => {
@@ -455,50 +453,19 @@ describe("MusicPlayer: saving Progress, failures", () => {
   });
 });
 
-describe("MusicPlayer: Audio-only mode", () => {
-  const MANIFEST = "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ";
-
-  it("switches to audio at the current position, and back to video", async () => {
+describe("MusicPlayer: sound only", () => {
+  it("loads every video without its picture, and offers no switch (ADR 0015)", async () => {
     render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledWith(MANIFEST, 0);
-    });
-    const video = document.querySelector("video") as HTMLVideoElement;
-    Object.defineProperty(video, "currentTime", { value: 42, writable: true });
-    Object.defineProperty(video, "paused", { value: false, configurable: true });
-    const toggle = screen.getByRole("checkbox", { name: "Nur Audio" });
-
-    fireEvent.click(toggle);
-
-    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 42);
-    });
-
-    video.currentTime = 50;
-    fireEvent.click(toggle);
-
-    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", false);
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenLastCalledWith(MANIFEST, 50);
-    });
-  });
-
-  it("loads the first stream as switched before the player was ready, and says so when a reload fails", async () => {
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-    const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nur Audio" });
-
-    fireEvent.click(toggle);
-    expect(toggle.checked).toBe(true);
 
     await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledOnce();
+      expect(shaka.player.load).toHaveBeenCalledWith(
+        "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
+        0,
+      );
     });
     expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
-    shaka.player.load.mockRejectedValueOnce(new Error("gone"));
-    fireEvent.click(toggle);
-
-    expect((await screen.findByRole("alert")).textContent).toMatch(/fehlgeschlagen/);
+    expect(playableCopy).toHaveBeenCalledWith(ID, true);
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });
 
@@ -529,108 +496,6 @@ describe("MusicPlayer: Autoplay", () => {
 
     expect(later).toHaveBeenCalledWith(1);
     expect(first).not.toHaveBeenCalled();
-  });
-
-  it("keeps Audio-only mode on for the next video, switched before it loads", async () => {
-    const { unmount } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
-      wrapper: IntlWrapper,
-    });
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalled();
-    });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Nur Audio" }));
-    unmount();
-    shaka.player.configure.mockClear();
-
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-
-    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Nur Audio" }).checked).toBe(
-      true,
-    );
-    await waitFor(() => {
-      expect(shaka.player.configure).toHaveBeenCalledWith("manifest.disableVideo", true);
-    });
-  });
-});
-
-describe("MusicPlayer: picture only in the full view", () => {
-  it("leaves the picture out while the view is closed, and reloads with it where the user is", async () => {
-    const { rerender } = render(
-      <MusicPlayer videoId={ID} video={meta()} segments={[]} open={false} />,
-      { wrapper: IntlWrapper },
-    );
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledOnce();
-    });
-    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
-    const element = document.querySelector("video") as HTMLVideoElement;
-    element.currentTime = 42;
-
-    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} open />);
-
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenLastCalledWith(
-        "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
-        42,
-      );
-    });
-    expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", false);
-  });
-
-  it("keeps the picture when the view closes, rather than break the sound to drop it", async () => {
-    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} open />, {
-      wrapper: IntlWrapper,
-    });
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledOnce();
-    });
-
-    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} open={false} />);
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(shaka.player.load).toHaveBeenCalledOnce();
-  });
-
-  it("keeps the picture out in Audio-only mode when the view opens", async () => {
-    audioOnlyChoice.on = true;
-    const { rerender } = render(
-      <MusicPlayer videoId={ID} video={meta()} segments={[]} open={false} />,
-      { wrapper: IntlWrapper },
-    );
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledOnce();
-    });
-
-    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} open />);
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(shaka.player.load).toHaveBeenCalledOnce();
-  });
-});
-
-describe("MusicPlayer: Audio-only mode, edge cases", () => {
-  it("keeps a paused video paused, and ignores a load a quick second switch replaced", async () => {
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalled();
-    });
-    const video = document.querySelector("video") as HTMLVideoElement;
-    Object.defineProperty(video, "paused", { value: true, configurable: true });
-    const pause = vi.fn<() => void>();
-    video.pause = pause;
-    const toggle = screen.getByRole("checkbox", { name: "Nur Audio" });
-
-    fireEvent.click(toggle);
-    await waitFor(() => {
-      expect(pause).toHaveBeenCalled();
-    });
-
-    shaka.player.load.mockRejectedValueOnce(
-      Object.assign(new Error("interrupted"), { code: 7000 }),
-    );
-    fireEvent.click(toggle);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -830,22 +695,20 @@ describe("MusicPlayer: Local Copy", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
     const file = new File(["v"], "copy");
     playableCopy.mockResolvedValueOnce({ file, type: "video/mp4" });
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
 
     expect(await screen.findByText("Spielt vom Gerät")).toBeTruthy();
     expect(shaka.player.load).toHaveBeenCalledWith("blob:copy", 0, "video/mp4");
-    expect(playableCopy).toHaveBeenCalledWith("dQw4w9WgXcQ", false);
 
     playableCopy.mockRejectedValueOnce(new Error("no storage"));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Nur Audio" }));
+    rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
 
     await waitFor(() => {
       expect(screen.queryByText("Spielt vom Gerät")).toBeNull();
     });
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:copy");
-    expect(shaka.player.load).toHaveBeenLastCalledWith(
-      "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
-      0,
-    );
+    expect(shaka.player.load).toHaveBeenLastCalledWith(NEXT_MANIFEST, 0);
   });
 });

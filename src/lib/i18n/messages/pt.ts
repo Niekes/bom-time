@@ -93,7 +93,6 @@ export const pt: Messages = {
     feedNoSubscriptions:
       "Os vídeos novos dos canais em que você se inscrever aparecem aqui. Procure um canal e toque em “Inscrever-se”, na página dele ou abaixo de um dos vídeos.",
     feedEmpty: "Seus canais não publicaram vídeos nos últimos {days} dias.",
-    audioOnly: "Só áudio",
     saveSong: "Salvar",
     songSaved: "Salvo",
     songsTitle: "Músicas salvas",
@@ -131,10 +130,8 @@ export const pt: Messages = {
     noWifi: "Sem Wi-Fi. Baixar {size} pelos seus dados móveis mesmo assim?",
     maybeNoWifi: "Baixar {size}? Sem Wi-Fi, isso usa seus dados móveis.",
     openInSafari: "Copie o link, abra no Safari e baixe o vídeo por lá.",
-    keepVideo: "Vídeo no aparelho ({size})",
     keepAudio: "Áudio no aparelho ({size})",
     keeping: "Guardando no aparelho … {share, number, percent}",
-    keptVideo: "O vídeo está no aparelho",
     keptAudio: "O áudio está no aparelho",
     cancel: "Cancelar",
     noSpace: "Não há espaço suficiente no aparelho.",
