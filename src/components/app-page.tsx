@@ -9,6 +9,8 @@ import { AppSkeleton } from "@/components/app-skeleton";
  * A page under its title (null: still loading). A main page shows the title large, with `pinned`
  * (chips, a search box) below it staying at the top on glass. A subpage (`back`: where the ‹ leads
  * when there is nothing to go back to) shows it in Konsta's navbar (docs/adr/0013, 0014).
+ * Scrolled content shows blurred behind the status bar: on a main page through a strip of glass,
+ * on a subpage through the navbar, which blurs behind it itself.
  */
 export const AppPage = ({
   title,
@@ -24,6 +26,7 @@ export const AppPage = ({
   children?: ReactNode;
 }) => (
   <>
+    {!back && <AppGlass className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top,0px)]" />}
     {back && (
       <AppNavbar
         back={back}

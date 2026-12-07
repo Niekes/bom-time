@@ -29,8 +29,10 @@ through it.
   chips row, the search box and the mini bar. A change there changes them all.
   It turns opaque for users who reduce transparency.
 - The status bar is translucent again (`black-translucent`): the page runs
-  under it, behind a strip of glass on every page, instead of stopping at an
-  opaque bar.
+  under it instead of stopping at an opaque bar. On a main page it runs
+  behind a strip of glass; on a subpage behind the navbar, whose Konsta blur
+  already reaches up under the status bar. A strip there too stacked a
+  second, hard-edged blur over the navbar's soft one, right above the title.
 - The mini bar floats above the tab bar with a gap the page shows through,
   as in Apple Music.
 

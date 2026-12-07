@@ -7,7 +7,6 @@ import { getLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
-import { AppGlass } from "@/components/app-glass";
 import { AppRoot } from "@/components/app-root";
 import { SPLASH_DEVICES } from "@/const/splash";
 import { PlayingProvider } from "@/features/music/components/playing";
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
   title: "Bom Time",
   appleWebApp: {
     title: "Bom Time",
-    // The page runs under the status bar, behind the glass strip below (docs/adr/0013)
+    // The page runs under the status bar, behind glass drawn by AppPage (docs/adr/0013)
     statusBarStyle: "black-translucent",
     startupImage: SPLASH_DEVICES.map(([width, height, ratio]) => ({
       url: `/splash/${String(width * ratio)}x${String(height * ratio)}.png`,
@@ -47,8 +46,6 @@ const RootLayout = async ({ children }: { children: ReactNode }) => (
     {/* With viewport-fit=cover iOS draws the page under the status bar; Konsta keeps it clear */}
     <body className="flex min-h-dvh flex-col antialiased">
       <AppRoot>
-        {/* Scrolled content shows blurred behind the status bar, on every page */}
-        <AppGlass className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top,0px)]" />
         <NextIntlClientProvider>
           <Providers>
             {/* Up here, so Playing keeps playing on every page, not just in Music */}
