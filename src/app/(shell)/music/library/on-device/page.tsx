@@ -7,7 +7,7 @@ import { OnDevicePanel } from "@/features/music/components/on-device-panel";
 const OnDevicePage = async () => {
   const t = await getTranslations();
   return (
-    <AppPage title={t("music.onDeviceTitle")} pinned={<LibraryChips />} className="max-w-5xl">
+    <AppPage title={t("music.onDeviceTitle")} pinned={<LibraryChips />}>
       <OnDevicePanel />
     </AppPage>
   );

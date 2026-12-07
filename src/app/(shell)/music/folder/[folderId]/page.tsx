@@ -11,7 +11,7 @@ const FolderPage = async ({ params }: { params: Promise<{ folderId: string }> })
   if (!folderIdParam.safeParse(folderId).success) notFound();
   const t = await getTranslations();
   return (
-    <AppPage title={t("music.folder")} back={ROUTES.musicLibrary} className="max-w-5xl">
+    <AppPage title={t("music.folder")} back={ROUTES.musicLibrary}>
       <FolderPanel folderId={folderId} />
     </AppPage>
   );
