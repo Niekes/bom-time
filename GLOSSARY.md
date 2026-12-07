@@ -73,10 +73,10 @@ thumbnail, with play, pause and seeking.
 _Avoid_: lock-screen player, start screen (for this display; the home screen is where the app is installed)
 
 **Speaker**:
-Another device in the home that plays the **Playing** video's sound in place of
-the phone, such as a HomePod, an AirPlay speaker or a TV. The phone stays the
-remote control. The user picks it in the phone's Control Center, not in Bom Time.
-_Avoid_: device (that is the user's own phone), cast, output, AirPlay (Apple's name for the technology)
+Something else in the home, such as a HomePod or an Apple TV, that plays the
+**Playing** video's sound in place of the phone. The user picks it in the
+phone's control center, not in Bom Time.
+_Avoid_: device (too general), cast, output, AirPlay (Apple's name for the technology)
 
 **Start Screen**:
 The picture the phone shows while the app installed on the home screen opens,
