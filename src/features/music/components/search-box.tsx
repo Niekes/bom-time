@@ -19,6 +19,9 @@ const FILTERS = [
 
 type Type = "playlist" | undefined;
 
+// As many as fit between the pinned bar and the tab bar on a small iPhone, so none needs scrolling
+const SUGGESTIONS_SHOWN = 8;
+
 const searchHref = (query: string, type: Type) =>
   `${ROUTES.musicSearch}?${new URLSearchParams({
     ...(query && { search: query }),
@@ -63,10 +66,14 @@ const SearchField = ({ query, type }: { query: string; type: Type }) => {
       </Form>
       {suggesting && suggestions.length > 0 && (
         // Below the pinned bar (the sticky glass it sits in), over the results
-        <div className="absolute inset-x-0 top-full h-dvh overflow-y-auto bg-background px-4 lg:px-8">
+        <div className="absolute inset-x-0 top-full h-dvh bg-background px-4 lg:px-8">
           <AppLinkList
             label={t("music.suggestions")}
-            links={suggestions.map((title) => ({ href: searchHref(title, type), title }))}
+            // The search shown is no new search: its link would leave the page as it is
+            links={suggestions
+              .filter((title) => title !== query)
+              .slice(0, SUGGESTIONS_SHOWN)
+              .map((title) => ({ href: searchHref(title, type), title }))}
           />
         </div>
       )}
@@ -81,7 +88,8 @@ const SearchField = ({ query, type }: { query: string; type: Type }) => {
 export const SearchBox = () => {
   const t = useTranslations();
   const params = useSearchParams();
-  const query = params.get("search") ?? "";
+  // Trimmed like the search page does
+  const query = (params.get("search") ?? "").trim();
   const current = params.get("type") === "playlist" ? "playlist" : undefined;
   return (
     <search>

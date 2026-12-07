@@ -108,6 +108,16 @@ describe("SearchBox: Search Suggestions", () => {
     expect(link.getAttribute("href")).toBe("/music/search?search=fado+am%C3%A1lia&type=playlist");
   });
 
+  it("leaves out the search already shown", async () => {
+    params.value = new URLSearchParams({ search: "fado amália " });
+    render(<SearchBox />, { wrapper });
+
+    type("fado");
+
+    await screen.findByRole("link", { name: "fado lisboa" });
+    expect(screen.queryByRole("link", { name: "fado amália" })).toBeNull();
+  });
+
   it("suggests nothing for one letter or the search shown", () => {
     params.value = new URLSearchParams({ search: "fado" });
     render(<SearchBox />, { wrapper });
