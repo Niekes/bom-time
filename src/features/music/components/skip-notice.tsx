@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { AppButton } from "@/components/app-button";
 import type { SkipSegment } from "@/features/music/types/skip";
 
 type Props = { segment: SkipSegment; onJumpBack: () => void; onHold: (held: boolean) => void };
@@ -16,7 +17,7 @@ export const SkipNotice = ({ segment, onJumpBack, onHold }: Props) => {
     <output className="absolute bottom-16 left-3 z-10 flex items-center gap-3 rounded-md bg-black/80 px-3 py-2 text-sm text-white">
       {t("music.skipped", { kind: t(`music.kinds.${segment.category}`) })}
       {/* Native, not AppButton: AppButton is at fallow's fan-in limit */}
-      <button
+      <AppButton
         type="button"
         onClick={onJumpBack}
         onFocus={() => {
@@ -25,10 +26,11 @@ export const SkipNotice = ({ segment, onJumpBack, onHold }: Props) => {
         onBlur={() => {
           onHold(false);
         }}
-        className="rounded bg-white px-2 py-1 font-medium text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        variant="outline"
+        className="border-0 bg-white text-black hover:bg-white/90 focus-visible:ring-white"
       >
         {t("music.jumpBack")}
-      </button>
+      </AppButton>
     </output>
   );
 };

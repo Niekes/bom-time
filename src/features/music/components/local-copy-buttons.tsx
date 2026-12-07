@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
+import { AppButton } from "@/components/app-button";
 import { localCopyKey } from "@/features/music/api/local-copy-store";
 import { useDownloads } from "@/features/music/api/use-download";
 import {
@@ -12,9 +13,6 @@ import {
 } from "@/features/music/hooks/use-local-copies";
 import type { Video } from "@/features/music/types/video";
 import { formatBytes } from "@/features/music/utils/bytes";
-
-const BUTTON =
-  "rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2";
 
 // Music keeps only the sound (ADR 0015)
 const kind = "audio" as const;
@@ -34,15 +32,15 @@ const LocalCopyButton = ({ video, size }: Props) => {
     return (
       <p className="flex items-center gap-2 text-sm">
         <output>{t("music.keeping", { share: copy?.size ? copy.stored / copy.size : 0 })}</output>
-        <button
+        <AppButton
           type="button"
-          className={BUTTON}
+          variant="outline"
           onClick={() => {
             void removeLocalCopy(meta);
           }}
         >
           {t("music.cancel")}
-        </button>
+        </AppButton>
       </p>
     );
   }
@@ -51,15 +49,15 @@ const LocalCopyButton = ({ video, size }: Props) => {
   }
   return (
     <>
-      <button
+      <AppButton
         type="button"
-        className={BUTTON}
+        variant="outline"
         onClick={() => {
           keepLocally(meta);
         }}
       >
         {t("music.keepAudio", { size: formatBytes(format, size) })}
-      </button>
+      </AppButton>
       {problem && (
         <p role="alert" className="w-full text-sm text-destructive">
           {t(problem === "no-space" ? "music.noSpace" : "music.keepFailed")}

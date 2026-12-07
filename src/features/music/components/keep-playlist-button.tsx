@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { AppButton } from "@/components/app-button";
 import { localCopyKey } from "@/features/music/api/local-copy-store";
 import {
   keepAllLocally,
@@ -31,16 +32,16 @@ export const KeepPlaylistButton = ({ playlist }: { playlist: Playlist }) => {
   const full = keys.some((key) => problems.get(key) === "no-space");
   return (
     <>
-      <button
+      <AppButton
         type="button"
         disabled={busy}
         onClick={() => {
           void keepAllLocally(metas);
         }}
-        className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+        variant="outline"
       >
         {busy ? t("music.keepingPlaylist", { kept, total: metas.length }) : t("music.keepPlaylist")}
-      </button>
+      </AppButton>
       {full && (
         <p role="alert" className="w-full text-sm text-destructive">
           {t("music.noSpace")}

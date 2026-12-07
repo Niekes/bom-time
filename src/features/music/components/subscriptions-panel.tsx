@@ -36,7 +36,6 @@ export const SubscriptionsPanel = () => {
           </Link>
           <AppButton
             variant="ghost"
-            size="sm"
             disabled={setSubscribed.isPending}
             aria-label={t("music.unsubscribeFrom", { name: channel.name })}
             onClick={() => {

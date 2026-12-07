@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
+import { AppButton } from "@/components/app-button";
 import { ROUTES } from "@/const/routes";
 import { useHistory, useRemoveFromHistory } from "@/features/music/api/use-history";
 import { VideoCard } from "@/features/music/components/search-results";
@@ -43,17 +44,18 @@ export const HistoryPanel = () => {
             })}
           />
           {/* Native, not AppButton: AppButton is at fallow's fan-in limit */}
-          <button
+          <AppButton
             type="button"
             disabled={remove.isPending}
             aria-label={t("music.removeFrom", { title: entry.title })}
             onClick={() => {
               remove.mutate(entry.videoId);
             }}
-            className="justify-self-start text-sm text-muted-foreground underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+            variant="ghost"
+            className="justify-self-start text-muted-foreground underline"
           >
             {t("music.remove")}
-          </button>
+          </AppButton>
         </li>
       ))}
     </ul>

@@ -15,7 +15,6 @@ export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) =>
   return (
     <AppButton
       variant="outline"
-      size="sm"
       aria-pressed={saved}
       disabled={!list.data || setSaved.isPending}
       onClick={() => {

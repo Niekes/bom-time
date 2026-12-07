@@ -12,13 +12,13 @@ import {
 } from "@/components/app-audio-player";
 import { AppButton } from "@/components/app-button";
 import { AppSkeleton } from "@/components/app-skeleton";
+import { AppToggle } from "@/components/app-toggle";
 import { ROUTES } from "@/const/routes";
 import { DownloadButtons } from "@/features/music/components/download-buttons";
 import { LocalCopyButtons } from "@/features/music/components/local-copy-buttons";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { PlayButton } from "@/features/music/components/play-button";
 import { NextIcon, PreviousIcon } from "@/features/music/components/player-icons";
-import { PlayerSwitch } from "@/features/music/components/player-switch";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { SubscribeButton } from "@/features/music/components/subscribe-button";
@@ -123,7 +123,7 @@ const VideoActions = ({ video }: { video: Video }) => {
     <>
       <div className="mt-6 flex flex-wrap gap-2">
         <SaveVideoButton video={video} />
-        <AppButton variant="outline" size="sm" asChild>
+        <AppButton variant="outline" asChild>
           <Link
             href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
           >
@@ -177,7 +177,9 @@ export const PlayingView = ({
       <Heading video={video} local={local} />
       <PlayerControls controller={controller} onSkip={onSkip} />
       {shuffle && (
-        <PlayerSwitch label={t("music.shuffle")} checked={shuffle.on} onChange={shuffle.set} />
+        <div className="mt-3">
+          <AppToggle label={t("music.shuffle")} checked={shuffle.on} onChange={shuffle.set} />
+        </div>
       )}
       {list && (
         <section className="mt-6 grid gap-2">

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { AppButton } from "@/components/app-button";
 import { AppInput } from "@/components/app-input";
 import { useCreateFolder } from "@/features/music/api/use-folders";
 
@@ -27,13 +28,9 @@ export const NewFolderForm = ({ parentId }: { parentId: string | null }) => {
       }}
     >
       <AppInput name="name" label={t("music.newFolder")} required maxLength={100} />
-      <button
-        type="submit"
-        disabled={create.isPending}
-        className="min-h-11 rounded-md border px-4 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
-      >
+      <AppButton type="submit" disabled={create.isPending} variant="outline">
         {t("music.createFolder")}
-      </button>
+      </AppButton>
       {create.isError && (
         <p role="alert" className="text-sm text-destructive">
           {t("music.folderActionFailed")}

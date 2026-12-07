@@ -64,6 +64,15 @@ options (esquery selectors). `RESTRICTED_SYNTAX` there bans enum
 declarations, the two function forms above, `navigator.clipboard`,
 `rejectUnauthorized: false` and the `"use server"` directive. Add a ban as one `{ selector, message }` entry.
 
+**Form controls**: inputs and buttons share one height, 44px. In `src/app/`
+and `src/features/`, `HOUSE_CONTROLS` (same file) bans raw `<button>`,
+`<input>` (except `type="hidden"`), `<select>` and `<textarea>`: use
+`AppButton`, `AppInput`, `AppSelect`, `AppToggle` or `AppChoiceList`. It also
+bans an `h-`, `min-h-`, `max-h-` or `size-` class on `AppButton`, `AppInput`
+and `AppSelect`, which own their height; `AppButton` takes only the sizes
+`default` and `icon`. Base UI's drawer and dialogs are banned for `AppSheet`
+(`vite.config.ts`, ADR 0018).
+
 **Tailwind classes**: `tailwindcss/no-custom-classname` rejects any class
 Tailwind does not know. Theme colours are the shadcn tokens in
 `src/app/globals.css`.
