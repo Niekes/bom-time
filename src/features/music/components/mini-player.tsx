@@ -33,7 +33,7 @@ export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen 
   const { currentTime, duration } = controller;
   return (
     // 0.5rem above the tab bar, in line with its sides: the gap belongs to the design (docs/adr/0013)
-    <AppGlass className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto max-w-lg overflow-hidden rounded-3xl">
+    <AppGlass className="fixed inset-x-4 bottom-[calc(var(--tabbar-space)+0.5rem)] z-20 mx-auto max-w-lg overflow-hidden rounded-3xl">
       <AppAudioPlayer
         player={controller}
         onNext={onNext}
