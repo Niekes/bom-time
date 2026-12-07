@@ -43,8 +43,9 @@ versions alive, which an **Update** must replace.
   moment, and its channel (for **Progress**). Existing copies get all three
   the next time a signed-in page opens online.
 - **Progress** that cannot reach the server is kept on the phone (one small
-  file per video in the app's storage), stamped with its time, and resumes
-  from there. The next signed-in
+  file per video in the app's storage), stamped with its time. (2026-12-07:
+  videos no longer resume from **Progress**; every video starts from the
+  beginning.) The next signed-in
   page sends it for that user with its time; the server keeps it only over
   an older one.
 - The network dropping while the app is open shows an "Offline" bar linking

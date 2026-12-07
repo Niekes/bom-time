@@ -6,8 +6,7 @@ const mocks = await vi.hoisted(async () => (await import("@/lib/db/test-db")).cr
 
 vi.mock("@/lib/db/drizzle", () => ({ db: mocks.chain }));
 
-const { deleteProgress, getProgress, listProgress, saveProgress, withProgress } =
-  await import("./progress");
+const { deleteProgress, listProgress, saveProgress, withProgress } = await import("./progress");
 
 const SNAPSHOT = {
   title: "Never Gonna Give You Up",
@@ -84,20 +83,6 @@ describe("saveProgress: Saved Videos", () => {
     await saveProgress("u1", "dQw4w9WgXcQ", { position: 202, duration: 212, ...SNAPSHOT });
 
     expect(methods()).toEqual(["insert", "values", "onConflictDoUpdate"]);
-  });
-});
-
-describe("getProgress", () => {
-  it("returns the saved position, or null", async () => {
-    mocks.results.push([{ position: 61, duration: 212 }], []);
-
-    expect(await getProgress("u1", "dQw4w9WgXcQ")).toEqual({ position: 61, duration: 212 });
-    expect(await getProgress("u1", "dQw4w9WgXcQ")).toBeNull();
-    expect(methods().slice(0, 3)).toEqual(["select", "from", "where"]);
-    expect(whereOf()).toMatchObject({
-      sql: '("progress"."user_id" = $1 and "progress"."video_id" = $2)',
-      params: ["u1", "dQw4w9WgXcQ"],
-    });
   });
 });
 

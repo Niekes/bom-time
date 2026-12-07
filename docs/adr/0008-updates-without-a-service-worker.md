@@ -53,8 +53,8 @@ useful to show.
 
 ## Consequences
 
-- Clicking the button during a video restarts it from the start until
-  **Progress** lets playback resume.
+- Clicking the button during a video restarts it from the start.
+  (2026-12-07: every video now starts from the beginning anyway.)
 - A half-filled form (sign-up, profile) is lost by a silent reload after a
   minute without input; accepted, the forms are a name and an email.
 - Redeploying the same commit is a new build, so it counts as an Update: one

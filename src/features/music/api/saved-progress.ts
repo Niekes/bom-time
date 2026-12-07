@@ -4,7 +4,6 @@ import type { ProgressInput } from "@/features/music/api/progress-input";
 import type { DownloadInfo } from "@/features/music/types/download";
 import type { PlayingData } from "@/features/music/types/playing";
 import type { HistoryEntry } from "@/features/music/types/progress";
-import type { Saved } from "@/features/music/utils/progress";
 import { fetchJson, fetchSameOrigin } from "@/lib/fetch-json";
 
 const url = (videoId: string) => `${ROUTES.musicProgressApi}/${videoId}`;
@@ -14,10 +13,6 @@ export const fetchHistory = () => fetchJson<HistoryEntry[]>(ROUTES.musicProgress
 
 /** Deletes the user's Progress for one video. */
 export const deleteProgress = (videoId: string) => fetchJson(url(videoId), { method: "DELETE" });
-
-/** The user's saved position in the video, or null when there is none or it cannot be loaded. */
-export const fetchSavedProgress = (videoId: string) =>
-  fetchJson<Saved | null>(url(videoId)).catch(() => null);
 
 /**
  * Saves the user's position; keepalive, so it survives the page closing. "later" when it did
