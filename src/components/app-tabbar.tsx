@@ -40,7 +40,8 @@ export const AppTabbar = ({ label, tabs }: { label: string; tabs: readonly Tab[]
       icons
       component="nav"
       aria-label={label}
-      className="fixed inset-x-0 bottom-0"
+      // Konsta pads 16px on top of the safe area; take it back so the bar sits on --tabbar-bottom
+      className="fixed inset-x-0 bottom-0 [--k-safe-area-bottom:calc(var(--tabbar-bottom)-16px)]"
       onClickCapture={onClickCapture}
     >
       <ToolbarPane>

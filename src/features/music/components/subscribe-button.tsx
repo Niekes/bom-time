@@ -15,7 +15,6 @@ export const SubscribeButton = ({ channel }: { channel: Subscription }) => {
   return (
     <AppButton
       variant={subscribed ? "outline" : "primary"}
-      size="sm"
       aria-pressed={subscribed}
       disabled={!subscriptions.data || setSubscribed.isPending}
       onClick={() => {

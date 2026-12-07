@@ -111,7 +111,8 @@ export const PlayingSession = ({ videoId, data, actions }: Props) => {
   const { play, open, setOpen } = actions;
   const { details, list, queue, onSkip } = useSessionQueue(videoId, data, play);
   const [element, setElement] = useState<HTMLVideoElement | null>(null);
-  const controller = useMediaController(element);
+  const [loading, setLoading] = useState(false);
+  const controller = useMediaController(element, loading);
   const bar = barText(details);
   return (
     <>
@@ -143,6 +144,7 @@ export const PlayingSession = ({ videoId, data, actions }: Props) => {
           controller={controller}
           onSkip={onSkip}
           onElement={setElement}
+          onLoading={setLoading}
           shuffle={list?.shuffles ? { on: queue.shuffle, set: queue.setShuffle } : null}
         />
       </AppSheet>

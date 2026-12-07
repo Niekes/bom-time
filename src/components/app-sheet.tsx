@@ -1,7 +1,7 @@
 "use client";
 
 import { useEventListener } from "ahooks";
-import { Link, Sheet } from "konsta/react";
+import { Sheet } from "konsta/react";
 import { type ReactNode, useEffect, useRef } from "react";
 
 type Props = {
@@ -12,6 +12,23 @@ type Props = {
   closeLabel: string;
   children: ReactNode;
 };
+
+/** The X: it floats over the content without a bar, so the sheet's rounded top stays in view. */
+const CloseButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <div className="sticky top-0 z-10 h-0">
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="absolute inset-e-2 top-2 flex size-11 items-center justify-center active:opacity-30"
+    >
+      {/* Konsta's iOS clear button (MIT) as the search field draws it, in a 44px touch target */}
+      <svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor" className="size-7 opacity-45">
+        <path d="M14,0 C21.7319865,0 28,6.2680135 28,14 C28,21.7319865 21.7319865,28 14,28 C6.2680135,28 0,21.7319865 0,14 C0,6.2680135 6.2680135,0 14,0 Z M18.9393398,6.93933983 L14,11.8786797 L9.06066017,6.93933983 L6.93933983,9.06066017 L11.8786797,14 L6.93933983,18.9393398 L9.06066017,21.0606602 L14,16.1213203 L18.9393398,21.0606602 L21.0606602,18.9393398 L16.1213203,14 L21.0606602,9.06066017 L18.9393398,6.93933983 Z" />
+      </svg>
+    </button>
+  </div>
+);
 
 /**
  * Konsta's iOS sheet as a native modal <dialog> (docs/adr/0018): the browser traps focus, closes
@@ -54,23 +71,9 @@ export const AppSheet = ({ open, onClose, label, closeLabel, children }: Props) 
       // block while closed, which slides it out of view instead of hiding it
       className="bottom-auto m-0 block max-h-[90dvh] w-auto max-w-none overflow-y-auto! overscroll-contain border-0 p-0 text-foreground backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-transparent"
     >
-      <div className="sticky top-0 z-10 flex justify-end bg-card p-2">
-        <Link component="button" type="button" iconOnly aria-label={closeLabel} onClick={close}>
-          {/* Lucide's X (ISC) */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            className="size-6"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </Link>
-      </div>
-      <div className="mx-auto max-w-3xl px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+      <CloseButton label={closeLabel} onClick={close} />
+      {/* pt-10 keeps the content's top clear of the X */}
+      <div className="mx-auto max-w-3xl px-4 pt-10 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
         {children}
       </div>
     </Sheet>

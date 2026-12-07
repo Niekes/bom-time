@@ -42,6 +42,12 @@ It replaces the running app without asking whenever that interrupts no one;
 while a user is busy, the app offers it with a button instead.
 _Avoid_: refresh, upgrade, release, new version
 
+**Build**:
+One deploy of Bom Time, named by the commit it was made from and when it was
+made. The page you're on, the server and the phone's offline support can each
+run a different Build until an **Update** brings them together.
+_Avoid_: version (in conversation; fine as the UI label), release, deployment
+
 **Music**:
 The part of Bom Time for listening to YouTube videos without YouTube's ads,
 with skip segments jumped over. It plays only the sound, never the picture; it
@@ -135,6 +141,16 @@ The one video a user is currently playing from **Music**. It keeps playing on
 every page of the app and only stops when the user stops it, picks another
 video or signs out.
 _Avoid_: now playing (that is the phone's own display), current track, player, queue
+
+**Mini Bar**:
+The small bar floating above the tab bar on every page while something is **Playing**: what plays,
+play or pause and next. A tap on it opens the **Playing View**.
+_Avoid_: mini player, player
+
+**Playing View**:
+The large view of what is **Playing**, opened from the **Mini Bar**: the cover, the controls, the
+list it plays from and what can be done with the video.
+_Avoid_: full player, now playing, player, sheet (that is how it is drawn, not what it is)
 
 **Autoplay**:
 Going on to the next video by itself when one ends, but only while playing

@@ -11,14 +11,14 @@ import {
   AppAudioPlayerTime,
 } from "@/components/app-audio-player";
 import { AppButton } from "@/components/app-button";
+import { AppCard } from "@/components/app-card";
 import { AppSkeleton } from "@/components/app-skeleton";
 import { ROUTES } from "@/const/routes";
 import { DownloadButtons } from "@/features/music/components/download-buttons";
 import { LocalCopyButtons } from "@/features/music/components/local-copy-buttons";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { PlayButton } from "@/features/music/components/play-button";
-import { NextIcon, PreviousIcon } from "@/features/music/components/player-icons";
-import { PlayerSwitch } from "@/features/music/components/player-switch";
+import { NextIcon, PreviousIcon, ShuffleIcon } from "@/features/music/components/player-icons";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { SubscribeButton } from "@/features/music/components/subscribe-button";
@@ -42,34 +42,71 @@ type Props = {
   /** Playing from a list: goes to the video after (1) or before (-1); false past an end */
   onSkip: ((step: 1 | -1) => boolean) | undefined;
   onElement: (element: HTMLVideoElement | null) => void;
+  onLoading: (loading: boolean) => void;
   shuffle: { on: boolean; set: (on: boolean) => void } | null;
 };
 
-/** Seek bar, time played and left, and previous, play and next (previous and next only from a list). */
-const PlayerControls = ({ controller, onSkip }: Pick<Props, "controller" | "onSkip">) => {
+/** Shuffle on or off, in the primary colour while on. */
+const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) => {
   const t = useTranslations();
   return (
-    <AppAudioPlayer
-      player={controller}
-      onPrevious={onSkip && (() => onSkip(-1))}
-      onNext={onSkip && (() => onSkip(1))}
-      className="mt-3 justify-center"
+    <AppButton
+      variant="ghost"
+      size="icon"
+      aria-label={t("music.shuffle")}
+      aria-pressed={shuffle.on}
+      onClick={() => {
+        shuffle.set(!shuffle.on);
+      }}
+      className="rounded-full text-muted-foreground aria-pressed:text-primary"
     >
-      <div className="flex w-full items-center gap-2">
-        <AppAudioPlayerTime />
-        <AppAudioPlayerSeek />
-        <AppAudioPlayerTime type="remaining" />
-      </div>
-      <AppAudioPlayerPrevious aria-label={t("music.previous")}>
-        <PreviousIcon />
-      </AppAudioPlayerPrevious>
-      <PlayButton controller={controller} />
-      <AppAudioPlayerNext aria-label={t("music.next")}>
-        <NextIcon />
-      </AppAudioPlayerNext>
-    </AppAudioPlayer>
+      <ShuffleIcon />
+    </AppButton>
   );
 };
+
+/** Previous, play and next, with Shuffle (from a Playlist) on the left; play stays in the middle. */
+const ButtonRow = ({ controller, shuffle }: Pick<Props, "controller" | "shuffle">) => {
+  const t = useTranslations();
+  return (
+    // An empty third column as wide as Shuffle's keeps play in the middle
+    <div className="grid w-full grid-cols-[2.75rem_1fr_2.75rem] items-center">
+      {shuffle && <ShuffleButton shuffle={shuffle} />}
+      {/* Play is larger here than in the Mini Bar: 56px, its icon 24px */}
+      <div className="col-start-2 flex items-center justify-center gap-4 **:data-[slot=audio-player-play]:size-14 [&_[data-slot=audio-player-play]_svg]:size-6">
+        <AppAudioPlayerPrevious aria-label={t("music.previous")} className="size-11">
+          <PreviousIcon />
+        </AppAudioPlayerPrevious>
+        <PlayButton controller={controller} />
+        <AppAudioPlayerNext aria-label={t("music.next")} className="size-11">
+          <NextIcon />
+        </AppAudioPlayerNext>
+      </div>
+    </div>
+  );
+};
+
+type ControlsProps = Pick<Props, "controller" | "onSkip" | "shuffle">;
+
+/**
+ * Laid out like audiocn's Music Player block: the seek bar, time played and left beneath it, then
+ * the buttons (previous and next only from a list).
+ */
+const PlayerControls = ({ controller, onSkip, shuffle }: ControlsProps) => (
+  <AppAudioPlayer
+    player={controller}
+    onPrevious={onSkip && (() => onSkip(-1))}
+    onNext={onSkip && (() => onSkip(1))}
+    className="mt-4"
+  >
+    <AppAudioPlayerSeek className="w-full" />
+    <div className="flex w-full justify-between">
+      <AppAudioPlayerTime />
+      <AppAudioPlayerTime type="remaining" />
+    </div>
+    <ButtonRow controller={controller} shuffle={shuffle} />
+  </AppAudioPlayer>
+);
 
 /** The title, channel, date, views and Subscribe. */
 const VideoHeading = ({ video }: { video: Video }) => {
@@ -123,7 +160,7 @@ const VideoActions = ({ video }: { video: Video }) => {
     <>
       <div className="mt-6 flex flex-wrap gap-2">
         <SaveVideoButton video={video} />
-        <AppButton variant="outline" size="sm" asChild>
+        <AppButton variant="outline" asChild>
           <Link
             href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
           >
@@ -149,9 +186,9 @@ const listName = (id: string) =>
   id in LIST_NAMES ? LIST_NAMES[id as keyof typeof LIST_NAMES] : "music.savedVideosTitle";
 
 /**
- * The full Playing view: the cover, title and channel, the controls, the list it plays
- * from, then Saved Videos, Download and the description. What needs the video's details
- * shows once they are in.
+ * The Playing View: a card with the cover, title and channel and the controls, then the list it
+ * plays from, Saved Videos, Download and the description. What needs the video's details shows
+ * once they are in.
  */
 export const PlayingView = ({
   videoId,
@@ -162,27 +199,30 @@ export const PlayingView = ({
   controller,
   onSkip,
   onElement,
+  onLoading,
   shuffle,
 }: Props) => {
   const t = useTranslations();
   return (
     <>
-      <MusicPlayer
-        videoId={videoId}
-        video={video}
-        segments={segments}
-        onSkip={onSkip}
-        onElement={onElement}
-      />
-      <Heading video={video} local={local} />
-      <PlayerControls controller={controller} onSkip={onSkip} />
-      {shuffle && (
-        <PlayerSwitch label={t("music.shuffle")} checked={shuffle.on} onChange={shuffle.set} />
-      )}
+      <AppCard>
+        <MusicPlayer
+          videoId={videoId}
+          video={video}
+          segments={segments}
+          onSkip={onSkip}
+          onElement={onElement}
+          onLoading={onLoading}
+        />
+        <Heading video={video} local={local} />
+        <PlayerControls controller={controller} onSkip={onSkip} shuffle={shuffle} />
+      </AppCard>
       {list && (
-        <section className="mt-6 grid gap-2">
+        <section className="grid gap-2">
           <h3 className="font-medium">{list.title ?? t(listName(list.id))}</h3>
-          <PlaylistVideos list={list} current={videoId} />
+          <AppCard>
+            <PlaylistVideos list={list} current={videoId} />
+          </AppCard>
         </section>
       )}
       {video && !local && <VideoActions video={video} />}

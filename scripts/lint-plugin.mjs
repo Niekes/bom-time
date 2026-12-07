@@ -65,6 +65,29 @@ export const HARD_CODED_TEXT = [
   },
 ];
 
+// Inputs and buttons share one height, 44px (Apple's smallest touch target): form controls come
+// only from the app-* wrappers, which own that height
+const CONTROL_MESSAGE =
+  "Use AppButton, AppInput, AppSelect or AppChoiceList from @/components/app-*.";
+export const HOUSE_CONTROLS = [
+  {
+    selector: "JSXOpeningElement[name.name=/^(button|select|textarea)$/]",
+    message: CONTROL_MESSAGE,
+  },
+  {
+    // A hidden input carries a form value and has no height
+    selector:
+      "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value='hidden']))",
+    message: CONTROL_MESSAGE,
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name=/^App(Button|Input|Select)$/] > JSXAttribute[name.name='className'] Literal[value=/(^|\\s|:)!?(h|min-h|max-h|size)-/]",
+    message:
+      "AppButton, AppInput and AppSelect own their height (44px); size the layout around them.",
+  },
+];
+
 const noRestrictedSyntax = defineRule({
   meta: {
     type: "suggestion",

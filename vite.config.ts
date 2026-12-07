@@ -1,6 +1,11 @@
 import { defineConfig } from "vite-plus";
 
-import { CLIPBOARD_MESSAGE, HARD_CODED_TEXT, RESTRICTED_SYNTAX } from "./scripts/lint-plugin.mjs";
+import {
+  CLIPBOARD_MESSAGE,
+  HARD_CODED_TEXT,
+  HOUSE_CONTROLS,
+  RESTRICTED_SYNTAX,
+} from "./scripts/lint-plugin.mjs";
 
 const SHADCN_MESSAGE = "Use app-* wrappers from @/components/app-*";
 const SHADCN_IMPORT_BAN = { name: "@/components/ui", message: SHADCN_MESSAGE };
@@ -409,6 +414,18 @@ export default defineConfig({
         files: ["src/**/*.tsx"],
         rules: {
           "local/no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX, ...HARD_CODED_TEXT],
+        },
+      },
+      {
+        // Pages and features build forms from the app-* wrappers only (scripts/lint-plugin.mjs)
+        files: ["src/app/**/*.tsx", "src/features/**/*.tsx"],
+        rules: {
+          "local/no-restricted-syntax": [
+            "error",
+            ...RESTRICTED_SYNTAX,
+            ...HARD_CODED_TEXT,
+            ...HOUSE_CONTROLS,
+          ],
         },
       },
       {

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 
+import { AppButton } from "@/components/app-button";
 import { ROUTES } from "@/const/routes";
 import { type LocalCopy, localVideos } from "@/features/music/api/local-copy-store";
 import { VideoCard } from "@/features/music/components/search-results";
@@ -45,16 +46,17 @@ const CopyLine = ({ copy }: { copy: LocalCopy }) => {
               share: copy.size ? copy.stored / copy.size : 0,
             })}
       </span>
-      <button
+      <AppButton
         type="button"
         aria-label={t("music.removeFromDevice", { title: copy.title, kind: copy.kind })}
         onClick={() => {
           void removeLocalCopy(copy);
         }}
-        className="text-muted-foreground underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+        variant="ghost"
+        className="text-muted-foreground underline"
       >
         {t("music.remove")}
-      </button>
+      </AppButton>
     </p>
   );
 };

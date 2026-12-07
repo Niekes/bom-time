@@ -46,7 +46,6 @@ export const SavedVideosPanel = ({ folderId }: { folderId?: string }) => {
           />
           <AppButton
             variant="ghost"
-            size="sm"
             className="justify-self-start"
             disabled={setSaved.isPending}
             aria-label={t("music.removeSavedVideo", { title: entry.title })}

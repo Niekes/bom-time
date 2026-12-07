@@ -150,6 +150,8 @@ const useLoad = (
     let cancelled = false;
     // The video before plays on until this one loads; its position is not this one's Progress
     if (!element.paused) element.pause();
+    // A pause during the last load turned the autoplay attribute off; this video starts by itself again
+    element.toggleAttribute("autoplay", true);
     // Without the saved position the video starts at 0; Offline, the one kept on the phone
     fetchSavedProgress(videoId)
       .then(async (saved) => saved ?? (await keptProgress(videoId).catch(() => null)))
@@ -162,6 +164,8 @@ const useLoad = (
         if (cancelled) return;
         setLocal(local === true);
         loaded(videoId);
+        // Paused and played again during the load: the autoplay attribute may no longer start it
+        if (element.autoplay && element.paused) void element.play().catch(() => undefined);
       })
       .catch((error: unknown) => {
         if (!cancelled)
@@ -205,6 +209,8 @@ type Props = {
   onSkip?: ((step: 1 | -1) => boolean) | undefined;
   /** Hands out the <video> while it is on the page, for controls elsewhere (the mini bar) */
   onElement?: ((element: HTMLVideoElement | null) => void) | undefined;
+  /** Whether this video is still loading, until it is in or its load failed */
+  onLoading?: ((loading: boolean) => void) | undefined;
 };
 
 type Track = Parameters<typeof useMediaSession>[1];
@@ -339,12 +345,21 @@ const useStream = (
   const player = useShakaPlayer(container, video, locale, setFailed);
   const { loads, loaded } = useLoads();
   useCaptions(player, videoId, meta?.captions, loads);
-  const loading = { fail: setFailed, loaded, setLocal };
+  // A load that worked ends the failure before, so a failed video tried again shows its load
+  const done = useCallback(
+    (id: string) => {
+      setFailed(null);
+      loaded(id);
+    },
+    [loaded],
+  );
+  const loading = { fail: setFailed, loaded: done, setLocal };
   return {
     player,
     local,
     load: loading,
     showsFailure: failedNow(failed, videoId, meta),
+    pending: loads.videoId !== videoId && failed !== videoId && failed !== PLAYER_FAILED,
   };
 };
 
@@ -353,12 +368,27 @@ const useStream = (
  * browser's own fullscreen player (iOS); shaka's menu gets the same captions. A new video
  * loads into the same <video> and player.
  */
-export const MusicPlayer = ({ videoId, video: meta, segments, onSkip, onElement }: Props) => {
+export const MusicPlayer = ({
+  videoId,
+  video: meta,
+  segments,
+  onSkip,
+  onElement,
+  onLoading,
+}: Props) => {
   const t = useTranslations();
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const { player, local, load, showsFailure } = useStream(container, video, { videoId, meta });
+  const { player, local, load, showsFailure, pending } = useStream(container, video, {
+    videoId,
+    meta,
+  });
   useAroundPlayback(video, videoId, meta, { onSkip, onElement });
+  useEffect(() => {
+    onLoading?.(pending);
+    // Gone (the video cannot play): nothing loads
+    return () => onLoading?.(false);
+  }, [onLoading, pending]);
 
   return (
     <>
@@ -367,7 +397,7 @@ export const MusicPlayer = ({ videoId, video: meta, segments, onSkip, onElement 
       <div hidden={showsFailure}>
         <div
           ref={container}
-          className="relative aspect-video w-full overflow-hidden rounded-md bg-black bg-cover bg-center"
+          className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black bg-cover bg-center"
           style={{ backgroundImage: `url(${videoThumbnail(videoId)})` }}
         >
           <CaptionedVideo

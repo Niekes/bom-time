@@ -73,6 +73,10 @@
     color-scheme: light;
   }
   --radius: 1rem;
+  /* The tab bar's bottom edge sits on the safe area, 16px up where there is none; it is 4rem tall.
+     Everything kept clear of it (content, mini bar, Update bar) stacks on --tabbar-space */
+  --tabbar-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+  --tabbar-space: calc(var(--tabbar-bottom) + 4rem);
   /* tweakcn Meta Mask Geist theme (colours and radius): deep purple and orange on warm white.
      Each colour is light-dark(light, dark). Light muted-foreground and destructive are darkened, dark
      primary and destructive lightened, from the theme to keep text at WCAG AA 4.5:1. */
@@ -110,7 +114,7 @@
   }
   /* The tab bar covers the bottom: scroll focused elements clear of it */
   html {
-    @apply scroll-pb-[calc(5rem+env(safe-area-inset-bottom,0px))];
+    @apply scroll-pb-(--tabbar-space);
   }
   body {
     @apply bg-background text-foreground;

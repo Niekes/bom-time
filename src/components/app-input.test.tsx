@@ -17,3 +17,11 @@ describe("AppInput", () => {
     expect(screen.getByLabelText("Email").id).toBe("email-field");
   });
 });
+
+describe("AppInput height", () => {
+  it("is 44px high, like the button beside it", () => {
+    render(<AppInput label="Name" />);
+
+    expect(screen.getByLabelText("Name").className).toMatch(/\bh-11\b/);
+  });
+});
