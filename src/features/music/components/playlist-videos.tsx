@@ -24,9 +24,9 @@ export const PlaylistVideos = ({ list, current }: Props) => (
           onClick={() => {
             restartList(list.id);
           }}
-          className="group flex items-center gap-3 rounded-md p-1 aria-[current]:bg-muted"
+          className="group flex items-center gap-3 rounded-xl p-1 aria-[current]:bg-muted"
         >
-          <span className="relative aspect-video w-28 shrink-0 overflow-hidden rounded bg-muted">
+          <span className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-muted">
             {/* unoptimized: Next's optimizer would fetch the proxy without the session cookie */}
             <Image
               src={videoThumbnail(video.videoId)}
