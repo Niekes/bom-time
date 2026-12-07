@@ -16,7 +16,7 @@ import { describe, expect, it } from "vite-plus/test";
 const ROOT = path.resolve(__dirname, "../../..");
 const APP = path.join(ROOT, "src/app");
 // src/proxy.ts requires a session for every page under these
-const GUARDED = ["src/app/dashboard/", "src/app/music/"];
+const GUARDED = ["src/app/(shell)/dashboard/", "src/app/(shell)/music/"];
 // every method Next.js routes to a handler export
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 // better-auth's own handler is the sign-in endpoint, so it is public by design; the build ID

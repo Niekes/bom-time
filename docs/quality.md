@@ -85,7 +85,7 @@ default export and a colocated `page.test.tsx`.
 
 `pnpm gen` scaffolds convention-correct code: `component` creates an `app-*`
 wrapper in `src/components/` with a colocated jsdom test, `feature` creates a
-signed-in page under `src/app/dashboard/` with a colocated test. Templates
+signed-in page under `src/app/(shell)/dashboard/` with a colocated test. Templates
 live in `plop-templates/`; after changing lint rules, generate one of each
 and re-run the gates on the output.
 
