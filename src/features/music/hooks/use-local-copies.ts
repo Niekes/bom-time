@@ -99,6 +99,21 @@ export const keepLocally = ({ videoId, kind, title, author, lengthSeconds }: Loc
   transfers.set(key, { controller, done });
 };
 
+/**
+ * Copies the videos onto this phone one after another, so the server builds one file at a time.
+ * Skips the ones already there and stops once the phone is full.
+ */
+export const keepAllLocally = async (metas: LocalCopyMeta[]) => {
+  for (const meta of metas) {
+    const key = localCopyKey(meta);
+    const copy = state.copies?.find((c) => localCopyKey(c) === key);
+    if (copy && copy.stored === copy.size) continue;
+    keepLocally(meta);
+    await transfers.get(key)?.done;
+    if (state.problems.get(key) === "no-space") return;
+  }
+};
+
 /** Cancels a running transfer and deletes the Local Copy, whole or half. */
 export const removeLocalCopy = async (copy: Key) => {
   const key = localCopyKey(copy);

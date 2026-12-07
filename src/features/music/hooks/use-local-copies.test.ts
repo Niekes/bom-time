@@ -119,6 +119,37 @@ describe("keepLocally", () => {
   });
 });
 
+describe("keepAllLocally", () => {
+  const second = { ...META, videoId: "oHg5SJYRHA0", title: "Two" };
+  const third = { ...META, videoId: "aaaaaaaaaaa", title: "Three" };
+
+  it("copies one video after another, passing over one already kept", async () => {
+    const order: string[] = [];
+    store.transfer.mockImplementation((meta) => {
+      order.push((meta as typeof META).videoId);
+      return Promise.resolve("done");
+    });
+    store.listLocalCopies.mockResolvedValueOnce([{ ...second, stored: 5, size: 5 }]);
+    const { result } = renderHook(() => hooks.useLocalCopies());
+    await waitFor(() => {
+      expect(result.current.copies).toHaveLength(1);
+    });
+
+    await act(() => hooks.keepAllLocally([META, second, third]));
+
+    expect(order).toEqual([META.videoId, third.videoId]);
+  });
+
+  it("stops once the phone is full", async () => {
+    store.transfer.mockResolvedValueOnce("no-space");
+    renderHook(() => hooks.useLocalCopies());
+
+    await act(() => hooks.keepAllLocally([META, second]));
+
+    expect(store.transfer).toHaveBeenCalledOnce();
+  });
+});
+
 describe("a transfer that stops", () => {
   it("deletes a copy that does not fit", async () => {
     store.transfer.mockResolvedValueOnce("no-space");

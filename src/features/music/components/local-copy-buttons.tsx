@@ -18,6 +18,9 @@ const noSubscription = () => () => {};
 const canKeep = () =>
   typeof FileSystemFileHandle !== "undefined" && "createWritable" in FileSystemFileHandle.prototype;
 
+/** Whether this browser can keep Local Copies; never on the server. */
+export const useCanKeepLocally = () => useSyncExternalStore(noSubscription, canKeep, () => false);
+
 const BUTTON =
   "rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2";
 
@@ -76,7 +79,7 @@ const LocalCopyButton = ({ video, size }: Props) => {
 
 /** The playing video's Local Copy, where the browser can keep files (ADR 0011). */
 export const LocalCopyButtons = ({ video }: { video: Video }) => {
-  const supported = useSyncExternalStore(noSubscription, canKeep, () => false);
+  const supported = useCanKeepLocally();
   const downloads = useDownloads(video.videoId, supported);
   if (!supported || !downloads.data) return null;
   const { audio } = downloads.data;
