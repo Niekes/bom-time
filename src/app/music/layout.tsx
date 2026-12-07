@@ -19,7 +19,11 @@ const MusicLayout = ({ children }: { children: ReactNode }) => {
   const t = useTranslations();
   return (
     <DashboardLayout>
-      <nav aria-label={t("nav.musicSections")} className="flex gap-6 border-b px-4">
+      {/* Stays right under the status bar, opaque, so scrolled content never shows through */}
+      <nav
+        aria-label={t("nav.musicSections")}
+        className="sticky top-[env(safe-area-inset-top,0px)] z-10 flex gap-6 border-b bg-background px-4"
+      >
         {TABS.map(({ href, label }) => (
           <AppNavLink
             key={href}
