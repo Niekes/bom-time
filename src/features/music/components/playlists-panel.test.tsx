@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { PlaylistsPanel } from "@/features/music/components/playlists-panel";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
+stubDialog();
+// Says yes in the question that opened
+const confirm = async (name: string) => {
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name }));
+};
 // The folder picker asks for the user's Folders (none); every other call gets the next queued answer
 const queued: Promise<Response>[] = [];
 fetchMock.mockImplementation((url) =>
@@ -38,7 +44,10 @@ const showList = () =>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <IntlWrapper>{children}</IntlWrapper>
+        <IntlWrapper>
+          {children}
+          <AppToast />
+        </IntlWrapper>
       </QueryClientProvider>
     ),
   });
@@ -49,7 +58,7 @@ afterEach(() => {
 });
 
 describe("PlaylistsPanel", () => {
-  it("lists the Saved Playlists in the order saved, each opening its page, marks one that no longer loads, and removes one", async () => {
+  it("lists the Saved Playlists in the order saved, each opening its page, marks one that no longer loads, and removes one after asking", async () => {
     queued.push(answer([NEWEST, OLDER]), answer({ ok: true }), answer([OLDER]));
 
     showList();
@@ -63,11 +72,31 @@ describe("PlaylistsPanel", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "„Newest“ aus deinen Playlists entfernen" }),
     );
+    await confirm("Entfernen");
 
     await screen.findByText("Older");
     expect(screen.queryByText("Newest")).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith(`/api/music/playlists/${NEWEST.playlistId}`, {
       method: "DELETE",
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Playlist entfernt");
+    });
+  });
+
+  it("says so when a playlist cannot be removed", async () => {
+    queued.push(answer([NEWEST]), answer({}, 500));
+
+    showList();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "„Newest“ aus deinen Playlists entfernen" }),
+    );
+    await confirm("Entfernen");
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe(
+        "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      );
     });
   });
 

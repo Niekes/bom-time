@@ -176,6 +176,28 @@ export const keepAllLocally = async (metas: LocalCopyMeta[]) => {
   enqueue(missing.filter((meta) => state.running.has(localCopyKey(meta))));
 };
 
+/**
+ * Resolves once none of the copies is running any more: true when every one is kept or the
+ * server cannot build it, false when one failed or did not fit.
+ */
+export const whenKept = (metas: Key[]) =>
+  new Promise<boolean>((resolve) => {
+    const keys = metas.map(localCopyKey);
+    const check = () => {
+      if (keys.some((key) => state.running.has(key))) return;
+      listeners.delete(check);
+      resolve(
+        metas.every(
+          (meta) =>
+            isKept(state.copies ?? [], meta.videoId) ||
+            state.problems.get(localCopyKey(meta)) === "unavailable",
+        ),
+      );
+    };
+    listeners.add(check);
+    check();
+  });
+
 /** Cancels a running transfer and deletes the Local Copy, whole or half. */
 export const removeLocalCopy = async (copy: Key) => {
   const key = localCopyKey(copy);

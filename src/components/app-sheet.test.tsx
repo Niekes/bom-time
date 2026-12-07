@@ -28,6 +28,12 @@ describe("AppSheet", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("holds its own toast, since the page's is behind the modal", () => {
+    render(sheet(true));
+
+    expect(screen.getByRole("dialog").querySelector("output")).toBeTruthy();
+  });
+
   it("reports a close the browser makes itself (Escape, back gesture)", () => {
     render(sheet(true));
 

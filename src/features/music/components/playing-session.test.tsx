@@ -7,7 +7,7 @@ import type { PlayingData } from "@/features/music/types/playing";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { Video } from "@/features/music/types/video";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
-import { stubDialog } from "@/lib/test-dialog";
+import { stubDialog } from "@/features/music/utils/test-overlays";
 
 const { player } = vi.hoisted(() => ({
   player: {

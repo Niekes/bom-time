@@ -1,20 +1,23 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { LocalCopies } from "@/features/music/hooks/use-local-copies";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { AppToast } from "@/features/music/utils/test-overlays";
 
 const local = vi.hoisted(() => ({
   state: { copies: [], running: new Set(), problems: new Map() } as LocalCopies,
   keepAllLocally: vi.fn<(metas: unknown[]) => Promise<void>>(() => Promise.resolve()),
+  whenKept: vi.fn<(metas: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
 }));
 vi.mock("@/features/music/hooks/use-local-copies", async (original) => ({
   // The real checks, so a test can take the browser's file support away
   ...(await original<typeof import("@/features/music/hooks/use-local-copies")>()),
   useLocalCopies: () => local.state,
   keepAllLocally: local.keepAllLocally,
+  whenKept: local.whenKept,
 }));
 
 const { KeepPlaylistButton } = await import("@/features/music/components/keep-playlist-button");
@@ -33,7 +36,13 @@ const kept = (videoId: string) => ({
   size: 5,
 });
 const show = (videos = VIDEOS) =>
-  render(<KeepPlaylistButton videos={videos} />, { wrapper: IntlWrapper });
+  render(
+    <>
+      <KeepPlaylistButton videos={videos} />
+      <AppToast />
+    </>,
+    { wrapper: IntlWrapper },
+  );
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -52,7 +61,21 @@ afterEach(() => {
 });
 
 describe("KeepPlaylistButton", () => {
-  it("keeps every video's sound, each video once", () => {
+  it("says when a copy stopped short; the note below says why", async () => {
+    local.whenKept.mockResolvedValueOnce(false);
+    show();
+
+    fireEvent.click(screen.getByRole("button", { name: "Alle aufs Gerät" }));
+
+    await waitFor(() => {
+      expect(local.whenKept).toHaveBeenCalledOnce();
+    });
+    expect(screen.getByRole("status").textContent).toBe(
+      "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    );
+  });
+
+  it("keeps every video's sound, each video once, and says so once all are there", async () => {
     show([...VIDEOS, VIDEOS[0] as (typeof VIDEOS)[0]]);
 
     fireEvent.click(screen.getByRole("button", { name: "Alle aufs Gerät" }));
@@ -61,6 +84,9 @@ describe("KeepPlaylistButton", () => {
       { ...VIDEOS[0], kind: "audio" },
       { ...VIDEOS[1], kind: "audio" },
     ]);
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Alles ist auf dem Gerät");
+    });
   });
 
   it("counts the videos kept while it runs, and says when all are there", () => {
@@ -76,7 +102,7 @@ describe("KeepPlaylistButton", () => {
 
     local.state = { ...local.state, copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")] };
     rerender(<KeepPlaylistButton videos={VIDEOS} />);
-    expect(screen.getByText("Alles ist auf dem Gerät")).toBeTruthy();
+    expect(screen.getByText("Alles ist auf dem Gerät", { selector: "p" })).toBeTruthy();
   });
 });
 
@@ -89,7 +115,7 @@ describe("KeepPlaylistButton: done and stopped", () => {
     };
     show();
 
-    expect(screen.getByText("Alles ist auf dem Gerät")).toBeTruthy();
+    expect(screen.getByText("Alles ist auf dem Gerät", { selector: "p" })).toBeTruthy();
     expect(screen.getByText("1 Video ist nicht verfügbar und bleibt weg.")).toBeTruthy();
   });
 

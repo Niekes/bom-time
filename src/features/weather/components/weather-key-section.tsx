@@ -4,11 +4,13 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AppButton } from "@/components/app-button";
+import { AppConfirm } from "@/components/app-confirm";
 import { AppInput } from "@/components/app-input";
 import { AppList, AppListItem } from "@/components/app-list";
 import { AppSection } from "@/components/app-section";
 import { useSetWeatherKey } from "@/features/weather/api/use-weather";
 import { formText } from "@/lib/forms";
+import { toastWhen } from "@/lib/toast";
 
 // What a failed save says; a malformed key (400) or a refused one says "rejected"
 const ERROR_TEXT: Record<string, "weather.keyFailed" | "weather.limit"> = {
@@ -16,7 +18,7 @@ const ERROR_TEXT: Record<string, "weather.keyFailed" | "weather.limit"> = {
   limit: "weather.limit",
 };
 
-/** A saved key, named but never shown, with replace and remove. */
+/** A saved key, named but never shown, with replace and a remove that asks first. */
 const SavedKey = ({
   disabled,
   onReplace,
@@ -27,6 +29,7 @@ const SavedKey = ({
   onRemove: () => void;
 }) => {
   const t = useTranslations();
+  const [asking, setAsking] = useState(false);
   return (
     <AppList>
       <AppListItem
@@ -40,10 +43,23 @@ const SavedKey = ({
               variant="ghost"
               className="text-destructive"
               disabled={disabled}
-              onClick={onRemove}
+              onClick={() => {
+                setAsking(true);
+              }}
             >
               {t("weather.remove")}
             </AppButton>
+            <AppConfirm
+              open={asking}
+              onClose={() => {
+                setAsking(false);
+              }}
+              onConfirm={onRemove}
+              title={t("weather.removeKeyTitle")}
+              text={t("weather.removeKeyText")}
+              confirmLabel={t("weather.remove")}
+              cancelLabel={t("nav.cancel")}
+            />
           </>
         }
       />
@@ -102,12 +118,21 @@ export const WeatherKeySection = ({ saved: initial }: { saved: boolean }) => {
   const save = useSetWeatherKey();
 
   const submit = (key: string | null) => {
-    save.mutate(key, {
-      onSuccess: (answer) => {
+    const removing = key === null;
+    const saving = save.mutateAsync(key);
+    saving.then(
+      (answer) => {
         setSaved(answer.saved);
         setReplacing(false);
       },
-    });
+      // A failed save says why at the form; a failed removal through the toast
+      () => undefined,
+    );
+    toastWhen(
+      saving,
+      t(removing ? "toast.keyRemoved" : "toast.keySaved"),
+      removing ? t("toast.failed") : undefined,
+    );
   };
   const replace = (on: boolean) => () => {
     save.reset();
@@ -131,7 +156,7 @@ export const WeatherKeySection = ({ saved: initial }: { saved: boolean }) => {
           onCancel={replacing ? replace(false) : undefined}
         />
       )}
-      {save.isError && (
+      {save.isError && save.variables !== null && (
         <p role="alert" className="mt-2 text-sm text-destructive">
           {t(ERROR_TEXT[save.error.message] ?? "weather.keyRejected")}
         </p>
