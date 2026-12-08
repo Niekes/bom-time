@@ -110,5 +110,9 @@ describe("HistoryPanel: failures", () => {
     render(<HistoryPanel />, { wrapper });
 
     expect((await screen.findByRole("alert")).textContent).toMatch(/Verlauf konnte nicht geladen/);
+
+    fetchMock.mockResolvedValue(Response.json([entry("dQw4w9WgXcQ", "Never Gonna Give You Up")]));
+    fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByText("Never Gonna Give You Up")).toBeTruthy();
   });
 });

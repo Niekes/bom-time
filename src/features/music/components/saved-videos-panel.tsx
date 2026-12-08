@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { useSavedVideos } from "@/features/music/api/use-saved-videos";
 import { KeepPlaylistButton } from "@/features/music/components/keep-playlist-button";
+import { LoadFailed } from "@/features/music/components/load-failed";
 import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { VideoCard } from "@/features/music/components/search-results";
 import { VideoGridSkeleton } from "@/features/music/components/skeletons";
@@ -18,7 +19,7 @@ export const SavedVideosPanel = () => {
   const list = useSavedVideos();
 
   if (list.isPending) return <VideoGridSkeleton />;
-  if (!list.data) return <p role="alert">{t("music.savedVideosFailed")}</p>;
+  if (!list.data) return <LoadFailed message={t("music.savedVideosFailed")} retry={list.refetch} />;
   if (list.data.length === 0) return <p>{t("music.savedVideosEmpty")}</p>;
   return (
     <>
