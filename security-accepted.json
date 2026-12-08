@@ -46,5 +46,11 @@
       "count": 1,
       "reason": "The one fetch to a Cover source (docs/adr/0022): searches go to the fixed hosts itunes.apple.com and musicbrainz.org, and the only artwork addresses stored and fetched are https://is*-ssl.mzstatic.com/…/600x600bb.jpg (rewritten from a regex-checked …/100x100bb.jpg) or coverartarchive.org/release-group/<zod-checked uuid>/front-500, so a browser cannot pick the destination"
     }
+  },
+  "scripts/bench-start-time.mjs": {
+    "ssrf": {
+      "count": 2,
+      "reason": "Owner-run dev tool for Start Time (docs/perf/streaming-baseline.md): every fetch goes through allowed(), which admits only the hosts of INVIDIOUS_URL, SPONSORBLOCK_URL, APP_URL and *.googlevideo.com"
+    }
   }
 }

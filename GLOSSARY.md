@@ -153,6 +153,13 @@ at its end; a single video, a search result or one from history just stops.
 in the order they are listed. It keeps going in **Audio-only mode** with the phone locked.
 _Avoid_: continuous play, recommendations
 
+**Start Time**:
+How long it takes from a video becoming **Playing**, by a tap or by **Autoplay**
+going on to the next one, until its sound is heard. The first play of a video
+waits longer than playing it again soon after; a **Local Copy** waits for no
+network.
+_Avoid_: loading time, buffering, latency (each names only part of the wait)
+
 **Up Next**:
 The next few videos **Autoplay** will play, shown on the **Playing** screen.
 Only shown, never edited.
