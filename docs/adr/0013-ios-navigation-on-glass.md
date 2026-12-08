@@ -37,6 +37,8 @@ through it.
   behind a strip of glass; on a subpage behind the navbar, whose Konsta blur
   already reaches up under the status bar. A strip there too stacked a
   second, hard-edged blur over the navbar's soft one, right above the title.
+  Konsta's own blur there is only 2px, so `AppNavbar` gives its background
+  the glass's blur, faded out at the bottom like Konsta's, with no hard edge.
 - The mini bar floats above the tab bar with a gap the page shows through,
   as in Apple Music.
 
