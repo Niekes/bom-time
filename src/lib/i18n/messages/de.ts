@@ -131,6 +131,10 @@ export const de = {
     playlistKept: "Alles ist auf dem Gerät",
     noSpace: "Auf dem Gerät ist nicht genug Platz.",
     keepFailed: "Das Laden aufs Gerät hat nicht geklappt. Tippe noch einmal.",
+    stopKeeping: "Nicht mehr aufs Gerät",
+    stopKeepingTitle: "Nicht mehr auf dem Gerät behalten?",
+    stopKeepingText:
+      "Die Videos dieser Liste werden vom Gerät gelöscht, außer denen, die eine andere Liste noch behält. Neue Videos kommen nicht mehr dazu.",
     playingFromDevice: "Spielt vom Gerät",
     onDeviceTitle: "Auf dem Gerät",
     onDeviceEmpty:

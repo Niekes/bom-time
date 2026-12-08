@@ -1,25 +1,27 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useState } from "react";
 
 import { AppButton } from "@/components/app-button";
+import { AppConfirm } from "@/components/app-confirm";
 import {
   type LocalCopy,
   localCopyKey,
   type LocalCopyMeta,
 } from "@/features/music/api/local-copy-store";
+import { adoptList, keepList, stopKeeping, useIsKept } from "@/features/music/hooks/kept-lists";
 import {
   isKept,
-  keepAllLocally,
   type LocalCopies,
   useCanKeepLocally,
   useLocalCopies,
   whenKept,
 } from "@/features/music/hooks/use-local-copies";
 import type { PlaylistVideo } from "@/features/music/types/playlist";
-import { showToast } from "@/lib/toast";
+import { showToast, toastWhen } from "@/lib/toast";
 
-type Props = { videos: (PlaylistVideo & { author: string })[] };
+type Props = { listId: string; videos: (PlaylistVideo & { author: string })[] };
 
 // Where the list's copies are: kept counts either kind, the rest by why they stopped
 const statusOf = (
@@ -62,25 +64,60 @@ const KeepNotes = ({ status }: { status: ReturnType<typeof statusOf> }) => {
   );
 };
 
-/**
- * Keeps every video of a list (a Playlist or the Favourites) on this phone as a sound Local Copy
- * (ADR 0011, 0015, 0019): each video once, and kept once every video the server can build is there.
- */
-export const KeepPlaylistButton = ({ videos }: Props) => {
+/** Stops keeping the list on this phone, after asking: its copies go unless another Kept List holds them. */
+const StopKeepingButton = ({ listId }: { listId: string }) => {
   const t = useTranslations();
-  const supported = useCanKeepLocally();
-  const local = useLocalCopies();
-  if (!supported || local.copies === null || videos.length === 0) return null;
-  const metas = [
-    ...new Map(
-      videos.map((video) => [video.videoId, { ...video, kind: "audio" as const }]),
-    ).values(),
-  ];
-  const status = statusOf(metas, local.copies, local);
-  const total = metas.length;
+  const [asking, setAsking] = useState(false);
   return (
     <>
-      {status.kept + status.unavailable === total ? (
+      <AppButton
+        type="button"
+        variant="ghost"
+        className="text-muted-foreground underline"
+        onClick={() => {
+          setAsking(true);
+        }}
+      >
+        {t("music.stopKeeping")}
+      </AppButton>
+      <AppConfirm
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onConfirm={() => {
+          toastWhen(stopKeeping(listId), t("toast.removedFromDevice"), t("toast.failed"));
+        }}
+        title={t("music.stopKeepingTitle")}
+        text={t("music.stopKeepingText")}
+        confirmLabel={t("music.delete")}
+        cancelLabel={t("nav.cancel")}
+      />
+    </>
+  );
+};
+
+type ControlsProps = {
+  listId: string;
+  metas: LocalCopyMeta[];
+  copies: LocalCopy[];
+  local: LocalCopies;
+};
+
+const KeepControls = ({ listId, metas, copies, local }: ControlsProps) => {
+  const t = useTranslations();
+  const kept = useIsKept(listId);
+  const status = statusOf(metas, copies, local);
+  const total = metas.length;
+  const whole = status.kept + status.unavailable === total;
+  // A list already wholly on the phone (kept before Kept Lists) becomes one (ADR 0026)
+  useEffect(() => {
+    if (whole && kept === false) void adoptList(listId, metas);
+  }, [whole, kept, listId, metas]);
+  return (
+    <>
+      {/* A stopped list wholly on the phone (another Kept List holds its videos) is kept by a tap */}
+      {whole && kept !== false ? (
         <p className="text-sm text-muted-foreground">{t("music.playlistKept")}</p>
       ) : (
         <AppButton
@@ -88,10 +125,10 @@ export const KeepPlaylistButton = ({ videos }: Props) => {
           disabled={status.busy}
           onClick={() => {
             // A failure also says why below the button (KeepNotes)
-            void keepAllLocally(metas)
+            void keepList(listId, metas)
               .then(() => whenKept(metas))
-              .then((kept) => {
-                showToast(t(kept ? "toast.kept" : "toast.failed"));
+              .then((done) => {
+                showToast(t(done ? "toast.kept" : "toast.failed"));
               });
           }}
           variant="outline"
@@ -101,7 +138,28 @@ export const KeepPlaylistButton = ({ videos }: Props) => {
             : t("music.keepPlaylist")}
         </AppButton>
       )}
+      {kept === true && <StopKeepingButton listId={listId} />}
       <KeepNotes status={status} />
     </>
   );
+};
+
+/**
+ * Keeps a list (a Playlist or the Favourites) on this phone as a Kept List of sound Local Copies
+ * (ADR 0011, 0015, 0019, 0026): each video once, and kept once every video the server can build
+ * is there. A Kept List can be stopped here.
+ */
+export const KeepPlaylistButton = ({ listId, videos }: Props) => {
+  const supported = useCanKeepLocally();
+  const local = useLocalCopies();
+  const metas = useMemo(
+    () => [
+      ...new Map(
+        videos.map((video) => [video.videoId, { ...video, kind: "audio" as const }]),
+      ).values(),
+    ],
+    [videos],
+  );
+  if (!supported || local.copies === null || videos.length === 0) return null;
+  return <KeepControls listId={listId} metas={metas} copies={local.copies} local={local} />;
 };

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { ROUTES } from "@/const/routes";
+import { markPlaying, playingCopy } from "@/features/music/api/kept-list-store";
 import { playableCopy } from "@/features/music/api/local-copy-store";
 import { SkipNotice } from "@/features/music/components/skip-notice";
 import { useMediaSession } from "@/features/music/hooks/use-media-session";
@@ -211,6 +212,8 @@ const useLoad = (
       .catch(() => null)
       .then((copy) => {
         if (cancelled) return;
+        // Noted before it loads, so a Kept List check leaves the copy about to play (ADR 0026)
+        markPlaying(copy ? videoId : null);
         player.configure("manifest.disableVideo", true);
         return loadVideo(player, videoId, copy);
       })
@@ -229,6 +232,7 @@ const useLoad = (
       });
     return () => {
       cancelled = true;
+      if (playingCopy() === videoId) markPlaying(null);
     };
   }, [video, player, videoId, fail, loaded, setLocal]);
 };

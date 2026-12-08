@@ -2,13 +2,14 @@
 
 import { useTranslations } from "next-intl";
 
+import { SAVED_VIDEOS_LIST } from "@/features/music/api/saved-videos-input";
 import { useSavedVideos } from "@/features/music/api/use-saved-videos";
 import { KeepPlaylistButton } from "@/features/music/components/keep-playlist-button";
 import { LoadFailed } from "@/features/music/components/load-failed";
 import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { VideoCard } from "@/features/music/components/search-results";
 import { VideoGridSkeleton } from "@/features/music/components/skeletons";
-import { SAVED_VIDEOS_LIST, videoThumbnail } from "@/features/music/utils/paths";
+import { videoThumbnail } from "@/features/music/utils/paths";
 
 /**
  * The user's Favourites, newest first, each with its heart to unmark it; playing one plays the
@@ -24,7 +25,7 @@ export const SavedVideosPanel = () => {
   return (
     <>
       <div className="mb-6 flex flex-wrap gap-2">
-        <KeepPlaylistButton videos={list.data} />
+        <KeepPlaylistButton listId={SAVED_VIDEOS_LIST} videos={list.data} />
       </div>
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {list.data.map((entry) => (

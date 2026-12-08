@@ -10,6 +10,7 @@ import { ROUTES } from "@/const/routes";
 import { type LocalCopy, localVideos } from "@/features/music/api/local-copy-store";
 import { VideoCard } from "@/features/music/components/search-results";
 import { VideoGridSkeleton } from "@/features/music/components/skeletons";
+import { holds, useKeptLists } from "@/features/music/hooks/kept-lists";
 import { removeLocalCopy, useLocalCopies } from "@/features/music/hooks/use-local-copies";
 import { formatBytes } from "@/features/music/utils/bytes";
 import { queryKeys } from "@/lib/query-keys";
@@ -35,11 +36,15 @@ const StorageLine = ({ count }: { count: number }) => {
   );
 };
 
-/** One Local Copy of a video: its kind and size (or how far it is), and a delete button. */
+/**
+ * One Local Copy of a video: its kind and size (or how far it is), and a delete button unless a
+ * Kept List holds it (only stopping that list deletes it, ADR 0026).
+ */
 const CopyLine = ({ copy }: { copy: LocalCopy }) => {
   const t = useTranslations();
   const format = useFormatter();
   const [asking, setAsking] = useState(false);
+  const held = holds(useKeptLists(), copy.videoId);
   return (
     // A <div>: the dialog inside may not sit in a <p>
     <div className="flex items-center gap-3 text-sm">
@@ -51,17 +56,19 @@ const CopyLine = ({ copy }: { copy: LocalCopy }) => {
               share: copy.size ? copy.stored / copy.size : 0,
             })}
       </span>
-      <AppButton
-        type="button"
-        aria-label={t("music.removeFromDevice", { title: copy.title, kind: copy.kind })}
-        onClick={() => {
-          setAsking(true);
-        }}
-        variant="ghost"
-        className="text-muted-foreground underline"
-      >
-        {t("music.remove")}
-      </AppButton>
+      {!held && (
+        <AppButton
+          type="button"
+          aria-label={t("music.removeFromDevice", { title: copy.title, kind: copy.kind })}
+          onClick={() => {
+            setAsking(true);
+          }}
+          variant="ghost"
+          className="text-muted-foreground underline"
+        >
+          {t("music.remove")}
+        </AppButton>
+      )}
       <AppConfirm
         open={asking}
         onClose={() => {

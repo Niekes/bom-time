@@ -5,19 +5,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import type { LocalCopies } from "@/features/music/hooks/use-local-copies";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
-import { AppToast } from "@/features/music/utils/test-overlays";
+import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
+
+stubDialog();
 
 const local = vi.hoisted(() => ({
   state: { copies: [], running: new Set(), problems: new Map() } as LocalCopies,
-  keepAllLocally: vi.fn<(metas: unknown[]) => Promise<void>>(() => Promise.resolve()),
   whenKept: vi.fn<(metas: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
 }));
 vi.mock("@/features/music/hooks/use-local-copies", async (original) => ({
   // The real checks, so a test can take the browser's file support away
   ...(await original<typeof import("@/features/music/hooks/use-local-copies")>()),
   useLocalCopies: () => local.state,
-  keepAllLocally: local.keepAllLocally,
   whenKept: local.whenKept,
+}));
+
+const lists = vi.hoisted(() => ({
+  kept: false as boolean | null,
+  keepList: vi.fn<(id: string, metas: unknown[]) => Promise<void>>(() => Promise.resolve()),
+  adoptList: vi.fn<(id: string, metas: unknown[]) => Promise<void>>(() => Promise.resolve()),
+  stopKeeping: vi.fn<(id: string) => Promise<void>>(() => Promise.resolve()),
+}));
+vi.mock("@/features/music/hooks/kept-lists", () => ({
+  useIsKept: () => lists.kept,
+  keepList: lists.keepList,
+  adoptList: lists.adoptList,
+  stopKeeping: lists.stopKeeping,
 }));
 
 const { KeepPlaylistButton } = await import("@/features/music/components/keep-playlist-button");
@@ -38,7 +51,7 @@ const kept = (videoId: string) => ({
 const show = (videos = VIDEOS) =>
   render(
     <>
-      <KeepPlaylistButton videos={videos} />
+      <KeepPlaylistButton listId="PL1" videos={videos} />
       <AppToast />
     </>,
     { wrapper: IntlWrapper },
@@ -52,6 +65,7 @@ beforeEach(() => {
     },
   );
   local.state = { copies: [], running: new Set(), problems: new Map() };
+  lists.kept = false;
 });
 
 afterEach(() => {
@@ -80,7 +94,7 @@ describe("KeepPlaylistButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Alle aufs Gerät" }));
 
-    expect(local.keepAllLocally).toHaveBeenCalledWith([
+    expect(lists.keepList).toHaveBeenCalledWith("PL1", [
       { ...VIDEOS[0], kind: "audio" },
       { ...VIDEOS[1], kind: "audio" },
     ]);
@@ -101,8 +115,65 @@ describe("KeepPlaylistButton", () => {
     expect(button.disabled).toBe(true);
 
     local.state = { ...local.state, copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")] };
-    rerender(<KeepPlaylistButton videos={VIDEOS} />);
+    lists.kept = true;
+    rerender(<KeepPlaylistButton listId="PL1" videos={VIDEOS} />);
     expect(screen.getByText("Alles ist auf dem Gerät", { selector: "p" })).toBeTruthy();
+  });
+});
+
+describe("KeepPlaylistButton: a Kept List", () => {
+  it("makes a list already wholly on the phone a Kept List", () => {
+    local.state = {
+      copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")],
+      running: new Set(),
+      problems: new Map(),
+    };
+    show();
+
+    expect(lists.adoptList).toHaveBeenCalledWith("PL1", [
+      { ...VIDEOS[0], kind: "audio" },
+      { ...VIDEOS[1], kind: "audio" },
+    ]);
+  });
+
+  it("waits to take a list up until it can tell whether this phone keeps it", () => {
+    local.state = {
+      copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")],
+      running: new Set(),
+      problems: new Map(),
+    };
+    lists.kept = null;
+    show();
+
+    expect(lists.adoptList).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Nicht mehr aufs Gerät" })).toBeNull();
+  });
+
+  it("offers keeping again a list this phone stopped, though another Kept List holds all its videos", () => {
+    local.state = {
+      copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")],
+      running: new Set(),
+      problems: new Map(),
+    };
+    show();
+
+    fireEvent.click(screen.getByRole("button", { name: "Alle aufs Gerät" }));
+
+    expect(lists.keepList).toHaveBeenCalledWith("PL1", [
+      { ...VIDEOS[0], kind: "audio" },
+      { ...VIDEOS[1], kind: "audio" },
+    ]);
+  });
+
+  it("stops keeping a Kept List after asking", async () => {
+    lists.kept = true;
+    show();
+
+    fireEvent.click(screen.getByRole("button", { name: "Nicht mehr aufs Gerät" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Löschen" }));
+
+    expect(lists.stopKeeping).toHaveBeenCalledWith("PL1");
+    expect(lists.adoptList).not.toHaveBeenCalled();
   });
 });
 
@@ -113,6 +184,7 @@ describe("KeepPlaylistButton: done and stopped", () => {
       running: new Set(),
       problems: new Map([["oHg5SJYRHA0-audio", "unavailable"]]),
     };
+    lists.kept = true;
     show();
 
     expect(screen.getByText("Alles ist auf dem Gerät", { selector: "p" })).toBeTruthy();
@@ -162,7 +234,7 @@ describe("KeepPlaylistButton: nothing to show", () => {
     expect(
       renderToString(
         <IntlWrapper>
-          <KeepPlaylistButton videos={VIDEOS} />
+          <KeepPlaylistButton listId="PL1" videos={VIDEOS} />
         </IntlWrapper>,
       ),
     ).toBe("");

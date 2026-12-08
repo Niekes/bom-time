@@ -1,6 +1,6 @@
 # 0019 — Favourites, a flat Library, and Local Copies only of whole lists
 
-- Status: accepted
+- Status: accepted; Kept Lists follow YouTube since [ADR 0026](0026-kept-lists-follow-youtube.md)
 - Date: 2026-12-07
 
 ## Context

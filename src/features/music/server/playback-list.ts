@@ -1,9 +1,9 @@
 import { CHANNEL_ID_ONLY } from "@/features/music/api/channel-input";
+import { SAVED_VIDEOS_LIST } from "@/features/music/api/saved-videos-input";
 import { getChannelVideos } from "@/features/music/server/channel";
 import { getPlaylist } from "@/features/music/server/playlist";
 import { listSavedVideos } from "@/features/music/server/saved-videos";
 import type { PlaybackList, PlaylistVideo } from "@/features/music/types/playlist";
-import { SAVED_VIDEOS_LIST } from "@/features/music/utils/paths";
 
 const toVideo = ({ videoId, title, lengthSeconds }: PlaylistVideo) => ({
   videoId,

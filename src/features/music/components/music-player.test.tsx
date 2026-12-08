@@ -66,7 +66,15 @@ const { playableCopy, keptProgress, keepProgress } = vi.hoisted(() => ({
   keptProgress: vi.fn<() => Promise<{ position: number; duration: number } | null>>(),
   keepProgress: vi.fn<(videoId: string, body: unknown) => Promise<void>>(),
 }));
+// Which video plays from its Local Copy, as the store notes it
+const marked = vi.hoisted(() => ({ videoId: null as string | null }));
 vi.mock("@/features/music/api/local-copy-store", () => ({ playableCopy }));
+vi.mock("@/features/music/api/kept-list-store", () => ({
+  markPlaying: (videoId: string | null) => {
+    marked.videoId = videoId;
+  },
+  playingCopy: () => marked.videoId,
+}));
 vi.mock("@/features/music/api/kept-progress", () => ({ keptProgress, keepProgress }));
 
 // The saved Progress: none, unless a test says otherwise
@@ -817,6 +825,7 @@ describe("MusicPlayer: Local Copy", () => {
 
     expect(await screen.findByText("Spielt vom Gerät")).toBeTruthy();
     expect(shaka.player.load).toHaveBeenCalledWith("blob:copy", 0, "video/mp4");
+    expect(marked.videoId).toBe(ID);
 
     playableCopy.mockRejectedValueOnce(new Error("no storage"));
     rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
@@ -826,6 +835,7 @@ describe("MusicPlayer: Local Copy", () => {
     });
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:copy");
     expect(shaka.player.load).toHaveBeenLastCalledWith(NEXT_MANIFEST, 0);
+    expect(marked.videoId).toBeNull();
   });
 });
 
