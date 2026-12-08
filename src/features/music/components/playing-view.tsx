@@ -63,8 +63,8 @@ const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) 
   );
 };
 
-// Previous and next sit on a filled circle
-const FILLED_CIRCLE = "size-14 bg-secondary hover:bg-secondary/80 [&_svg]:size-5";
+// Previous and next sit on a neutral filled circle: secondary is the theme's orange accent
+const FILLED_CIRCLE = "size-14 bg-muted hover:bg-muted/80 [&_svg]:size-5";
 
 /**
  * Back 10 seconds, previous, play, next and Shuffle (from a Playlist), spread across the width;
