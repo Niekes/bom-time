@@ -29,6 +29,9 @@ const NO_CAPTIONS: Caption[] = [];
 
 type Shaka = Awaited<ReturnType<typeof loadShaka>>["default"];
 type Player = InstanceType<Shaka["Player"]>;
+type Preload = NonNullable<Awaited<ReturnType<Player["preload"]>>>;
+
+const streamUrl = (videoId: string) => `${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`;
 
 // shaka's player with its controls (quality, speed, captions, fullscreen) in the user's language
 const createPlayer = (
@@ -40,6 +43,8 @@ const createPlayer = (
   // Browser fixes (e.g. iOS fullscreen); shaka's own page scan may not have run yet
   shaka.polyfill.installAll();
   const player = new shaka.Player();
+  // Sound only (ADR 0015): two minutes ahead are about 2 MB and ride out a weak network
+  player.configure("streaming.bufferingGoal", 120);
   const ui = new shaka.ui.Overlay(player, container, video);
   ui.getControls()?.getLocalization()?.changeLocale([locale]);
   // useMediaSession owns the lock screen; shaka's own would blank its artwork on every load
@@ -50,20 +55,73 @@ const createPlayer = (
 // The page's one object URL for a Local Copy, replaced by the next load
 let localUrl: string | null = null;
 
+// The page's one Pre-load (glossary): the next video's start, in the player that fetched it, and when
+let preloaded: {
+  player: Player;
+  videoId: string;
+  at: number;
+  preload: Promise<Preload | null>;
+} | null = null;
+
+// YouTube's stream addresses expire after some hours: an older Pre-load is fetched afresh
+const PRELOAD_KEPT_MS = 60 * 60 * 1000;
+
+const drop = (preload: Preload | null | undefined) => {
+  void preload?.destroy();
+};
+
+// Resolves once fetched (shaka's load waits for that too); null when it failed, so the stream loads afresh
+const untilFetched = async (preloading: Promise<Preload | null>) => {
+  const preload = await preloading.catch(() => null);
+  try {
+    await preload?.waitForFinish();
+    return preload;
+  } catch {
+    drop(preload);
+    return null;
+  }
+};
+
+/** Pre-loads the video's stream, dropping the Pre-load before; not one with a Local Copy, nor Offline. */
+const preloadVideo = async (player: Player, videoId: string, cancelled: () => boolean) => {
+  if (!navigator.onLine || (preloaded?.player === player && preloaded.videoId === videoId)) return;
+  const copy = await playableCopy(videoId, true).catch(() => null);
+  if (copy || cancelled()) return;
+  void preloaded?.preload.then(drop);
+  preloaded = {
+    player,
+    videoId,
+    at: Date.now(),
+    preload: untilFetched(player.preload(streamUrl(videoId), 0)),
+  };
+};
+
+/** The Pre-load when it is this video's in this player; any other is dropped. */
+const takePreload = (player: Player, videoId: string) => {
+  const kept = preloaded;
+  preloaded = null;
+  const fresh = kept && Date.now() - kept.at < PRELOAD_KEPT_MS;
+  if (fresh && kept.player === player && kept.videoId === videoId) return kept.preload;
+  void kept?.preload.then(drop);
+  return null;
+};
+
 /**
- * Loads the video's Local Copy if it has one (ADR 0011), else the stream, from the start; true for
- * the copy. Needs only the id, so it starts while the video's details are still loading.
+ * Loads the video's Local Copy if it has one (ADR 0011), else its Pre-load or the stream, from the
+ * start; true for the copy. Needs only the id, so it starts while the video's details are still loading.
  */
 const loadVideo = async (
   player: Player,
   videoId: string,
   copy: Awaited<ReturnType<typeof playableCopy>>,
+  preload: Preload | null,
 ) => {
   if (localUrl) URL.revokeObjectURL(localUrl);
   localUrl = copy && URL.createObjectURL(copy.file);
+  if (copy) drop(preload);
   await (copy && localUrl
     ? player.load(localUrl, 0, copy.type)
-    : player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, 0));
+    : player.load(preload ?? streamUrl(videoId), 0));
   return copy !== null;
 };
 
@@ -153,12 +211,14 @@ const useLoad = (
     // A pause during the last load turned the autoplay attribute off; this video starts by itself again
     element.toggleAttribute("autoplay", true);
     // Skipped on before its Local Copy was looked up: the newer video loads, not this one
-    playableCopy(videoId, true)
-      .catch(() => null)
-      .then((copy) => {
-        if (cancelled) return;
+    Promise.all([playableCopy(videoId, true).catch(() => null), takePreload(player, videoId)])
+      .then(([copy, preload]) => {
+        if (cancelled) {
+          drop(preload);
+          return;
+        }
         player.configure("manifest.disableVideo", true);
-        return loadVideo(player, videoId, copy);
+        return loadVideo(player, videoId, copy, preload);
       })
       .then((local) => {
         if (cancelled) return;
@@ -177,6 +237,32 @@ const useLoad = (
       cancelled = true;
     };
   }, [video, player, videoId, fail, loaded, setLocal]);
+};
+
+/** Pre-loads the next video once this one is loaded to its end, so the two never compete. */
+const usePreloadNext = (
+  video: RefObject<HTMLVideoElement | null>,
+  player: Player | null,
+  next: string | null,
+  loaded: boolean,
+) => {
+  useEffect(() => {
+    const element = video.current;
+    if (!player || !element || !next || !loaded) return;
+    let cancelled = false;
+    const check = () => {
+      const { buffered, duration } = element;
+      // Within a second of the end: the last piece may stop just short of the stated length
+      if (!buffered.length || buffered.end(buffered.length - 1) < duration - 1) return;
+      element.removeEventListener("timeupdate", check);
+      void preloadVideo(player, next, () => cancelled);
+    };
+    element.addEventListener("timeupdate", check);
+    return () => {
+      cancelled = true;
+      element.removeEventListener("timeupdate", check);
+    };
+  }, [video, player, next, loaded]);
 };
 
 /** The video's captions in shaka's menu, once its details are in and after every load. */
@@ -211,6 +297,8 @@ type Props = {
   onElement?: ((element: HTMLVideoElement | null) => void) | undefined;
   /** Whether this video is still loading, until it is in or its load failed */
   onLoading?: ((loading: boolean) => void) | undefined;
+  /** The first Up Next video, to Pre-load; null without one */
+  next?: string | null | undefined;
 };
 
 type Track = Parameters<typeof useMediaSession>[1];
@@ -384,6 +472,7 @@ export const MusicPlayer = ({
   onSkip,
   onElement,
   onLoading,
+  next = null,
 }: Props) => {
   const t = useTranslations();
   const container = useRef<HTMLDivElement>(null);
@@ -393,6 +482,7 @@ export const MusicPlayer = ({
     meta,
   });
   useAroundPlayback(video, videoId, meta, { onSkip, onElement });
+  usePreloadNext(video, player, next, !pending);
   useEffect(() => {
     onLoading?.(pending);
     // Gone (the video cannot play): nothing loads

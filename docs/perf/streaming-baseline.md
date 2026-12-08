@@ -69,12 +69,18 @@ request on a warm connection instead of two new ones.
 
 Expected: range first byte ~0.2–0.4 s. Cold ≈ 3 s, warm ≈ 0.8 s.
 
-### F2 — Prefetch the next video (Autoplay ≈ instant)
+### F2 — Pre-load the next video (Autoplay ≈ instant)
 
-While a video plays, shaka's `player.preload()` loads the first **Up Next** video
-(manifest, index, init, first segment) at its saved **Progress**; Autoplay and "next"
-then `load()` the preloaded one. Skipped when the next video has a **Local Copy** or
-the phone is **Offline**. One video ahead only.
+Once the playing video is loaded to its end, shaka's `player.preload()` loads the first
+**Up Next** video from its start (manifest, index, init, first segment): the **Pre-load**.
+Autoplay and "next" then `load()` it. Skipped when the next video has a **Local Copy** or
+the phone is **Offline**. One video ahead only, dropped when **Up Next** changes. No speed
+check: waiting for the playing video to load to its end already keeps the two apart.
+The same change loads the playing video 2 minutes ahead (shaka's `bufferingGoal`, was 10 s).
+
+Measured in the browser, not by `bench-start-time.mjs`, which only times server hops: a
+waterfall on prod of Autoplay to a pre-loaded video should show no stream request between
+the `ended` of one video and the first sound of the next.
 
 ### F3 — Remove waits before `player.load` (~0.1–0.3 s)
 

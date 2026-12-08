@@ -25,6 +25,7 @@ import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
 import { LOCAL_LIST } from "@/features/music/utils/offline";
+import { neighbour } from "@/features/music/utils/play-order";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
@@ -132,7 +133,7 @@ const Player = ({
   controller,
   shuffle,
   ...player
-}: Omit<Props, "list" | "order">) => (
+}: Omit<Props, "list" | "order"> & { next: string | null }) => (
   <AppAudioPlayer
     player={controller}
     onPrevious={player.onSkip && (() => player.onSkip?.(-1))}
@@ -190,7 +191,8 @@ export const PlayingView = ({ list, order, ...props }: Props) => {
   return (
     <>
       <Glow videoId={videoId} />
-      <Player {...props} />
+      {/* The first Up Next video: the one Autoplay goes on to */}
+      <Player {...props} next={list && neighbour(order, videoId, 1)} />
       {list && (
         <section className="mt-6">
           <AppCard>
