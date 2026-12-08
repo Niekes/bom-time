@@ -44,7 +44,7 @@ type Props = {
   /** The list's video ids in the order they play */
   order: string[];
   /** The video Autoplay and next go to, loaded ahead; null when none follows */
-  upNext: string | null;
+  nextVideoId: string | null;
 };
 
 /** Shuffle on or off, in the primary colour while on. */
