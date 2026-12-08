@@ -622,19 +622,15 @@ describe("MusicPlayer: lock screen", () => {
 describe("MusicPlayer: lock screen artwork", () => {
   afterEach(dropMediaSession);
 
-  it("shows the thumbnail until the Cover has loaded, then the Cover", () => {
+  it("shows the larger thumbnail", () => {
     const { session } = fakeMediaSession();
-    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,
     });
     const artwork = () => (session.metadata as unknown as { init: MediaMetadataInit }).init.artwork;
 
     expect(artwork()).toEqual([
       { src: `/api/music/stream/vi/${ID}/hqdefault.jpg`, sizes: "480x360", type: "image/jpeg" },
-    ]);
-    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} covered />);
-    expect(artwork()).toEqual([
-      { src: `/api/music/cover/${ID}`, sizes: "600x600", type: "image/jpeg" },
     ]);
   });
 });

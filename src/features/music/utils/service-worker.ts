@@ -19,7 +19,7 @@ export type WorkerScope = {
  * Bom Time's service worker (docs/adr/0012): network first for everything, so an online page
  * never comes from a cache and Updates work as before (docs/adr/0008). Only when the network
  * fails does it answer: a page load with the offline page, a script or style of that page, and
- * a Local Copy's thumbnail and Cover (cached by the app when the copy is kept).
+ * a Local Copy's thumbnails (cached by the app when the copy is kept).
  *
  * - Registered as /sw?build=<deployment ID>: each build installs anew, caches its own page, and
  *   on taking over drops the last build's (the thumbnails stay with their Local Copies).
@@ -68,8 +68,7 @@ export const serviceWorker = (scope: WorkerScope) => {
     if (request.mode === "navigate" && !pathname.startsWith("/api/"))
       return () => fromCache(offline, pageCache);
     if (pathname.startsWith("/_next/static/")) return () => fromCache(pathname, pageCache);
-    if (pathname.startsWith("/api/music/stream/vi/") || pathname.startsWith("/api/music/cover/"))
-      return () => fromCache(request, "thumbnails");
+    if (pathname.startsWith("/api/music/stream/vi/")) return () => fromCache(request, "thumbnails");
     return null;
   };
   const dropOldPages = async () => {
