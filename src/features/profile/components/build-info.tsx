@@ -5,6 +5,8 @@ import { useMount } from "ahooks";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { AppList, AppListItem } from "@/components/app-list";
+import { AppSection } from "@/components/app-section";
 import { queryKeys } from "@/lib/query-keys";
 
 /**
@@ -21,8 +23,8 @@ export const BuildInfo = ({ page }: { page: string | undefined }) => {
       (await fetch("/api/version", { cache: "no-store" })).json() as Promise<{ id?: string }>,
     select: ({ id }) => id,
   });
-  // The worker is registered as /sw?build=<Build ID>. Shown only after mount (undefined until
-  // then): the server has no worker, and build times read in the phone's time zone, not UTC
+  // The worker is registered as /sw?build=<Build ID>. Builds show only after mount (undefined
+  // until then): the server has no worker, and build times read in the phone's time zone, not UTC
   const [worker, setWorker] = useState<string | null>();
   useMount(() => {
     const url = "serviceWorker" in navigator ? navigator.serviceWorker.controller?.scriptURL : null;
@@ -30,7 +32,7 @@ export const BuildInfo = ({ page }: { page: string | undefined }) => {
   });
 
   const show = (build: string | null | undefined) => {
-    if (!build) return t("noBuild");
+    if (worker === undefined || !build) return t("noBuild");
     if (!/^.+-\d+$/.test(build)) return build;
     const cut = build.lastIndexOf("-");
     const built = new Date(Number(build.slice(cut + 1)) * 1000);
@@ -39,10 +41,13 @@ export const BuildInfo = ({ page }: { page: string | undefined }) => {
     return `${build.slice(0, cut)} · ${format.dateTime(built, { dateStyle: "short", timeStyle: "short", timeZone })}`;
   };
 
-  if (worker === undefined) return null;
   return (
-    <p className="mt-8 text-xs text-muted-foreground">
-      {t("builds", { page: show(page), server: show(server), worker: show(worker) })}
-    </p>
+    <AppSection title={t("builds")}>
+      <AppList>
+        <AppListItem title={t("buildPage")} after={show(page)} />
+        <AppListItem title={t("buildServer")} after={show(server)} />
+        <AppListItem title={t("buildWorker")} after={show(worker)} />
+      </AppList>
+    </AppSection>
   );
 };
