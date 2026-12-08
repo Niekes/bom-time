@@ -25,6 +25,10 @@ export const RESTRICTED_SYNTAX = [
   TLS_BAN,
   SERVER_ACTION_BAN,
   {
+    selector: "JSXOpeningElement[name.name='svg']",
+    message: "Use an icon from lucide-react (docs/adr/0023-lucide-for-every-icon.md).",
+  },
+  {
     selector: "TSEnumDeclaration",
     message: "Use a union of string literals or an `as const` object instead of an enum.",
   },

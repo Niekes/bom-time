@@ -7,7 +7,7 @@ import type { PlayingData } from "@/features/music/types/playing";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { Video } from "@/features/music/types/video";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
-import { stubDialog } from "@/lib/test-dialog";
+import { stubDialog } from "@/features/music/utils/test-overlays";
 
 const { player } = vi.hoisted(() => ({
   player: {
@@ -41,7 +41,9 @@ vi.mock("@/features/music/components/music-player", async () => {
     },
   };
 });
-vi.mock("@/features/music/components/save-video-button", () => ({ SaveVideoButton: () => null }));
+vi.mock("@/features/music/components/save-video-button", () => ({
+  SaveVideoButton: () => <button type="button">Herz</button>,
+}));
 
 const VIDEO = {
   videoId: "b",
@@ -352,9 +354,10 @@ describe("PlayingSession list names", () => {
     expect(screen.getByRole("heading", { name: "Favoriten" })).toBeTruthy();
   });
 
-  it("plays from a Local Copy with only what it keeps: no channel link, the phone's list by name", () => {
+  it("plays from a Local Copy with only what it keeps: no channel link, no heart, the phone's list by name", () => {
     session({ ok: true, video: VIDEO, segments: [], list: WL }, true);
     expect(screen.getByRole("link", { name: "Rick Astley" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Herz" })).toBeTruthy();
     cleanup();
 
     session(
@@ -365,6 +368,8 @@ describe("PlayingSession list names", () => {
     expect(screen.getByRole("heading", { name: VIDEO.title })).toBeTruthy();
     expect(screen.getAllByText("Rick Astley")).toHaveLength(2);
     expect(screen.queryByRole("link", { name: "Rick Astley" })).toBeNull();
+    // The heart needs the server
+    expect(screen.queryByRole("button", { name: "Herz" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Auf dem Gerät" })).toBeTruthy();
   });
 });

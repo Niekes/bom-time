@@ -1,5 +1,6 @@
 "use client";
 
+import { SkipForward } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AppAudioPlayer, AppAudioPlayerNext } from "@/components/app-audio-player";
@@ -8,7 +9,6 @@ import { AppGlass } from "@/components/app-glass";
 import { AppSkeleton } from "@/components/app-skeleton";
 import { Cover } from "@/features/music/components/cover";
 import { PlayButton } from "@/features/music/components/play-button";
-import { NextIcon } from "@/features/music/components/player-icons";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
@@ -79,7 +79,7 @@ export const MiniPlayer = ({ videoId, title, author, controller, onNext, onOpen 
         </AppButton>
         <PlayButton controller={controller} />
         <AppAudioPlayerNext aria-label={t("music.next")} className="size-11">
-          <NextIcon />
+          <SkipForward fill="currentColor" className="size-5" />
         </AppAudioPlayerNext>
       </AppAudioPlayer>
     </AppGlass>

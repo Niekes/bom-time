@@ -9,7 +9,6 @@ export type Weather = {
   place: string;
   temperature: number;
   condition: string;
-  description: string;
   isDay: boolean;
   // When it was read, ISO 8601
   readAt: string;

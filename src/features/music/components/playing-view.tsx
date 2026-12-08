@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw, Shuffle, SkipBack, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -10,7 +11,6 @@ import {
   AppAudioPlayerPrevious,
   AppAudioPlayerSeek,
   AppAudioPlayerSkipBack,
-  AppAudioPlayerSkipForward,
   AppAudioPlayerTime,
 } from "@/components/app-audio-player";
 import { AppButton } from "@/components/app-button";
@@ -20,15 +20,7 @@ import { ROUTES } from "@/const/routes";
 import { Cover } from "@/features/music/components/cover";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { PlayButton } from "@/features/music/components/play-button";
-import {
-  NextIcon,
-  PreviousIcon,
-  ShuffleIcon,
-  SkipBackIcon,
-  SkipForwardIcon,
-} from "@/features/music/components/player-icons";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
-import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { VideoDescription } from "@/features/music/components/video-description";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
@@ -52,9 +44,6 @@ type Props = {
   shuffle: { on: boolean; set: (on: boolean) => void } | null;
 };
 
-// audiocn's buttons stay 32px (play 40px) to the eye; this widens what a thumb can hit to 44px
-const TAP_AREA = "relative after:absolute after:-inset-1.5";
-
 /** Shuffle on or off, in the primary colour while on. */
 const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) => {
   const t = useTranslations();
@@ -67,99 +56,99 @@ const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) 
       onClick={() => {
         shuffle.set(!shuffle.on);
       }}
-      className="col-start-3 justify-self-end rounded-full text-muted-foreground aria-pressed:text-primary"
+      className="rounded-full text-muted-foreground aria-pressed:text-primary"
     >
-      <ShuffleIcon />
+      <Shuffle className="size-5" />
     </AppButton>
   );
 };
 
+// Previous and next sit on a filled circle
+const FILLED_CIRCLE = "size-14 bg-secondary hover:bg-secondary/80 [&_svg]:size-5";
+
 /**
- * audiocn's controls, centred: previous, back 10 seconds, play, forward 10 seconds and next, with
- * Shuffle (from a Playlist) at the right end where audiocn has the volume.
+ * Back 10 seconds, previous, play, next and Shuffle (from a Playlist), spread across the width;
+ * without Shuffle its place stays empty, so play stays in the middle.
  */
 const ButtonRow = ({ controller, shuffle }: Pick<Props, "controller" | "shuffle">) => {
   const t = useTranslations();
   return (
-    // Side columns as wide as Shuffle (44px) keep the buttons in the middle with or without it
-    <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center [&_svg]:size-4">
-      <div className="col-start-2 flex items-center justify-center gap-3">
-        <AppAudioPlayerPrevious aria-label={t("music.previous")} className={TAP_AREA}>
-          <PreviousIcon />
-        </AppAudioPlayerPrevious>
-        <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className={TAP_AREA}>
-          <SkipBackIcon />
-        </AppAudioPlayerSkipBack>
-        <PlayButton controller={controller} className="relative after:absolute after:-inset-0.5" />
-        <AppAudioPlayerSkipForward aria-label={t("music.skipForward")} className={TAP_AREA}>
-          <SkipForwardIcon />
-        </AppAudioPlayerSkipForward>
-        <AppAudioPlayerNext aria-label={t("music.next")} className={TAP_AREA}>
-          <NextIcon />
-        </AppAudioPlayerNext>
-      </div>
-      {shuffle && <ShuffleButton shuffle={shuffle} />}
+    <div className="flex items-center justify-between">
+      <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className="size-11 [&_svg]:size-5">
+        <RotateCcw />
+      </AppAudioPlayerSkipBack>
+      <AppAudioPlayerPrevious aria-label={t("music.previous")} className={FILLED_CIRCLE}>
+        <SkipBack fill="currentColor" />
+      </AppAudioPlayerPrevious>
+      <PlayButton controller={controller} className="size-18 [&_svg]:size-7" />
+      <AppAudioPlayerNext aria-label={t("music.next")} className={FILLED_CIRCLE}>
+        <SkipForward fill="currentColor" />
+      </AppAudioPlayerNext>
+      {shuffle ? <ShuffleButton shuffle={shuffle} /> : <span className="size-11" />}
     </div>
   );
 };
 
-/** The title and channel; from a Local Copy only what it keeps, so no link and no heart. */
+/** The title and channel, centred; from a Local Copy only what it keeps, so no link. */
 const Heading = ({ video, local }: { video: Video; local: boolean }) => (
-  <>
-    <div className="grid min-w-0 flex-1">
-      <h2 className="truncate text-sm font-medium">{video.title}</h2>
-      <p className="truncate text-xs text-muted-foreground">
-        {local ? (
-          video.author
-        ) : (
-          <Link href={`${ROUTES.musicChannel}/${video.authorId}`} className="hover:underline">
-            {video.author}
-          </Link>
-        )}
-      </p>
-    </div>
-    {!local && <SaveVideoButton video={video} />}
-  </>
+  <div className="grid gap-1 text-center">
+    <h2 className="line-clamp-2 text-2xl font-semibold">{video.title}</h2>
+    <p className="truncate text-muted-foreground">
+      {local ? (
+        video.author
+      ) : (
+        <Link href={`${ROUTES.musicChannel}/${video.authorId}`} className="hover:underline">
+          {video.author}
+        </Link>
+      )}
+    </p>
+  </div>
 );
 
-/** audiocn's first row: the cover as a small square, then the title, channel and heart. */
-const TitleRow = ({
-  videoId,
-  video,
-  local,
-  onCover,
-}: {
-  videoId: string;
-  video: Video | null;
-  local: boolean;
-  onCover: (videoId: string) => void;
-}) => (
-  <div className="flex items-center gap-3">
-    <Cover videoId={videoId} sizes="48px" className="size-12 rounded-lg" onCover={onCover} />
-    {video ? <Heading video={video} local={local} /> : <AppSkeleton className="h-9 flex-1" />}
+/** The Cover again, blurred and fading out, as a glow in its own colours behind the top. */
+const Glow = ({ videoId }: { videoId: string }) => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-x-0 -top-32 -z-10 h-144 overflow-hidden mask-b-from-30%"
+  >
+    <Cover
+      videoId={videoId}
+      sizes="64px"
+      className="absolute inset-0 scale-125 opacity-40 blur-3xl"
+    />
   </div>
 );
 
 /**
- * The title row and the player, off screen but for its notices (failure, Skip Segment, playing
- * from the phone). Once the row's Cover has loaded, Now Playing shows it too.
+ * The large round Cover, title and channel, the seek bar with the times under it, the buttons,
+ * and the player, off screen but for its notices (failure, Skip Segment, playing from the phone).
+ * Once the Cover has loaded, Now Playing shows it too.
  */
-const TitleAndSound = ({
-  videoId,
-  video,
-  local,
-  ...player
-}: Pick<
-  Props,
-  "videoId" | "video" | "segments" | "local" | "onSkip" | "onElement" | "onLoading"
->) => {
+const Player = ({ videoId, video, local, controller, shuffle, ...player }: Omit<Props, "list">) => {
   // The video whose Cover has loaded
   const [covered, setCovered] = useState<string | null>(null);
   return (
-    <>
-      <TitleRow videoId={videoId} video={video} local={local} onCover={setCovered} />
+    <AppAudioPlayer
+      player={controller}
+      onPrevious={player.onSkip && (() => player.onSkip?.(-1))}
+      onNext={player.onSkip && (() => player.onSkip?.(1))}
+      className="flex-col items-stretch gap-6 pt-6"
+    >
+      <Cover
+        videoId={videoId}
+        sizes="(min-width: 48rem) 32rem, 65vw"
+        className="mx-auto aspect-square w-[65%] max-w-80 rounded-full"
+        onCover={setCovered}
+      />
+      {video ? <Heading video={video} local={local} /> : <AppSkeleton className="h-14" />}
+      <div className="grid grid-cols-2 gap-y-1">
+        <AppAudioPlayerSeek className="col-span-2" />
+        <AppAudioPlayerTime className="text-start" />
+        <AppAudioPlayerTime type="duration" className="justify-self-end" />
+      </div>
+      <ButtonRow controller={controller} shuffle={shuffle} />
       <MusicPlayer videoId={videoId} video={video} {...player} covered={covered === videoId} />
-    </>
+    </AppAudioPlayer>
   );
 };
 
@@ -188,51 +177,21 @@ const VideoActions = ({ video }: { video: Video }) => {
 const listName = (id: string) => (id === LOCAL_LIST ? "nav.onDevice" : "music.savedVideosTitle");
 
 /**
- * The Playing View: audiocn's player card (ADR 0010) with the cover, title, channel and heart, the
- * seek bar between the times and the controls, without its volume; then the list it plays from and
- * the description. What needs the video's details shows once they are in.
+ * The Playing View (ADR 0010): a glow of the Cover behind the large round Cover, title and channel,
+ * audiocn's seek bar, times and controls without its card; then the list it plays from in a card
+ * and the description. What needs the video's details shows once they are in.
  */
-export const PlayingView = ({
-  videoId,
-  video,
-  segments,
-  local,
-  list,
-  controller,
-  onSkip,
-  onElement,
-  onLoading,
-  shuffle,
-}: Props) => {
+export const PlayingView = ({ list, ...props }: Props) => {
   const t = useTranslations();
+  const { videoId, video, local } = props;
   return (
     <>
-      <AppAudioPlayer
-        player={controller}
-        onPrevious={onSkip && (() => onSkip(-1))}
-        onNext={onSkip && (() => onSkip(1))}
-        className="flex-col items-stretch rounded-xl border p-4"
-      >
-        <TitleAndSound
-          videoId={videoId}
-          video={video}
-          segments={segments}
-          local={local}
-          onSkip={onSkip}
-          onElement={onElement}
-          onLoading={onLoading}
-        />
-        <div className="flex items-center gap-2">
-          <AppAudioPlayerTime />
-          <AppAudioPlayerSeek />
-          <AppAudioPlayerTime type="remaining" />
-        </div>
-        <ButtonRow controller={controller} shuffle={shuffle} />
-      </AppAudioPlayer>
+      <Glow videoId={videoId} />
+      <Player {...props} />
       {list && (
-        <section className="grid gap-2">
-          <h3 className="font-medium">{list.title ?? t(listName(list.id))}</h3>
+        <section className="mt-6">
           <AppCard>
+            <h3 className="mb-2 font-medium">{list.title ?? t(listName(list.id))}</h3>
             <PlaylistVideos list={list} current={videoId} />
           </AppCard>
         </section>

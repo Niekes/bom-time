@@ -170,9 +170,9 @@ Playing a **Playlist** or the **Favourites** in random order. On unless the user
 _Avoid_: random mode
 
 **Progress**:
-How far a user got in a video and when they last watched it. Watching resumes
-from it, unless the user saw 95% or more: then the video counts as watched and
-starts over. A user's progress entries, newest first, are their history.
+How far a user got in a video and when they last watched it. It only records:
+every video starts from the beginning, however it was picked, online or
+**Offline**. A user's progress entries, newest first, are their history.
 **Offline**, the phone remembers it and hands it on once the network is back,
 unless a newer one is already there.
 _Avoid_: watch history and playback position (as separate things)
@@ -207,18 +207,27 @@ labelled "Start" ("Início").
 _Avoid_: dashboard, start page, overview
 
 **Weather**:
-The conditions where the phone is: place, temperature and sky, in the user's
-**Language**, with the time they were read. It is read with that **User**'s own
-**Weather Key**, at most three times a day, so it can be a few hours old; a new
-one is read once the last is six hours old or the phone is 25 km away. The phone
-keeps the last one; it is shown only while not **Offline**.
+The conditions where the phone is: place, temperature and **Sky**, in the user's
+**Language**. When it was last read is shown on **Profile**, not on **Home**.
+It is read with that **User**'s own **Weather Key**, at most three times a day,
+so it can be a few hours old; a new one is read once the last is six hours old
+or the phone is 25 km away. The phone keeps the last one; it is shown only
+while not **Offline**.
 _Avoid_: weather widget, live weather
 
 **Forecast**:
-The expected sky and the highest and lowest temperature for each of five days,
+The expected **Sky** and the highest and lowest temperature for each of five days,
 today and the next four, at the place of the **Weather**. Read together with it,
 on the same three-a-day budget.
 _Avoid_: outlook, prediction, weather (for the days ahead)
+
+**Sky**:
+The kind of weather in a word: clear, clouds, fog, drizzle, rain, snow or
+thunderstorm. It is told in the user's **Language**, in the app's own words, never
+the weather service's, so it follows a change of **Language** at once. The
+**Weather** and the **Forecast** name the same skies; rarer ones (haze, smoke,
+dust) count as fog.
+_Avoid_: description, condition
 
 **Weather Key**:
 A **User**'s own key for the weather service, entered once in the profile.

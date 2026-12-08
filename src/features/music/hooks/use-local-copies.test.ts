@@ -244,6 +244,34 @@ describe("keepAllLocally: a video the server cannot build", () => {
   });
 });
 
+describe("whenKept", () => {
+  it("waits for the copies, then tells whether all are kept or cannot be built", async () => {
+    const done = later<TransferResult>();
+    store.transfer
+      .mockResolvedValueOnce("unavailable")
+      .mockImplementationOnce((_meta, onProgress) => {
+        onProgress(4, 4);
+        return done.promise;
+      })
+      .mockResolvedValueOnce("failed");
+    await mounted();
+
+    await act(() => hooks.keepAllLocally([META, second]));
+    const kept = hooks.whenKept([META, second]);
+    act(() => {
+      done.settle("done");
+    });
+    expect(await kept).toBe(true);
+
+    await act(() => hooks.keepAllLocally([third]));
+    expect(await hooks.whenKept([third])).toBe(false);
+  });
+
+  it("counts nothing as kept before the copies are read", async () => {
+    expect(await hooks.whenKept([META])).toBe(false);
+  });
+});
+
 describe("keepAllLocally: a failed clean-up", () => {
   it("does not stop the line", async () => {
     store.transfer.mockResolvedValueOnce("unavailable").mockResolvedValueOnce("done");

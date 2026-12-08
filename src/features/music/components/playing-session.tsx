@@ -6,6 +6,7 @@ import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from
 import { AppSheet } from "@/components/app-sheet";
 import { MiniPlayer } from "@/features/music/components/mini-player";
 import { PlayingView } from "@/features/music/components/playing-view";
+import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { useMediaController } from "@/features/music/hooks/use-media-controller";
 import { usePlayQueue } from "@/features/music/hooks/use-play-queue";
 import type { Playing, PlayingData } from "@/features/music/types/playing";
@@ -136,6 +137,8 @@ export const PlayingSession = ({ videoId, data, actions }: Props) => {
         }}
         label={t("music.playing")}
         closeLabel={t("music.closePlaying")}
+        // The heart needs the server: not on a Local Copy
+        right={details?.ok && !details.local && <SaveVideoButton video={details.video} />}
       >
         <SessionBody
           videoId={videoId}

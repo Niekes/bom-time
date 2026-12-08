@@ -34,7 +34,6 @@ const weather = (over: Partial<Weather> = {}): Weather => ({
   place: "Hamburg",
   temperature: 8,
   condition: "rain",
-  description: "leichter Regen",
   isDay: false,
   readAt: new Date().toISOString(),
   forecast: null,
@@ -95,10 +94,9 @@ describe("WeatherPanel reading anew", () => {
 
     expect(await screen.findByText("8 °C")).toBeTruthy();
     expect(screen.getByText("Hamburg")).toBeTruthy();
-    expect(screen.getByText(/^Stand /)).toBeTruthy();
     const days = screen.getByRole("list", { name: "Die nächsten fünf Tage" });
     expect(days.children).toHaveLength(5);
-    expect(days.children[0]?.textContent).toBe("Heute☀️Klar8° / 3°");
+    expect(days.children[0]?.textContent).toBe("HeuteKlar8° / 3°");
     expect(screen.getByText("Schnee")).toBeTruthy();
     // Rounded before it leaves the phone
     expect(fetchMock).toHaveBeenCalledWith("/api/weather?lat=53.55&lon=9.99", undefined);
@@ -111,16 +109,19 @@ describe("WeatherPanel reading anew", () => {
 });
 
 describe("WeatherPanel drawing and reading again", () => {
-  it("draws the sky: a moon on a clear night, haze for the rarer kinds", async () => {
+  it("draws and names the Sky in the app's words: a moon on a clear night, fog for the rarer kinds", async () => {
     at(0, 0);
-    for (const [condition, isDay, picture] of [
-      ["clear", false, "🌙"],
-      ["clear", true, "☀️"],
-      ["smoke", true, "🌫️"],
+    for (const [condition, isDay, icon, sky] of [
+      ["clear", false, "moon", "Klar"],
+      ["clear", true, "sun", "Klar"],
+      ["rain", true, "cloud-rain", "Regen"],
+      ["smoke", true, "cloud-fog", "Nebel"],
     ] as const) {
       fetchMock.mockResolvedValueOnce(Response.json(weather({ condition, isDay })));
       render(<WeatherPanel hasKey />, { wrapper });
-      expect(await screen.findByText(picture)).toBeTruthy();
+      expect(await screen.findByText(sky)).toBeTruthy();
+      // Lucide names each icon in its class
+      expect(document.querySelector(`.lucide-${icon}`)).toBeTruthy();
       expect(screen.queryByRole("list")).toBeNull();
       cleanup();
       // Or the next round shows the reading this one kept

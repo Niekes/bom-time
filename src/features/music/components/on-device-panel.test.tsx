@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -8,7 +8,7 @@ import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer
 import { OnDevicePanel } from "@/features/music/components/on-device-panel";
 import type { LocalCopies } from "@/features/music/hooks/use-local-copies";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
-import { stubDialog } from "@/lib/test-dialog";
+import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
 
 stubDialog();
 
@@ -35,7 +35,10 @@ const COPY = {
 };
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <IntlWrapper>{children}</IntlWrapper>
+    <IntlWrapper>
+      {children}
+      <AppToast />
+    </IntlWrapper>
   </QueryClientProvider>
 );
 const show = (copies: LocalCopies["copies"], list?: string) => {
@@ -80,6 +83,9 @@ describe("OnDevicePanel", () => {
     expect(local.removeLocalCopy).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
     expect(local.removeLocalCopy).toHaveBeenCalledWith(FINISHED);
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Vom Gerät gelöscht");
+    });
   });
 
   it("puts the finished copies first, in Autoplay's order, and plays each alone without a list", () => {
@@ -95,6 +101,23 @@ describe("OnDevicePanel", () => {
       "/music/watch/dQw4w9WgXcQ",
       "/music/watch/other",
     ]);
+  });
+});
+
+describe("OnDevicePanel, when deleting fails", () => {
+  it("says so when a copy cannot be deleted", async () => {
+    estimate.mockReturnValue(new Promise(() => {}));
+    local.removeLocalCopy.mockRejectedValueOnce(new Error("no storage"));
+    show([FINISHED]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Video von „Song“ vom Gerät löschen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe(
+        "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      );
+    });
   });
 });
 

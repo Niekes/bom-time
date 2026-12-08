@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { mockGetUser, mockSave } = vi.hoisted(() => ({
   mockGetUser: vi.fn<() => Promise<unknown>>(),
-  mockSave: vi.fn<(userId: string, key: string | null, locale: string) => Promise<unknown>>(),
+  mockSave: vi.fn<(userId: string, key: string | null) => Promise<unknown>>(),
 }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
 vi.mock("@/features/weather/server/weather", () => ({ saveWeatherKey: mockSave }));
@@ -42,11 +42,11 @@ describe("PUT /api/profile/weather-key", () => {
     expect(mockSave).not.toHaveBeenCalled();
   });
 
-  it("saves the key trimmed, in the user's Language, and never answers with it", async () => {
+  it("saves the key trimmed and never answers with it", async () => {
     const res = await put({ key: ` ${KEY} ` });
 
     expect(await res.json()).toEqual({ saved: true });
-    expect(mockSave).toHaveBeenCalledWith("u1", KEY, "de");
+    expect(mockSave).toHaveBeenCalledWith("u1", KEY);
   });
 
   it("names why OpenWeather refused or could not check the key", async () => {
@@ -63,6 +63,6 @@ describe("PUT /api/profile/weather-key", () => {
     const res = await put({ key: null });
 
     expect(await res.json()).toEqual({ saved: false });
-    expect(mockSave).toHaveBeenCalledWith("u1", null, "de");
+    expect(mockSave).toHaveBeenCalledWith("u1", null);
   });
 });

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { AppToast } from "@/components/app-toast";
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 import { stubDialog } from "@/lib/test-dialog";
 
@@ -30,7 +31,10 @@ const renderList = (rows: Row[]) => {
   render(<PasskeyList />, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={new QueryClient()}>
-        <IntlWrapper>{children}</IntlWrapper>
+        <IntlWrapper>
+          {children}
+          <AppToast />
+        </IntlWrapper>
       </QueryClientProvider>
     ),
   });
@@ -71,6 +75,9 @@ describe("PasskeyList", () => {
       "/api/profile/passkeys/pk1",
       expect.objectContaining({ method: "DELETE" }),
     );
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Passkey gelöscht");
+    });
   });
 
   it("never offers to delete the last passkey", () => {
@@ -88,21 +95,22 @@ describe("PasskeyList adding", () => {
 
     fireEvent.click(button("Passkey hinzufügen"));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Das hat nicht geklappt. Bitte versuche es noch einmal.",
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe(
+        "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      );
+    });
     expect(button("Passkey hinzufügen").disabled).toBe(false);
   });
 
-  it("adds a passkey without an error when the ceremony succeeds", async () => {
+  it("adds a passkey and says so when the ceremony succeeds", async () => {
     addPasskey.mockResolvedValue({ error: null });
     renderList([ICLOUD]);
 
     fireEvent.click(button("Passkey hinzufügen"));
 
     await waitFor(() => {
-      expect(addPasskey).toHaveBeenCalledOnce();
+      expect(screen.getByRole("status").textContent).toBe("Passkey hinzugefügt");
     });
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
