@@ -44,16 +44,15 @@ afterEach(() => {
 });
 
 describe("fetchWeather", () => {
-  it("asks OpenWeather for metric weather in the user's Language", async () => {
+  it("asks OpenWeather for metric weather, without its words for the sky", async () => {
     mockFetch.mockResolvedValue(Response.json(current));
 
-    expect(await fetchWeather("abc", at, "pt-BR")).toEqual({
+    expect(await fetchWeather("abc", at)).toEqual({
       ok: true,
       weather: {
         place: "Hamburg",
         temperature: 8,
         condition: "rain",
-        description: "leichter Regen",
         isDay: false,
       },
     });
@@ -62,7 +61,6 @@ describe("fetchWeather", () => {
       lat: "53.55",
       lon: "9.99",
       units: "metric",
-      lang: "pt_br",
       appid: "abc",
     });
   });
@@ -78,7 +76,7 @@ describe("fetchWeather", () => {
     mockFetch.mockRejectedValueOnce(new TypeError("fetch failed"));
 
     const reasons = [];
-    for (let i = 0; i < 5; i++) reasons.push(await fetchWeather("abc", at, "de"));
+    for (let i = 0; i < 5; i++) reasons.push(await fetchWeather("abc", at));
     expect(reasons.map((result) => !result.ok && result.reason)).toEqual([
       "badKey",
       "unavailable",
@@ -131,7 +129,7 @@ describe("getWeather", () => {
   it("asks no one while the user has no key", async () => {
     mocks.results.push([{ key: null }]);
 
-    expect(await getWeather("u1", at, "de")).toEqual({ ok: false, reason: "noKey" });
+    expect(await getWeather("u1", at)).toEqual({ ok: false, reason: "noKey" });
     expect(mockTakeCall).not.toHaveBeenCalled();
     expect(mockFetch).not.toHaveBeenCalled();
   });
@@ -141,7 +139,7 @@ describe("getWeather", () => {
     mockFetch.mockResolvedValueOnce(Response.json(current));
     mockFetch.mockResolvedValueOnce(Response.json(daily));
 
-    const result = await getWeather("u1", at, "de");
+    const result = await getWeather("u1", at);
 
     expect(result.ok && result.weather.forecast).toHaveLength(5);
     expect(result.ok && Date.parse(result.weather.readAt)).toBeGreaterThan(0);
@@ -156,7 +154,7 @@ describe("getWeather", () => {
     mocks.results.push([{ key: "mine" }]);
     mockTakeCall.mockResolvedValueOnce(false);
 
-    expect(await getWeather("u1", at, "de")).toEqual({ ok: false, reason: "limit" });
+    expect(await getWeather("u1", at)).toEqual({ ok: false, reason: "limit" });
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -165,12 +163,12 @@ describe("getWeather", () => {
     mockFetch.mockResolvedValueOnce(Response.json(current));
     mockTakeCall.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
 
-    const result = await getWeather("u1", at, "de");
+    const result = await getWeather("u1", at);
     expect(result.ok && result.weather.forecast).toBeNull();
     expect(mockFetch).toHaveBeenCalledTimes(1);
 
     mockFetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
-    expect(await getWeather("u1", at, "de")).toEqual({ ok: false, reason: "badKey" });
+    expect(await getWeather("u1", at)).toEqual({ ok: false, reason: "badKey" });
     expect(mockTakeCall).toHaveBeenCalledTimes(3);
   });
 });
@@ -187,14 +185,14 @@ describe("the user's Weather Key", () => {
     const sets = () =>
       mocks.calls.filter((call) => call.method === "set").map((call) => call.args[0]);
     mockFetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
-    expect(await saveWeatherKey("u1", "bad", "de")).toEqual({ ok: false, reason: "badKey" });
+    expect(await saveWeatherKey("u1", "bad")).toEqual({ ok: false, reason: "badKey" });
     expect(sets()).toEqual([]);
 
     mockFetch.mockResolvedValueOnce(Response.json(current));
-    expect(await saveWeatherKey("u1", "mine", "de")).toEqual({ ok: true });
+    expect(await saveWeatherKey("u1", "mine")).toEqual({ ok: true });
     expect(asked(1).searchParams.get("appid")).toBe("mine");
 
-    expect(await saveWeatherKey("u1", null, "de")).toEqual({ ok: true });
+    expect(await saveWeatherKey("u1", null)).toEqual({ ok: true });
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(sets()).toEqual([{ openweatherApiKey: "mine" }, { openweatherApiKey: null }]);
   });
@@ -202,7 +200,7 @@ describe("the user's Weather Key", () => {
   it("checks no key once today's calls are used up", async () => {
     mockTakeCall.mockResolvedValueOnce(false);
 
-    expect(await saveWeatherKey("u1", "mine", "de")).toEqual({ ok: false, reason: "limit" });
+    expect(await saveWeatherKey("u1", "mine")).toEqual({ ok: false, reason: "limit" });
     expect(mockFetch).not.toHaveBeenCalled();
   });
 });
