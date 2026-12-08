@@ -27,11 +27,13 @@ type Props = {
 
 const idOf = (data: PlayingData) => (data.ok ? data.video.videoId : data.videoId);
 
-/** Why the video cannot play, as a message key: the backend down, or YouTube refusing it for a while or for good. */
-const failureOf = (data: PlayingData & { ok: false }) =>
-  data.reason === "upstream" || data.reason === "blocked"
-    ? (`music.${data.reason}` as const)
-    : "music.unavailable";
+/** Why the video cannot play, as a message: the backend down, or YouTube refusing it for a while or for good. */
+const FAILURE_MESSAGE = {
+  notFound: "music.unavailable",
+  unavailable: "music.unavailable",
+  blocked: "music.blocked",
+  upstream: "music.upstream",
+} as const;
 
 /** A video that cannot play in a list: Autoplay goes on to the next one without asking. */
 const useSkipUnplayable = (
@@ -67,7 +69,7 @@ const SessionBody = ({ details, ...props }: BodyProps) => {
   const t = useTranslations();
   return details?.ok === false ? (
     <p role="alert" className="mt-4">
-      {t(failureOf(details))}
+      {t(FAILURE_MESSAGE[details.reason])}
     </p>
   ) : (
     <PlayingView
@@ -105,7 +107,7 @@ const barText = (details: PlayingData | null) => {
   if (!details) return { title: null, author: "" };
   return details.ok
     ? { title: details.video.title, author: details.video.author }
-    : ({ titleKey: failureOf(details), author: "" } as const);
+    : ({ titleKey: FAILURE_MESSAGE[details.reason], author: "" } as const);
 };
 
 /**

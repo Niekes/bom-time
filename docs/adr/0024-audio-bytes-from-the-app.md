@@ -28,6 +28,10 @@ seeking pays them again.
 - The browser still talks only to the app, and Invidious and the companion
   stay unreachable from outside (ADR 0006). Metadata, manifests, captions and
   Downloads (ADR 0009) stay with Invidious and the companion.
+- One exception (#100): when Invidious calls a video unavailable, the server
+  asks YouTube's public oEmbed, directly and not through `YOUTUBE_PROXY`,
+  whether YouTube still has it. Invidious says the same for a removed video and
+  one YouTube refuses for a while.
 
 ## Considered options
 
