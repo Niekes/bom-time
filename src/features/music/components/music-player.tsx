@@ -63,12 +63,7 @@ const loadVideo = async (
   localUrl = copy && URL.createObjectURL(copy.file);
   await (copy && localUrl
     ? player.load(localUrl, 0, copy.type)
-    : // The type spares shaka a HEAD to guess it, a round trip before the first sound
-      player.load(
-        `${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`,
-        0,
-        "application/dash+xml",
-      ));
+    : player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, 0));
   return copy !== null;
 };
 

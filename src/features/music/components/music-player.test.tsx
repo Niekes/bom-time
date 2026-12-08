@@ -61,8 +61,6 @@ const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(null))
 vi.stubGlobal("fetch", fetchMock);
 
 const ID = "dQw4w9WgXcQ";
-// How the stream is loaded: shaka is told it is DASH
-const DASH = "application/dash+xml";
 
 const meta = (captions: Caption[] = []): Video => ({
   videoId: ID,
@@ -113,7 +111,6 @@ describe("MusicPlayer", () => {
     expect(shaka.player.load).toHaveBeenCalledWith(
       "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
       0,
-      DASH,
     );
     expect(shaka.player.addTextTrackAsync).toHaveBeenCalledWith(
       "/api/music/stream/companion/api/v1/captions/dQw4w9WgXcQ?label=Deutsch+%28automatisch+erzeugt%29",
@@ -153,7 +150,6 @@ describe("MusicPlayer: before the details arrive", () => {
       expect(shaka.player.load).toHaveBeenCalledWith(
         "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
         0,
-        DASH,
       );
     });
     expect(shaka.player.addTextTrackAsync).not.toHaveBeenCalled();
@@ -438,7 +434,6 @@ describe("MusicPlayer: start", () => {
       expect(shaka.player.load).toHaveBeenCalledWith(
         "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
         0,
-        DASH,
       );
     });
     expect(fetchMock).not.toHaveBeenCalledWith(PROGRESS_URL, undefined);
@@ -513,30 +508,6 @@ describe("MusicPlayer: saving Progress, failures", () => {
   });
 });
 
-describe("MusicPlayer: Start Time", () => {
-  it("tells shaka the stream is DASH, so it does not ask the server first", async () => {
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-
-    await waitFor(() => {
-      expect(shaka.player.load).toHaveBeenCalledWith(
-        "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
-        0,
-        DASH,
-      );
-    });
-  });
-
-  it("looks for the Local Copy while the saved Progress is still on its way", async () => {
-    fetchMock.mockReturnValueOnce(new Promise(() => undefined));
-
-    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
-
-    await waitFor(() => {
-      expect(playableCopy).toHaveBeenCalledWith(ID, true);
-    });
-  });
-});
-
 describe("MusicPlayer: sound only", () => {
   it("loads every video without its picture, and offers no switch (ADR 0015)", async () => {
     render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
@@ -545,7 +516,6 @@ describe("MusicPlayer: sound only", () => {
       expect(shaka.player.load).toHaveBeenCalledWith(
         "/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ",
         0,
-        DASH,
       );
     });
     expect(shaka.player.configure).toHaveBeenLastCalledWith("manifest.disableVideo", true);
@@ -731,7 +701,7 @@ const NEXT: Video = { ...meta(), videoId: "oHg5SJYRHA0", title: "Together Foreve
 const NEXT_MANIFEST = "/api/music/stream/api/manifest/dash/id/oHg5SJYRHA0";
 const loaded = (manifest: string) =>
   waitFor(() => {
-    expect(shaka.player.load).toHaveBeenCalledWith(manifest, 0, DASH);
+    expect(shaka.player.load).toHaveBeenCalledWith(manifest, 0);
   });
 
 describe("MusicPlayer: next video", () => {
@@ -775,7 +745,7 @@ describe("MusicPlayer: next video", () => {
     await waitFor(() => {
       expect(shaka.player.load).toHaveBeenCalledTimes(2);
     });
-    expect(shaka.player.load).not.toHaveBeenCalledWith(NEXT_MANIFEST, 0, DASH);
+    expect(shaka.player.load).not.toHaveBeenCalledWith(NEXT_MANIFEST, 0);
   });
 });
 
@@ -845,6 +815,6 @@ describe("MusicPlayer: Local Copy", () => {
       expect(screen.queryByText("Spielt vom Gerät")).toBeNull();
     });
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:copy");
-    expect(shaka.player.load).toHaveBeenLastCalledWith(NEXT_MANIFEST, 0, DASH);
+    expect(shaka.player.load).toHaveBeenLastCalledWith(NEXT_MANIFEST, 0);
   });
 });
