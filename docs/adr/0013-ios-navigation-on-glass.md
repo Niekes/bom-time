@@ -29,6 +29,9 @@ through it.
   chips row, the search box and the mini bar. A change there changes them all.
   Flat by default; the mini bar floats `raised`, with the tab bar's highlight
   and edge shadow. It turns opaque for users who reduce transparency.
+- **One top gap**, `--k-safe-area-top`, set only in `globals.css`: the safe
+  area plus 0.5rem, at least 16px. The navbar, the sheet, the status-bar
+  strip, a main page's title and the pinned rows all measure from it.
 - The status bar is translucent again (`black-translucent`): the page runs
   under it instead of stopping at an opaque bar. On a main page it runs
   behind a strip of glass; on a subpage behind the navbar, whose Konsta blur
