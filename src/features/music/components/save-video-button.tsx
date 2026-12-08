@@ -1,12 +1,12 @@
 "use client";
 
+import { Heart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AppButton } from "@/components/app-button";
 import { AppConfirm } from "@/components/app-confirm";
 import { useSavedVideos, useSetSavedVideo } from "@/features/music/api/use-saved-videos";
-import { HeartIcon } from "@/features/music/components/player-icons";
 import type { SavedVideo } from "@/features/music/types/saved-videos";
 import { toastWhen } from "@/lib/toast";
 
@@ -37,7 +37,7 @@ export const SaveVideoButton = ({ video }: { video: SavedVideo }) => {
           else setAndTell(true);
         }}
       >
-        <HeartIcon filled={saved} />
+        <Heart fill={saved ? "currentColor" : "none"} className="size-5" />
       </AppButton>
       <AppConfirm
         open={asking}

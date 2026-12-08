@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw, Shuffle, SkipBack, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -19,12 +20,6 @@ import { ROUTES } from "@/const/routes";
 import { Cover } from "@/features/music/components/cover";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { PlayButton } from "@/features/music/components/play-button";
-import {
-  NextIcon,
-  PreviousIcon,
-  ShuffleIcon,
-  SkipBackIcon,
-} from "@/features/music/components/player-icons";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { VideoDescription } from "@/features/music/components/video-description";
 import type { PlaybackList } from "@/features/music/types/playlist";
@@ -63,7 +58,7 @@ const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) 
       }}
       className="rounded-full text-muted-foreground aria-pressed:text-primary"
     >
-      <ShuffleIcon />
+      <Shuffle className="size-5" />
     </AppButton>
   );
 };
@@ -80,14 +75,14 @@ const ButtonRow = ({ controller, shuffle }: Pick<Props, "controller" | "shuffle"
   return (
     <div className="flex items-center justify-between">
       <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className="size-11 [&_svg]:size-5">
-        <SkipBackIcon />
+        <RotateCcw />
       </AppAudioPlayerSkipBack>
       <AppAudioPlayerPrevious aria-label={t("music.previous")} className={FILLED_CIRCLE}>
-        <PreviousIcon />
+        <SkipBack fill="currentColor" />
       </AppAudioPlayerPrevious>
       <PlayButton controller={controller} className="size-18 [&_svg]:size-7" />
       <AppAudioPlayerNext aria-label={t("music.next")} className={FILLED_CIRCLE}>
-        <NextIcon />
+        <SkipForward fill="currentColor" />
       </AppAudioPlayerNext>
       {shuffle ? <ShuffleButton shuffle={shuffle} /> : <span className="size-11" />}
     </div>

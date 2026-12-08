@@ -1,6 +1,7 @@
 "use client";
 
 import { Link, Sheet, Toolbar, ToolbarPane } from "konsta/react";
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppToast } from "@/components/app-toast";
@@ -16,22 +17,6 @@ type Props = {
   right?: ReactNode;
   children: ReactNode;
 };
-
-/** Lucide's chevron-down (ISC): the sheet slides down out of view, it goes back to nothing. */
-const ChevronDown = () => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="size-6"
-  >
-    <path d="m6 9 6 6 6-6" />
-  </svg>
-);
 
 /**
  * Konsta's glass bar on top, sticky so the content scrolls under it: the close button on glass at
@@ -51,7 +36,8 @@ const Header = ({
   <Toolbar top className="sticky! top-0 pt-safe-2" innerClassName="w-full! items-center!">
     <ToolbarPane>
       <Link component="button" type="button" iconOnly aria-label={closeLabel} onClick={onClose}>
-        <ChevronDown />
+        {/* Down, not back: the sheet slides down out of view */}
+        <ChevronDown className="size-6" />
       </Link>
     </ToolbarPane>
     <p aria-hidden="true" className="truncate font-semibold">
