@@ -119,7 +119,6 @@ export const de = {
     pause: "Pause",
     next: "Nächstes Video",
     skipBack: "10 Sekunden zurück",
-    skipForward: "10 Sekunden vor",
     previous: "Vorheriges Video",
     keepPlaylist: "Alle aufs Gerät",
     keepingPlaylist: "Wird aufs Gerät geladen … {kept} von {total}",

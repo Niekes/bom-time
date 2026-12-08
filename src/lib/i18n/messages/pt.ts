@@ -119,7 +119,6 @@ export const pt: Messages = {
     pause: "Pausar",
     next: "Próximo vídeo",
     skipBack: "Voltar 10 segundos",
-    skipForward: "Avançar 10 segundos",
     previous: "Vídeo anterior",
     keepPlaylist: "Todos no aparelho",
     keepingPlaylist: "Guardando no aparelho … {kept} de {total}",
