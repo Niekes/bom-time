@@ -66,9 +66,8 @@ const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) 
   );
 };
 
-// Previous and next: a primary ring and icon on no fill, so play stays the one filled circle
-const RINGED_CIRCLE =
-  "size-14 border-2 border-primary text-primary hover:bg-primary/10 active:bg-primary/10 [&_svg]:size-5";
+// Previous and next: filled icons on no fill, as in the mini bar, so play stays the one coloured circle
+const SKIP = "size-14 [&_svg]:size-7";
 
 /**
  * Back 10 seconds, previous, play, next and Shuffle (from a Playlist), spread across the width;
@@ -81,11 +80,11 @@ const ButtonRow = ({ controller, shuffle }: Pick<Props, "controller" | "shuffle"
       <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className="size-11 [&_svg]:size-5">
         <RotateCcw />
       </AppAudioPlayerSkipBack>
-      <AppAudioPlayerPrevious aria-label={t("music.previous")} className={RINGED_CIRCLE}>
+      <AppAudioPlayerPrevious aria-label={t("music.previous")} className={SKIP}>
         <SkipBack fill="currentColor" />
       </AppAudioPlayerPrevious>
       <PlayButton controller={controller} className="size-18 [&_svg]:size-7" />
-      <AppAudioPlayerNext aria-label={t("music.next")} className={RINGED_CIRCLE}>
+      <AppAudioPlayerNext aria-label={t("music.next")} className={SKIP}>
         <SkipForward fill="currentColor" />
       </AppAudioPlayerNext>
       {shuffle ? <ShuffleButton shuffle={shuffle} /> : <span className="size-11" />}
