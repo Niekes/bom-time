@@ -3,6 +3,7 @@
 import { AudioLines } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { memo } from "react";
 
 import {
   AppTrackList,
@@ -63,7 +64,7 @@ const Thumbnail = ({ videoId, isCurrent }: { videoId: string; isCurrent: boolean
  * own order, a video starts the list anew (shuffled again with Shuffle); picked from the play
  * order, the order stays.
  */
-export const PlaylistVideos = ({ list, order, current, playing = false }: Props) => (
+const Rows = ({ list, order, current, playing = false }: Props) => (
   <AppTrackList size="lg" className="gap-2">
     {inOrder(list, order).map((video, index) => {
       const isCurrent = video.videoId === current;
@@ -99,3 +100,7 @@ export const PlaylistVideos = ({ list, order, current, playing = false }: Props)
     })}
   </AppTrackList>
 );
+
+// memo: the player re-renders the Playing View on every tick, and hundreds of rows redrawn each time
+// starve every other page's render (a Library page never loads while sound plays)
+export const PlaylistVideos = memo(Rows);

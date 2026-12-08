@@ -7,6 +7,7 @@ import { AppButton } from "@/components/app-button";
 import { AppConfirm } from "@/components/app-confirm";
 import { ROUTES } from "@/const/routes";
 import { useHistory, useRemoveFromHistory } from "@/features/music/api/use-history";
+import { LoadFailed } from "@/features/music/components/load-failed";
 import { VideoCard } from "@/features/music/components/search-results";
 import { VideoGridSkeleton } from "@/features/music/components/skeletons";
 import type { HistoryEntry } from "@/features/music/types/progress";
@@ -48,7 +49,8 @@ export const HistoryPanel = () => {
   const [asking, setAsking] = useState<HistoryEntry | null>(null);
 
   if (history.isPending) return <VideoGridSkeleton />;
-  if (!history.data) return <p role="alert">{t("music.historyFailed")}</p>;
+  if (!history.data)
+    return <LoadFailed message={t("music.historyFailed")} retry={history.refetch} />;
   if (history.data.length === 0) return <p>{t("music.historyEmpty")}</p>;
   return (
     <>

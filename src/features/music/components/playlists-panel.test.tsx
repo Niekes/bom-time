@@ -109,5 +109,10 @@ describe("PlaylistsPanel", () => {
     queued.push(answer({}, 502));
     showList();
     expect((await screen.findByRole("alert")).textContent).toMatch(/nicht geladen/);
+
+    // An installed app has no reload button: the list loads again from here
+    queued.push(answer([NEWEST]));
+    fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByText("Newest")).toBeTruthy();
   });
 });
