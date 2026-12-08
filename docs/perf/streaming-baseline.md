@@ -1,0 +1,94 @@
+# Start Time: baseline and fix plan
+
+**Start Time** (GLOSSARY) is the wait from a video becoming **Playing** until its sound
+is heard. Targets, p50 over 10 videos: 3 s for a first play (cold), 1.5 s for a repeat
+(warm), 1 s for **Autoplay** to the next video.
+
+## Baseline (prod, 2026-12-08)
+
+Measured inside the app container (`bench.mjs`, 10 fresh videos for "samba", then the
+same 10 again). Times in ms, p50 (max).
+
+| Hop                                                           | Cold        | Warm        |
+| ------------------------------------------------------------- | ----------- | ----------- |
+| Invidious video details (`api/v1/videos`)                     | 2330 (4120) | 15 (922)    |
+| SponsorBlock                                                  | 94 (3154)   | 39 (94)     |
+| App `api/music/playing`                                       | 1999 (3914) | 28 (31)     |
+| Manifest, Invidious / through the app                         | 28 / 45     | 22 / 42     |
+| 256 KB audio range, companion (first byte)                    | 2066 (2465) | 1404 (2195) |
+| Same range through the app (first byte)                       | 1639 (1823) | 844 (1869)  |
+| Same range straight from YouTube via `home-exit` (first byte) | 1076 (1170) | 382 (1143)  |
+
+A new connection to Google takes 260 ms direct and 460 ms through `home-exit`, so the
+home exit node costs about 0.2 s per new connection: not the bottleneck.
+
+## Where the time goes
+
+Before the first sound, the browser waits for these in a row:
+
+1. The saved **Progress**, then the **Local Copy** lookup (`music-player.tsx`, before `player.load`).
+2. A `HEAD` on the manifest: shaka cannot tell the type from the URL, so it asks.
+   On a cold video this is where Invidious spends its ~2.3 s fetching the video from YouTube.
+3. The manifest `GET`.
+4. The index range of the audio file (one companion request).
+5. The init range and the first media segment (two companion requests, in parallel).
+
+Steps 4 and 5 each cost a companion request of ~0.8–1.4 s. The companion
+(`src/routes/videoPlaybackProxy.ts`, image 2026.11.27) opens **two new connections in
+a row for every range**: a `HEAD` for the size, then a `POST` for the bytes, each with a
+new proxy client and no keep-alive (on purpose since its PR #410: googlevideo closes a
+connection after the `POST`). It caches nothing for audio bytes.
+
+Estimate: cold ≈ 2.3 + 1.2 + 1.2 ≈ 4.7 s, warm ≈ 2.5 s, Autoplay same as warm.
+Every target is missed, and seeking pays steps 4–5 again.
+
+## Fix plan
+
+Shipped in the order F3 → F1 → F2, one PR each, with `bench.mjs` before and after.
+F3's PR also moves the bench into `scripts/bench-start-time.mjs`, with how to run it.
+
+### F1 — Audio bytes from the app, not the companion (~1.5–2 s on every start and seek)
+
+The app route fetches the audio ranges from googlevideo itself, through `home-exit`
+(the streams are signed for that IP), on one kept-alive connection. Per range: one
+request on a warm connection instead of two new ones.
+
+- The manifest is requested from Invidious without `local=true`; the app rewrites each
+  googlevideo `BaseURL` to its own stream route, and that route only forwards to
+  `*.googlevideo.com` hosts (no open proxy).
+- The proxy is `undici`'s `ProxyAgent`, used only for googlevideo. Its address is a
+  new `YOUTUBE_PROXY` env, set to the same value as `COMPANION_PROXY` (empty: direct),
+  since a stream is signed for the IP that fetched it. No fallback to the companion.
+- The browser still talks only to the app (ADR 0006 holds); the change is which
+  server-side part fetches the bytes: [ADR 0023](../adr/0023-audio-bytes-from-the-app.md).
+- Downloads stay on the companion (ADR 0009).
+- Risk: googlevideo closing connections (the reason behind companion #410) only
+  costs a reconnect, which the bench will show.
+
+Expected: range first byte ~0.2–0.4 s. Cold ≈ 3 s, warm ≈ 0.8 s.
+
+### F2 — Prefetch the next video (Autoplay ≈ instant)
+
+While a video plays, shaka's `player.preload()` loads the first **Up Next** video
+(manifest, index, init, first segment) at its saved **Progress**; Autoplay and "next"
+then `load()` the preloaded one. Skipped when the next video has a **Local Copy** or
+the phone is **Offline**. One video ahead only.
+
+### F3 — Remove waits before `player.load` (~0.1–0.3 s)
+
+- Pass `application/dash+xml` to `load()` so shaka skips the `HEAD`.
+- Look up the saved Progress and the Local Copy in parallel, not one after the other.
+
+### Not doing
+
+- A paid proxy or a faster home uplink: it saves ~0.2 s per new connection (measured).
+- Browser straight to YouTube: ADR 0006.
+- Caching audio on the server: Local Copies cover that (ADR 0011).
+- SponsorBlock: its 3 s timeout delays only the title and Skip Segments, never the sound.
+- Hiding Invidious's ~2.3 s on a first play (e.g. starting on touch-down): decided after
+  F1, with its numbers.
+
+## Done when
+
+`bench.mjs` and a browser waterfall on prod show p50 Start Time at or under the targets
+above, and seeking resumes in under 1 s.
