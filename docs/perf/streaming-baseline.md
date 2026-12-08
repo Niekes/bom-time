@@ -24,6 +24,11 @@ Times in ms, p50 (max).
 A new connection to Google takes 260 ms direct and 460 ms through `home-exit`, so the
 home exit node costs about 0.2 s per new connection: not the bottleneck.
 
+After F1 (prod, 2026-12-08, same bench): the 256 KB range through the app now comes from
+YouTube on a kept-alive connection: **585 (1058)** cold, **98 (709)** warm, first byte. Warm
+Start Time is about 0.3–0.5 s; cold stays near 3.2 s, of which ~2 s is Invidious fetching the
+video's details the first time (`api/v1/videos`), not the stream.
+
 ## Where the time goes
 
 Before the first sound, the browser waits for these in a row:
