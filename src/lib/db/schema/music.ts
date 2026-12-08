@@ -58,13 +58,3 @@ export const savedPlaylists = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.playlistId] })],
 );
-
-/**
- * A video's Cover (glossary, docs/adr/0022), shared by every user: the record artwork's address,
- * or null when none was found, which is asked again after 30 days.
- */
-export const covers = pgTable("cover", {
-  videoId: text("video_id").primaryKey(),
-  url: text("url"),
-  ...timestamps,
-});

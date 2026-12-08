@@ -11,8 +11,14 @@ vi.mock("@/features/music/server/stream", () => ({ streamFromInvidious: mockStre
 
 const { GET } = await import("@/app/api/music/stream/[...path]/route");
 
-const request = new Request("http://localhost/api/music/stream/companion/videoplayback?itag=1");
-const ctx = { params: Promise.resolve({ path: ["companion", "videoplayback"] }) };
+const request = new Request(
+  "http://localhost/api/music/stream/googlevideo/rr1---sn-ab5l6n7y.googlevideo.com/videoplayback?itag=1",
+);
+const ctx = {
+  params: Promise.resolve({
+    path: ["googlevideo", "rr1---sn-ab5l6n7y.googlevideo.com", "videoplayback"],
+  }),
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -32,6 +38,9 @@ describe("GET /api/music/stream/[...path]", () => {
     mockStream.mockResolvedValue(answer);
 
     expect(await GET(request, ctx)).toBe(answer);
-    expect(mockStream).toHaveBeenCalledWith("companion/videoplayback", request);
+    expect(mockStream).toHaveBeenCalledWith(
+      "googlevideo/rr1---sn-ab5l6n7y.googlevideo.com/videoplayback",
+      request,
+    );
   });
 });

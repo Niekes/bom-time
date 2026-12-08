@@ -1,6 +1,6 @@
-# 0023 — Audio bytes from the app, not the companion
+# 0024 — Audio bytes from the app, not the companion
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 - Changes: ADR 0006 (which server part fetches the stream bytes)
 
@@ -22,9 +22,9 @@ seeking pays them again.
 - That route forwards a range only to a `*.googlevideo.com` host, through
   `undici`'s `ProxyAgent` on one kept-alive connection, with the browser's
   `Range` passed through.
-- The proxy address is `YOUTUBE_PROXY`, the same value as the companion's
-  `COMPANION_PROXY`, because a stream is signed for the IP that fetched it.
-  Empty means direct.
+- The proxy address is `YOUTUBE_PROXY`. Production sets it from the companion's
+  `COMPANION_PROXY`, so the two cannot differ: a stream is signed for the IP
+  that fetched it. Empty means direct.
 - The browser still talks only to the app, and Invidious and the companion
   stay unreachable from outside (ADR 0006). Metadata, manifests, captions and
   Downloads (ADR 0009) stay with Invidious and the companion.

@@ -147,17 +147,17 @@ that only `main` may use.
 
 Set these in Dokploy's environment:
 
-| Variable                                                           | Value                                                      |
-| ------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                                               | `openssl rand -base64 32`                                  |
-| `BETTER_AUTH_URL`                                                  | the app's public URL                                       |
-| `APP_DB_PASSWORD`, `INVIDIOUS_DB_PASSWORD`                         | `openssl rand -hex 24` (hex: they go into a URL and YAML)  |
-| `INVIDIOUS_COMPANION_KEY`                                          | exactly 16 letters or digits: `openssl rand -hex 8`        |
-| `INVIDIOUS_HMAC_KEY`                                               | `openssl rand -hex 20`                                     |
-| `SIGNUP_ENABLED`                                                   | `true` for the first deploy only (see above)               |
-| `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional)                   | see `.env.example`                                         |
-| `COMPANION_PROXY` (optional)                                       | a proxy URL for YouTube requests, if YouTube blocks the IP |
-| `COMPOSE_PROFILES`, `TS_AUTHKEY`, `TAILSCALE_EXIT_NODE` (optional) | see "When YouTube blocks the server" below                 |
+| Variable                                                           | Value                                                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `BETTER_AUTH_SECRET`                                               | `openssl rand -base64 32`                                                                        |
+| `BETTER_AUTH_URL`                                                  | the app's public URL                                                                             |
+| `APP_DB_PASSWORD`, `INVIDIOUS_DB_PASSWORD`                         | `openssl rand -hex 24` (hex: they go into a URL and YAML)                                        |
+| `INVIDIOUS_COMPANION_KEY`                                          | exactly 16 letters or digits: `openssl rand -hex 8`                                              |
+| `INVIDIOUS_HMAC_KEY`                                               | `openssl rand -hex 20`                                                                           |
+| `SIGNUP_ENABLED`                                                   | `true` for the first deploy only (see above)                                                     |
+| `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional)                   | see `.env.example`                                                                               |
+| `COMPANION_PROXY` (optional)                                       | a proxy URL for YouTube requests, if YouTube blocks the IP; the app's stream requests use it too |
+| `COMPOSE_PROFILES`, `TS_AUTHKEY`, `TAILSCALE_EXIT_NODE` (optional) | see "When YouTube blocks the server" below                                                       |
 
 ### When YouTube blocks the server
 
@@ -181,7 +181,8 @@ Tailscale:
 Check that the home machine shows as the active exit node: the `home-exit`
 container logs it, and an empty or misspelled `TAILSCALE_EXIT_NODE` silently
 leaves traffic on the server's IP. Video bytes then cross the home upload, so
-its speed caps playback quality, and while the home machine is offline nothing
+its speed caps playback quality (the app fetches them from YouTube through the same proxy,
+ADR 0024), and while the home machine is offline nothing
 plays. To switch it off, remove both `COMPOSE_PROFILES` and `COMPANION_PROXY`.
 
 Invidious and the companion are pinned to dated image tags from quay.io; when
