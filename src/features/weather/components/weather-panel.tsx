@@ -8,10 +8,10 @@ import { AppCard } from "@/components/app-card";
 import { AppSkeleton } from "@/components/app-skeleton";
 import { ROUTES } from "@/const/routes";
 import { useWeather } from "@/features/weather/api/use-weather";
-import type { ForecastDay, SavedReading, Weather } from "@/features/weather/types/weather";
+import type { ForecastDay, SavedReading, Sky, Weather } from "@/features/weather/types/weather";
 import { READING_KEY } from "@/features/weather/utils/reading";
 
-const SKY: Record<string, string> = {
+const SKY: Record<Exclude<Sky, "fog">, string> = {
   clear: "☀️",
   clouds: "☁️",
   drizzle: "🌦️",
@@ -20,9 +20,12 @@ const SKY: Record<string, string> = {
   snow: "❄️",
 };
 
-// Fog, mist, haze, dust and the rest of OpenWeather's atmosphere group share one picture
-const picture = (condition: string, isDay = true) =>
-  condition === "clear" && !isDay ? "🌙" : (SKY[condition] ?? "🌫️");
+// Fog, mist, haze, dust and the rest of OpenWeather's atmosphere group are all fog
+const skyOf = (condition: string): Sky =>
+  Object.hasOwn(SKY, condition) ? (condition as Sky) : "fog";
+
+const picture = (sky: Sky, isDay = true) =>
+  sky === "clear" && !isDay ? "🌙" : sky === "fog" ? "🌫️" : SKY[sky];
 
 // GeolocationPositionError's PERMISSION_DENIED; jsdom has no such class to check against
 const locationDenied = (error: unknown) =>
@@ -76,18 +79,20 @@ const Forecast = ({ days }: { days: ForecastDay[] }) => {
 const Reading = ({ weather }: { weather: Weather }) => {
   const t = useTranslations();
   const format = useFormatter();
+  const sky = skyOf(weather.condition);
   return (
     <>
       <div className="flex items-center gap-4">
         <span aria-hidden className="text-5xl leading-none">
-          {picture(weather.condition, weather.isDay)}
+          {picture(sky, weather.isDay)}
         </span>
         <div>
           <p className="text-3xl font-semibold">
             {t("weather.temperature", { temperature: weather.temperature })}
           </p>
           <p>{weather.place}</p>
-          <p className="text-sm text-muted-foreground">{weather.description}</p>
+          {/* Our own words, not OpenWeather's, so they follow the user's Language at once */}
+          <p className="text-sm text-muted-foreground">{t(`weather.skies.${sky}`)}</p>
         </div>
       </div>
       {weather.forecast && <Forecast days={weather.forecast} />}

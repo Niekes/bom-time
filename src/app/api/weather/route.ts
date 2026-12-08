@@ -9,7 +9,7 @@ export const GET = withUser(async (request: Request, _ctx, user) => {
   const params = new URL(request.url).searchParams;
   const input = parseInput({ lat: params.get("lat"), lon: params.get("lon") }, weatherInput);
   if (!input.ok) return input.response;
-  const result = await getWeather(user.id, input.data, user.locale);
+  const result = await getWeather(user.id, input.data);
   if (!result.ok) {
     return NextResponse.json({ error: result.reason }, { status: FAILURE_STATUS[result.reason] });
   }

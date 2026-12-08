@@ -200,7 +200,7 @@ labelled "Start" ("Início").
 _Avoid_: dashboard, start page, overview
 
 **Weather**:
-The conditions where the phone is: place, temperature and sky, in the user's
+The conditions where the phone is: place, temperature and **Sky**, in the user's
 **Language**, with the time they were read. It is read with that **User**'s own
 **Weather Key**, at most three times a day, so it can be a few hours old; a new
 one is read once the last is six hours old or the phone is 25 km away. The phone
@@ -208,10 +208,18 @@ keeps the last one; it is shown only while not **Offline**.
 _Avoid_: weather widget, live weather
 
 **Forecast**:
-The expected sky and the highest and lowest temperature for each of five days,
+The expected **Sky** and the highest and lowest temperature for each of five days,
 today and the next four, at the place of the **Weather**. Read together with it,
 on the same three-a-day budget.
 _Avoid_: outlook, prediction, weather (for the days ahead)
+
+**Sky**:
+The kind of weather in a word: clear, clouds, fog, drizzle, rain, snow or
+thunderstorm. It is told in the user's **Language**, in the app's own words, never
+the weather service's, so it follows a change of **Language** at once. The
+**Weather** and the **Forecast** name the same skies; rarer ones (haze, smoke,
+dust) count as fog.
+_Avoid_: description, condition
 
 **Weather Key**:
 A **User**'s own key for the weather service, entered once in the profile.

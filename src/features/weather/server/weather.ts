@@ -7,7 +7,7 @@ import type { ForecastDay, Sky, Weather, WeatherFailure } from "@/features/weath
 import { db } from "@/lib/db/drizzle";
 import { users } from "@/lib/db/schema";
 
-const skySchema = z.object({ main: z.string(), description: z.string(), icon: z.string() });
+const skySchema = z.object({ main: z.string(), icon: z.string() });
 
 const currentSchema = z.object({
   name: z.string(),
@@ -44,13 +44,12 @@ const getJson = async (url: string) => {
 export const fetchWeather = async (
   key: string,
   { lat, lon }: Coords,
-  locale: string,
 ): Promise<{ ok: true; weather: Current } | Failure> => {
   const search = new URLSearchParams({
     lat: String(lat),
     lon: String(lon),
+    // No lang: Home names the Sky in its own words, which follow a change of Language at once
     units: "metric",
-    lang: locale === "pt-BR" ? "pt_br" : "de",
     appid: key,
   });
   const res = await getJson(`https://api.openweathermap.org/data/2.5/weather?${search}`);
@@ -64,7 +63,6 @@ export const fetchWeather = async (
       place: parsed.data.name,
       temperature: Math.round(parsed.data.main.temp),
       condition: sky.main.toLowerCase(),
-      description: sky.description,
       // OpenWeather's icon ends in d by day and n by night
       isDay: sky.icon.endsWith("d"),
     },
@@ -131,15 +129,11 @@ export const hasWeatherKey = async (userId: string) => (await savedKey(userId)) 
  * The user's Weather and Forecast at the coordinates: the Weather with their own key, each read
  * only while today's calls to that service last. A Forecast that cannot be read is left out.
  */
-export const getWeather = async (
-  userId: string,
-  coords: Coords,
-  locale: string,
-): Promise<WeatherResult> => {
+export const getWeather = async (userId: string, coords: Coords): Promise<WeatherResult> => {
   const key = await savedKey(userId);
   if (!key) return fail("noKey");
   if (!(await takeCall(userId, "openweather"))) return fail("limit");
-  const current = await fetchWeather(key, coords, locale);
+  const current = await fetchWeather(key, coords);
   if (!current.ok) return current;
   const forecast = (await takeCall(userId, "openmeteo")) ? await fetchForecast(coords) : null;
   return {
@@ -155,11 +149,10 @@ export const getWeather = async (
 export const saveWeatherKey = async (
   userId: string,
   key: string | null,
-  locale: string,
 ): Promise<{ ok: true } | Failure> => {
   if (key) {
     if (!(await takeCall(userId, "openweather"))) return fail("limit");
-    const check = await fetchWeather(key, { lat: 0, lon: 0 }, locale);
+    const check = await fetchWeather(key, { lat: 0, lon: 0 });
     if (!check.ok) return check;
   }
   await db.update(users).set({ openweatherApiKey: key }).where(eq(users.id, userId));

@@ -34,7 +34,6 @@ const weather = (over: Partial<Weather> = {}): Weather => ({
   place: "Hamburg",
   temperature: 8,
   condition: "rain",
-  description: "leichter Regen",
   isDay: false,
   readAt: new Date().toISOString(),
   forecast: null,
@@ -111,16 +110,18 @@ describe("WeatherPanel reading anew", () => {
 });
 
 describe("WeatherPanel drawing and reading again", () => {
-  it("draws the sky: a moon on a clear night, haze for the rarer kinds", async () => {
+  it("draws and names the Sky in the app's words: a moon on a clear night, fog for the rarer kinds", async () => {
     at(0, 0);
-    for (const [condition, isDay, picture] of [
-      ["clear", false, "🌙"],
-      ["clear", true, "☀️"],
-      ["smoke", true, "🌫️"],
+    for (const [condition, isDay, picture, sky] of [
+      ["clear", false, "🌙", "Klar"],
+      ["clear", true, "☀️", "Klar"],
+      ["rain", true, "🌧️", "Regen"],
+      ["smoke", true, "🌫️", "Nebel"],
     ] as const) {
       fetchMock.mockResolvedValueOnce(Response.json(weather({ condition, isDay })));
       render(<WeatherPanel hasKey />, { wrapper });
       expect(await screen.findByText(picture)).toBeTruthy();
+      expect(screen.getByText(sky)).toBeTruthy();
       expect(screen.queryByRole("list")).toBeNull();
       cleanup();
       // Or the next round shows the reading this one kept

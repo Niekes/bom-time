@@ -8,7 +8,7 @@ import { parseBody, withUser } from "@/lib/auth/middleware";
 export const PUT = withUser(async (request: Request, _ctx, user) => {
   const body = await parseBody(request, weatherKeyInput);
   if (!body.ok) return body.response;
-  const result = await saveWeatherKey(user.id, body.data.key, user.locale);
+  const result = await saveWeatherKey(user.id, body.data.key);
   if (!result.ok) {
     return NextResponse.json({ error: result.reason }, { status: FAILURE_STATUS[result.reason] });
   }

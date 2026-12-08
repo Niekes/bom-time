@@ -31,12 +31,11 @@ describe("GET /api/weather", () => {
     expect(mockGetWeather).not.toHaveBeenCalled();
   });
 
-  it("asks with the coordinates rounded to about a kilometre, in the user's Language", async () => {
+  it("asks with the coordinates rounded to about a kilometre", async () => {
     const weather = {
       place: "Recife",
       temperature: 29,
       condition: "clear",
-      description: "céu limpo",
       isDay: true,
     };
     mockGetWeather.mockResolvedValue({ ok: true, weather });
@@ -44,7 +43,7 @@ describe("GET /api/weather", () => {
     const res = await get("lat=-8.047562&lon=-34.876964");
 
     expect(await res.json()).toEqual(weather);
-    expect(mockGetWeather).toHaveBeenCalledWith("u1", { lat: -8.05, lon: -34.88 }, "pt-BR");
+    expect(mockGetWeather).toHaveBeenCalledWith("u1", { lat: -8.05, lon: -34.88 });
   });
 
   it("names why there is no Weather", async () => {
