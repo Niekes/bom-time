@@ -47,6 +47,8 @@ const createPlayer = (
   ui.getControls()?.getLocalization()?.changeLocale([locale]);
   // useMediaSession owns the lock screen; shaka's own would blank its artwork on every load
   ui.configure("mediaSession.enabled", false);
+  // shaka's 2 attempts per segment (about 1 s) are shorter than a deploy's container swap
+  player.configure("streaming.retryParameters.maxAttempts", 5);
   return { player, ui };
 };
 
@@ -151,6 +153,27 @@ const useShakaPlayer = (
     };
   }, [container, video, locale, fail]);
   return player;
+};
+
+const RECOVERIES = 3;
+
+/**
+ * Takes the stream up again when a segment failed every attempt: shaka stops a stream that is not
+ * live there, silently, once the loaded part has played. After 2, 4 and 8 s; then it says so.
+ */
+const useRecover = (player: Player | null, videoId: string, fail: Fail) => {
+  useEffect(() => {
+    if (!player) return;
+    let recoveries = 0;
+    player.configure("streaming.failureCallback", () => {
+      if (recoveries === RECOVERIES) {
+        fail(videoId);
+        return;
+      }
+      recoveries += 1;
+      player.retryStreaming(2 ** recoveries);
+    });
+  }, [player, videoId, fail]);
 };
 
 /** The last video loaded, and how often: each load drops the captions. */
@@ -371,6 +394,7 @@ type TrackProps = {
  */
 const Track = ({ video, player, videoId, meta, segments, load }: TrackProps) => {
   useLoad(video, player, videoId, load);
+  useRecover(player, videoId, load.fail);
   useSaveProgress(
     video,
     videoId,

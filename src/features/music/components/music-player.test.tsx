@@ -21,6 +21,7 @@ const { shaka } = vi.hoisted(() => {
     ),
     addTextTrackAsync: vi.fn<(...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
     configure: vi.fn<(key: string, value: unknown) => void>(),
+    retryStreaming: vi.fn<(delaySeconds?: number) => boolean>(() => true),
   };
   const localization = { changeLocale: vi.fn<(locales: string[]) => void>() };
   const ui = {
@@ -37,6 +38,7 @@ const { shaka } = vi.hoisted(() => {
     preload = player.preload;
     addTextTrackAsync = player.addTextTrackAsync;
     configure = player.configure;
+    retryStreaming = player.retryStreaming;
     constructor() {
       created();
     }
@@ -952,5 +954,65 @@ describe("MusicPlayer: Up Next, nothing ahead", () => {
 
     expect(shaka.player.preload).not.toHaveBeenCalled();
     offline.mockRestore();
+  });
+});
+
+// What shaka does once a segment failed every attempt: calls the streaming failureCallback set last
+const segmentFails = () => {
+  const [, callback] =
+    shaka.player.configure.mock.calls.findLast(([key]) => key === "streaming.failureCallback") ??
+    [];
+  act(() => {
+    (callback as (error: Error) => void)(new Error("shaka error 1001"));
+  });
+};
+
+describe("MusicPlayer: a segment fails", () => {
+  it("tries a segment 5 times before shaka gives up, so a deploy does not stop the song", async () => {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+
+    await waitFor(() => {
+      expect(shaka.player.configure).toHaveBeenCalledWith(
+        "streaming.retryParameters.maxAttempts",
+        5,
+      );
+    });
+  });
+
+  it("takes the stream up again after 2, 4 and 8 seconds, without a message", async () => {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    await loaded("/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ");
+
+    segmentFails();
+    segmentFails();
+    segmentFails();
+
+    expect(shaka.player.retryStreaming.mock.calls).toEqual([[2], [4], [8]]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says so when the stream fails a fourth time, instead of going silent", async () => {
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    await loaded("/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ");
+
+    for (let failure = 0; failure < 4; failure += 1) segmentFails();
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Wiedergabe ist fehlgeschlagen/);
+    expect(shaka.player.retryStreaming).toHaveBeenCalledTimes(3);
+  });
+
+  it("counts afresh for the next video", async () => {
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+    await loaded("/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ");
+    for (let failure = 0; failure < 3; failure += 1) segmentFails();
+
+    rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
+    await loaded(NEXT_MANIFEST);
+    segmentFails();
+
+    expect(shaka.player.retryStreaming).toHaveBeenLastCalledWith(2);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
