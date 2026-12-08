@@ -63,6 +63,17 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* The Weather icon's slow drift; used only under motion-safe */
+@theme {
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes float {
+    50% {
+      translate: 0 -0.25rem;
+    }
+  }
+}
+
 :root {
   /* The user's Theme, rendered into <meta name="color-scheme">; light-dark() below follows it */
   color-scheme: light dark;

@@ -1,6 +1,7 @@
 "use client";
 
 import { Sheet } from "konsta/react";
+import { CircleX } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppToast } from "@/components/app-toast";
@@ -24,10 +25,7 @@ const CloseButton = ({ label, onClick }: { label: string; onClick: () => void })
       onClick={onClick}
       className="absolute inset-e-2 top-2 flex size-11 items-center justify-center active:opacity-30"
     >
-      {/* Konsta's iOS clear button (MIT) as the search field draws it, in a 44px touch target */}
-      <svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor" className="size-7 opacity-45">
-        <path d="M14,0 C21.7319865,0 28,6.2680135 28,14 C28,21.7319865 21.7319865,28 14,28 C6.2680135,28 0,21.7319865 0,14 C0,6.2680135 6.2680135,0 14,0 Z M18.9393398,6.93933983 L14,11.8786797 L9.06066017,6.93933983 L6.93933983,9.06066017 L11.8786797,14 L6.93933983,18.9393398 L9.06066017,21.0606602 L14,16.1213203 L18.9393398,21.0606602 L21.0606602,18.9393398 L16.1213203,14 L21.0606602,9.06066017 L18.9393398,6.93933983 Z" />
-      </svg>
+      <CircleX className="size-7 opacity-45" />
     </button>
   </div>
 );

@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -20,13 +21,6 @@ import { ROUTES } from "@/const/routes";
 import { Cover } from "@/features/music/components/cover";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { PlayButton } from "@/features/music/components/play-button";
-import {
-  NextIcon,
-  PreviousIcon,
-  ShuffleIcon,
-  SkipBackIcon,
-  SkipForwardIcon,
-} from "@/features/music/components/player-icons";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { VideoDescription } from "@/features/music/components/video-description";
@@ -69,7 +63,7 @@ const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) 
       }}
       className="col-start-3 justify-self-end rounded-full text-muted-foreground aria-pressed:text-primary"
     >
-      <ShuffleIcon />
+      <Shuffle className="size-5" />
     </AppButton>
   );
 };
@@ -85,17 +79,17 @@ const ButtonRow = ({ controller, shuffle }: Pick<Props, "controller" | "shuffle"
     <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center [&_svg]:size-4">
       <div className="col-start-2 flex items-center justify-center gap-3">
         <AppAudioPlayerPrevious aria-label={t("music.previous")} className={TAP_AREA}>
-          <PreviousIcon />
+          <SkipBack fill="currentColor" />
         </AppAudioPlayerPrevious>
         <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className={TAP_AREA}>
-          <SkipBackIcon />
+          <RotateCcw />
         </AppAudioPlayerSkipBack>
         <PlayButton controller={controller} className="relative after:absolute after:-inset-0.5" />
         <AppAudioPlayerSkipForward aria-label={t("music.skipForward")} className={TAP_AREA}>
-          <SkipForwardIcon />
+          <RotateCw />
         </AppAudioPlayerSkipForward>
         <AppAudioPlayerNext aria-label={t("music.next")} className={TAP_AREA}>
-          <NextIcon />
+          <SkipForward fill="currentColor" />
         </AppAudioPlayerNext>
       </div>
       {shuffle && <ShuffleButton shuffle={shuffle} />}
