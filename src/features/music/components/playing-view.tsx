@@ -109,11 +109,11 @@ const Heading = ({ video, local }: { video: Video; local: boolean }) => (
   </div>
 );
 
-/** The Cover again, blurred and fading out, as a glow in its own colours behind the top. */
+/** The Cover again, blurred and fading out, as a glow in its own colours under the header, not through its glass. */
 const Glow = ({ videoId }: { videoId: string }) => (
   <div
     aria-hidden="true"
-    className="pointer-events-none absolute inset-x-0 -top-32 -z-10 h-144 overflow-hidden mask-b-from-30%"
+    className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-144 overflow-hidden mask-t-from-95% mask-b-from-30%"
   >
     <Cover
       videoId={videoId}
