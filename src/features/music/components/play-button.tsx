@@ -1,9 +1,9 @@
 "use client";
 
+import { LoaderCircle, Pause, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AppAudioPlayerPlay } from "@/components/app-audio-player";
-import { PauseIcon, PlayIcon, SpinnerIcon } from "@/features/music/components/player-icons";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 /** Play or pause; a spinner while the sound loads or stalls, still tappable to pause. */
@@ -19,7 +19,7 @@ export const PlayButton = ({
   if (status === "loading")
     return (
       <AppAudioPlayerPlay aria-label={t("music.loading")} aria-busy className={className}>
-        <SpinnerIcon />
+        <LoaderCircle className="size-5 animate-spin" />
       </AppAudioPlayerPlay>
     );
   return (
@@ -27,7 +27,11 @@ export const PlayButton = ({
       aria-label={t(playing ? "music.pause" : "music.play")}
       className={className}
     >
-      {playing ? <PauseIcon /> : <PlayIcon />}
+      {playing ? (
+        <Pause fill="currentColor" className="size-5" />
+      ) : (
+        <Play fill="currentColor" className="size-5" />
+      )}
     </AppAudioPlayerPlay>
   );
 };

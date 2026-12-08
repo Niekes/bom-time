@@ -96,7 +96,7 @@ describe("WeatherPanel reading anew", () => {
     expect(screen.getByText("Hamburg")).toBeTruthy();
     const days = screen.getByRole("list", { name: "Die nächsten fünf Tage" });
     expect(days.children).toHaveLength(5);
-    expect(days.children[0]?.textContent).toBe("Heute☀️Klar8° / 3°");
+    expect(days.children[0]?.textContent).toBe("HeuteKlar8° / 3°");
     expect(screen.getByText("Schnee")).toBeTruthy();
     // Rounded before it leaves the phone
     expect(fetchMock).toHaveBeenCalledWith("/api/weather?lat=53.55&lon=9.99", undefined);
@@ -111,16 +111,17 @@ describe("WeatherPanel reading anew", () => {
 describe("WeatherPanel drawing and reading again", () => {
   it("draws and names the Sky in the app's words: a moon on a clear night, fog for the rarer kinds", async () => {
     at(0, 0);
-    for (const [condition, isDay, picture, sky] of [
-      ["clear", false, "🌙", "Klar"],
-      ["clear", true, "☀️", "Klar"],
-      ["rain", true, "🌧️", "Regen"],
-      ["smoke", true, "🌫️", "Nebel"],
+    for (const [condition, isDay, icon, sky] of [
+      ["clear", false, "moon", "Klar"],
+      ["clear", true, "sun", "Klar"],
+      ["rain", true, "cloud-rain", "Regen"],
+      ["smoke", true, "cloud-fog", "Nebel"],
     ] as const) {
       fetchMock.mockResolvedValueOnce(Response.json(weather({ condition, isDay })));
       render(<WeatherPanel hasKey />, { wrapper });
-      expect(await screen.findByText(picture)).toBeTruthy();
-      expect(screen.getByText(sky)).toBeTruthy();
+      expect(await screen.findByText(sky)).toBeTruthy();
+      // Lucide names each icon in its class
+      expect(document.querySelector(`.lucide-${icon}`)).toBeTruthy();
       expect(screen.queryByRole("list")).toBeNull();
       cleanup();
       // Or the next round shows the reading this one kept

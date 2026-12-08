@@ -1,3 +1,4 @@
+import { House, Search, SixteenthNotes, User } from "lucide-react";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -9,69 +10,31 @@ import { OfflineSupport } from "@/features/music/components/offline-support";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-// Icons from Lucide (ISC); shortcut: inlined for four icons, switch to lucide-react once shadcn components need it
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="size-6"
-  >
-    {children}
-  </svg>
-);
-
 // Music's start page: exact, or it would be current on every Music page
 const TABS = [
   {
     href: ROUTES.music,
     label: "nav.home",
     exact: true,
-    icon: (
-      <>
-        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-        <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      </>
-    ),
+    icon: <House />,
   },
   {
     href: ROUTES.musicSearch,
     label: "nav.search",
     exact: false,
-    icon: (
-      <>
-        <path d="m21 21-4.34-4.34" />
-        <circle cx="11" cy="11" r="8" />
-      </>
-    ),
+    icon: <Search />,
   },
   {
     href: ROUTES.musicLibrary,
     label: "nav.library",
     exact: false,
-    icon: (
-      <>
-        <path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" />
-        <path d="M21 6 9 9.5" />
-        <circle cx="18" cy="16" r="3" />
-        <circle cx="6" cy="19" r="3" />
-      </>
-    ),
+    icon: <SixteenthNotes />,
   },
   {
     href: ROUTES.profile,
     label: "nav.profile",
     exact: false,
-    icon: (
-      <>
-        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-        <circle cx="12" cy="7" r="4" />
-      </>
-    ),
+    icon: <User />,
   },
 ] as const;
 
@@ -82,7 +45,7 @@ const ShellLayout = ({ children }: { children: ReactNode }) => {
     <>
       <AppTabbar
         label={t("nav.main")}
-        tabs={TABS.map((tab) => ({ ...tab, label: t(tab.label), icon: <Icon>{tab.icon}</Icon> }))}
+        tabs={TABS.map((tab) => ({ ...tab, label: t(tab.label) }))}
       />
       {/* The home-screen app opens here, so unfinished Local Copies resume on every signed-in page */}
       <LocalCopyResumer />
