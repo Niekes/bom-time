@@ -29,7 +29,7 @@ export const AppPage = ({
   children?: ReactNode;
 }) => (
   <>
-    {!back && <AppGlass className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top,0px)]" />}
+    {!back && <AppGlass className="fixed inset-x-0 top-0 z-30 h-(--k-safe-area-top)" />}
     {back && (
       <AppNavbar
         back={back}
