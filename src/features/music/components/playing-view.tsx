@@ -3,7 +3,6 @@
 import { RotateCcw, Shuffle, SkipBack, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 
 import {
   AppAudioPlayer,
@@ -123,35 +122,29 @@ const Glow = ({ videoId }: { videoId: string }) => (
 /**
  * The large round Cover, title and channel, the seek bar with the times under it, the buttons,
  * and the player, off screen but for its notices (failure, Skip Segment, playing from the phone).
- * Once the Cover has loaded, Now Playing shows it too.
  */
-const Player = ({ videoId, video, local, controller, shuffle, ...player }: Omit<Props, "list">) => {
-  // The video whose Cover has loaded
-  const [covered, setCovered] = useState<string | null>(null);
-  return (
-    <AppAudioPlayer
-      player={controller}
-      onPrevious={player.onSkip && (() => player.onSkip?.(-1))}
-      onNext={player.onSkip && (() => player.onSkip?.(1))}
-      className="flex-col items-stretch gap-6 pt-6"
-    >
-      <Cover
-        videoId={videoId}
-        sizes="(min-width: 48rem) 32rem, 65vw"
-        className="mx-auto aspect-square w-[65%] max-w-80 rounded-full"
-        onCover={setCovered}
-      />
-      {video ? <Heading video={video} local={local} /> : <AppSkeleton className="h-14" />}
-      <div className="grid grid-cols-2 gap-y-1">
-        <AppAudioPlayerSeek className="col-span-2" />
-        <AppAudioPlayerTime className="text-start" />
-        <AppAudioPlayerTime type="duration" className="justify-self-end" />
-      </div>
-      <ButtonRow controller={controller} shuffle={shuffle} />
-      <MusicPlayer videoId={videoId} video={video} {...player} covered={covered === videoId} />
-    </AppAudioPlayer>
-  );
-};
+const Player = ({ videoId, video, local, controller, shuffle, ...player }: Omit<Props, "list">) => (
+  <AppAudioPlayer
+    player={controller}
+    onPrevious={player.onSkip && (() => player.onSkip?.(-1))}
+    onNext={player.onSkip && (() => player.onSkip?.(1))}
+    className="flex-col items-stretch gap-6 pt-6"
+  >
+    <Cover
+      videoId={videoId}
+      sizes="(min-width: 48rem) 32rem, 65vw"
+      className="mx-auto aspect-square w-[65%] max-w-80 rounded-full"
+    />
+    {video ? <Heading video={video} local={local} /> : <AppSkeleton className="h-14" />}
+    <div className="grid grid-cols-2 gap-y-1">
+      <AppAudioPlayerSeek className="col-span-2" />
+      <AppAudioPlayerTime className="text-start" />
+      <AppAudioPlayerTime type="duration" className="justify-self-end" />
+    </div>
+    <ButtonRow controller={controller} shuffle={shuffle} />
+    <MusicPlayer videoId={videoId} video={video} {...player} />
+  </AppAudioPlayer>
+);
 
 /** Playlists with this video and the description: both need the server. */
 const VideoActions = ({ video }: { video: Video }) => {

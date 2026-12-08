@@ -1,6 +1,6 @@
 # 0022 — Covers from iTunes and MusicBrainz, looked up on the server
 
-- Status: accepted
+- Status: superseded by ADR 0025
 - Date: 2026-12-07
 
 ## Context

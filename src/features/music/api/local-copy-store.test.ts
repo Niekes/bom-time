@@ -394,14 +394,9 @@ describe("localPlaying", () => {
 });
 
 describe("thumbnails", () => {
-  it("keeps a copy's thumbnails and Cover for Offline, and drops them with the video's last copy", async () => {
+  it("keeps a copy's thumbnails for Offline, and drops them with the video's last copy", async () => {
     const cache = {
       addAll: vi.fn<(urls: string[]) => Promise<void>>(() => Promise.resolve()),
-      // A video without a Cover answers 404: the thumbnails are kept all the same
-      add: vi.fn<(url: string) => Promise<void>>(() => Promise.reject(new Error("404"))),
-      match: vi.fn<(url: string) => Promise<Response | undefined>>(() =>
-        Promise.resolve(undefined),
-      ),
       delete: vi.fn<(url: string) => Promise<boolean>>(() => Promise.resolve(true)),
     };
     vi.stubGlobal("caches", { open: () => Promise.resolve(cache) });
@@ -412,15 +407,11 @@ describe("thumbnails", () => {
     await keep("video", "v", 1);
     await keep("audio", "a", 1);
     expect(cache.addAll).toHaveBeenCalledWith(THUMBS);
-    expect(cache.add).toHaveBeenCalledWith("/api/music/cover/dQw4w9WgXcQ");
 
     await deleteLocalCopy({ ...META, kind: "video" });
     expect(cache.delete).not.toHaveBeenCalled();
     await deleteLocalCopy(META);
-    expect(cache.delete.mock.calls.map(([url]) => url)).toEqual([
-      ...THUMBS,
-      "/api/music/cover/dQw4w9WgXcQ",
-    ]);
+    expect(cache.delete.mock.calls.map(([url]) => url)).toEqual(THUMBS);
     vi.unstubAllGlobals();
     vi.stubGlobal("navigator", navigatorStub);
     vi.stubGlobal("fetch", fetchStub);
@@ -443,34 +434,6 @@ describe("completeLocalCopies", () => {
     expect(await listLocalCopies()).toEqual([
       { ...META, authorId: "UCrick", segments: [SEGMENT], stored: 0, size: 1 },
     ]);
-  });
-});
-
-describe("completeLocalCopies: Cover", () => {
-  it("asks again for a complete copy's Cover until it is kept", async () => {
-    const kept = new Set<string>();
-    const cache = {
-      add: vi.fn<(url: string) => Promise<void>>(),
-      match: vi.fn<(url: string) => Promise<Response | undefined>>((url) =>
-        Promise.resolve(kept.has(url) ? new Response() : undefined),
-      ),
-    };
-    vi.stubGlobal("caches", { open: () => Promise.resolve(cache) });
-    files.set(
-      "dQw4w9WgXcQ-audio.json",
-      new Blob([JSON.stringify({ ...META, size: 1, etag: null, segments: [] })]),
-    );
-    cache.add.mockRejectedValueOnce(new Error("404"));
-
-    await completeLocalCopies();
-    await completeLocalCopies();
-    kept.add("/api/music/cover/dQw4w9WgXcQ");
-    await completeLocalCopies();
-
-    expect(cache.add).toHaveBeenCalledTimes(2);
-    vi.unstubAllGlobals();
-    vi.stubGlobal("navigator", navigatorStub);
-    vi.stubGlobal("fetch", fetchStub);
   });
 });
 

@@ -4,9 +4,6 @@ import { ROUTES } from "@/const/routes";
 export const videoThumbnail = (videoId: string, size: "mqdefault" | "hqdefault" = "mqdefault") =>
   `${ROUTES.musicStream}/vi/${videoId}/${size}.jpg`;
 
-/** A video's Cover on the app (docs/adr/0022); 404 while it has none. */
-export const videoCover = (videoId: string) => `${ROUTES.musicCoverApi}/${videoId}`;
-
 /** The list id that plays Saved Videos, as on YouTube. */
 export const SAVED_VIDEOS_LIST = "WL";
 
