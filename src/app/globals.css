@@ -74,11 +74,11 @@
   }
 }
 
-/* One top gap for every page, navbar and sheet, on any screen: Konsta reads the safe area through
-   this variable, so 0.5rem on it gives what sits at the top air below the iPhone's status bar */
+/* The one top gap: Konsta's navbar and sheet, the status-bar strip, the main page's title and the
+   pinned row all start here. 0.5rem of air below the iPhone's status bar, 16px where there is none */
 @supports (top: env(safe-area-inset-top)) {
   .safe-areas {
-    --k-safe-area-top: calc(env(safe-area-inset-top) + 0.5rem);
+    --k-safe-area-top: max(calc(env(safe-area-inset-top) + 0.5rem), 16px);
   }
 }
 
