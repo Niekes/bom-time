@@ -23,6 +23,8 @@ export const AppNavbar = ({
   return (
     <Navbar
       centerTitle
+      // Konsta blurs only 2px behind the title; AppGlass's blur, faded out like Konsta's own
+      bgClassName="backdrop-blur-lg mask-b-from-50% mask-b-to-100%"
       title={title}
       titleClassName="max-w-[60vw] truncate"
       left={
