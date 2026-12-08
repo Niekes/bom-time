@@ -837,13 +837,27 @@ const preloadOf = (call: number) => {
   return preload;
 };
 
+// The playing video (212 s) loaded up to `end` and playing on, until `check` passes; to its end, Up Next loads ahead
+const playedToEnd = (check: () => void, end = 212) => {
+  const video = document.querySelector("video") as HTMLVideoElement;
+  Object.defineProperty(video, "duration", { configurable: true, value: 212 });
+  Object.defineProperty(video, "buffered", {
+    configurable: true,
+    value: { length: 1, start: () => 0, end: () => end },
+  });
+  return waitFor(() => {
+    fireEvent.timeUpdate(video);
+    check();
+  });
+};
+
 describe("MusicPlayer: Up Next", () => {
   it("loads Up Next ahead once this video is in, and plays that when it comes next", async () => {
     const { rerender } = render(
       <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
       { wrapper: IntlWrapper },
     );
-    await waitFor(() => {
+    await playedToEnd(() => {
       expect(shaka.player.preload).toHaveBeenCalledWith(manifestOf(UP_NEXT), 0);
     });
     const preloaded = preloadOf(0);
@@ -861,13 +875,13 @@ describe("MusicPlayer: Up Next", () => {
       <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
       { wrapper: IntlWrapper },
     );
-    await waitFor(() => {
+    await playedToEnd(() => {
       expect(shaka.player.preload).toHaveBeenCalledOnce();
     });
 
     rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId="kJQP7kiw5Fk" />);
 
-    await waitFor(() => {
+    await playedToEnd(() => {
       expect(shaka.player.preload).toHaveBeenLastCalledWith(manifestOf("kJQP7kiw5Fk"), 0);
     });
     expect(preloadOf(0).destroy).toHaveBeenCalled();
@@ -881,7 +895,7 @@ describe("MusicPlayer: Up Next", () => {
       <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
       { wrapper: IntlWrapper },
     );
-    await waitFor(() => {
+    await playedToEnd(() => {
       expect(shaka.player.preload).toHaveBeenCalledOnce();
     });
 
@@ -900,7 +914,7 @@ describe("MusicPlayer: Up Next, a failed preload", () => {
       <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
       { wrapper: IntlWrapper },
     );
-    await waitFor(() => {
+    await playedToEnd(() => {
       expect(shaka.player.preload).toHaveBeenCalledOnce();
     });
     shaka.player.load.mockRejectedValueOnce(new Error("403 while loading ahead"));
@@ -922,7 +936,7 @@ describe("MusicPlayer: Up Next, a failed preload", () => {
       <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
       { wrapper: IntlWrapper },
     );
-    await waitFor(() => {
+    await playedToEnd(() => {
       expect(shaka.player.preload).toHaveBeenCalledOnce();
     });
 
@@ -945,7 +959,7 @@ describe("MusicPlayer: Up Next, nothing ahead", () => {
       <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
       { wrapper: IntlWrapper },
     );
-    await waitFor(() => {
+    await playedToEnd(() => {
       expect(playableCopy).toHaveBeenCalledWith(UP_NEXT, true);
     });
     const offline = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
@@ -954,6 +968,57 @@ describe("MusicPlayer: Up Next, nothing ahead", () => {
 
     expect(shaka.player.preload).not.toHaveBeenCalled();
     offline.mockRestore();
+  });
+});
+
+describe("MusicPlayer: Up Next, the moment it loads ahead", () => {
+  it("loads nothing ahead until this video is loaded to its end", async () => {
+    const onLoading = vi.fn<(loading: boolean) => void>();
+    render(
+      <MusicPlayer
+        videoId={ID}
+        video={meta()}
+        segments={[]}
+        nextVideoId={UP_NEXT}
+        onLoading={onLoading}
+      />,
+      { wrapper: IntlWrapper },
+    );
+    // In: from here on the player listens for how far it is loaded
+    await waitFor(() => {
+      expect(onLoading).toHaveBeenLastCalledWith(false);
+    });
+
+    await playedToEnd(() => {
+      expect(shaka.player.preload).not.toHaveBeenCalled();
+    }, 120);
+    await act(() => Promise.resolve());
+    expect(shaka.player.preload).not.toHaveBeenCalled();
+
+    await playedToEnd(() => {
+      expect(shaka.player.preload).toHaveBeenCalledWith(manifestOf(UP_NEXT), 0);
+    });
+  });
+
+  it("loads the stream afresh when what it loaded ahead is hours old", async () => {
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
+      { wrapper: IntlWrapper },
+    );
+    await playedToEnd(() => {
+      expect(shaka.player.preload).toHaveBeenCalledOnce();
+    });
+    const later = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 2 * 60 * 60 * 1000);
+    try {
+      rerender(<MusicPlayer videoId={UP_NEXT} video={null} segments={[]} nextVideoId={null} />);
+
+      await waitFor(() => {
+        expect(shaka.player.load).toHaveBeenLastCalledWith(manifestOf(UP_NEXT), 0);
+      });
+      expect(preloadOf(0).destroy).toHaveBeenCalled();
+    } finally {
+      later.mockRestore();
+    }
   });
 });
 

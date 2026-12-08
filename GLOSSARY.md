@@ -165,6 +165,11 @@ The videos **Autoplay** will play after the **Playing** one: the rest of the lis
 the **Playing View** shows, in the order they will play. Only shown, never edited.
 _Avoid_: queue, playlist
 
+**Pre-load**:
+Getting the first **Up Next** video ready while the **Playing** one plays, so its
+**Start Time** is short. The phone does not keep it, unlike a **Local Copy**.
+_Avoid_: pre-buffer, prefetch, buffering
+
 **Shuffle**:
 Playing a **Playlist** or the **Favourites** in random order. On unless the user turns it off.
 The **Playing View** lists the videos in that order; picking one there plays it without
