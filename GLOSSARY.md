@@ -201,10 +201,11 @@ _Avoid_: dashboard, start page, overview
 
 **Weather**:
 The conditions where the phone is: place, temperature and sky, in the user's
-**Language**, with the time they were read. It is read with that **User**'s own
-**Weather Key**, at most three times a day, so it can be a few hours old; a new
-one is read once the last is six hours old or the phone is 25 km away. The phone
-keeps the last one; it is shown only while not **Offline**.
+**Language**. When it was last read is shown on **Profile**, not on **Home**.
+It is read with that **User**'s own **Weather Key**, at most three times a day,
+so it can be a few hours old; a new one is read once the last is six hours old
+or the phone is 25 km away. The phone keeps the last one; it is shown only
+while not **Offline**.
 _Avoid_: weather widget, live weather
 
 **Forecast**:

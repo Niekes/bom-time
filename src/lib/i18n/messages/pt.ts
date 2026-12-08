@@ -157,7 +157,7 @@ export const pt: Messages = {
     unavailable: "Tempo indisponível no momento.",
     checkKey: "Verificar chave",
     temperature: "{temperature} °C",
-    readAt: "Atualizado {time}",
+    lastRead: "Última atualização",
     forecast: "Os próximos cinco dias",
     today: "Hoje",
     range: "{high}° / {low}°",

@@ -7,6 +7,13 @@ import { WeatherKeySection } from "@/features/weather/components/weather-key-sec
 import { WeatherTestWrapper as wrapper } from "@/features/weather/utils/test-wrapper";
 import { stubDialog } from "@/lib/test-dialog";
 
+// The phone's storage, behind ahooks' hook, which client code (and so these tests) must use
+const { stored } = vi.hoisted(() => ({ stored: new Map<string, unknown>() }));
+vi.mock("ahooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("ahooks")>()),
+  useLocalStorageState: (key: string) => [stored.get(key)],
+}));
+
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
 stubDialog();
@@ -32,6 +39,7 @@ const sent = () => JSON.parse(fetchMock.mock.calls.at(-1)?.[1]?.body as string) 
 
 afterEach(() => {
   cleanup();
+  stored.clear();
   vi.clearAllMocks();
 });
 
@@ -93,6 +101,22 @@ describe("WeatherKeySection", () => {
 
     expect(screen.getByText("Schlüssel gespeichert", { ignore: "output *" })).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("WeatherKeySection, the last reading", () => {
+  it("names when the phone last read the Weather", async () => {
+    stored.set("bom-time:weather", { weather: { readAt: "2026-12-07T13:05:00Z" }, lat: 0, lon: 0 });
+    show(true);
+
+    expect(await screen.findByText("Zuletzt aktualisiert")).toBeTruthy();
+    expect(screen.getByText(/^07\.12\., \d\d:\d\d$/)).toBeTruthy();
+  });
+
+  it("names no time before a first reading", () => {
+    show(true);
+
+    expect(screen.queryByText("Zuletzt aktualisiert")).toBeNull();
   });
 });
 
