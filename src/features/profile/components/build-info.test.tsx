@@ -27,6 +27,9 @@ const workerAt = (scriptURL: string | undefined) => {
   });
 };
 
+// The row a label sits in, as its whole text: the label, then its Build
+const row = (label: string) => screen.getByText(label).closest("li")?.textContent;
+
 afterEach(() => {
   vi.clearAllMocks();
 });
@@ -38,12 +41,12 @@ describe("BuildInfo", () => {
 
     render(<BuildInfo page="aaaaaaa-1765000000" />, { wrapper });
 
-    // The time is the phone's, so only its place in the line is checked
-    expect(
-      await screen.findByText(
-        /^Version · Seite aaaaaaa · .+ · Server bbbbbbb · .+ · Service Worker ccccccc · .+$/,
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^bbbbbbb · .+$/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Version" })).toBeTruthy();
+    // The time is the phone's, so only its place in the row is checked
+    expect(row("Seite")).toMatch(/^Seiteaaaaaaa · .+$/);
+    expect(row("Server")).toMatch(/^Serverbbbbbbb · .+$/);
+    expect(row("Service Worker")).toMatch(/^Service Workerccccccc · .+$/);
     expect(fetchMock).toHaveBeenCalledWith("/api/version", { cache: "no-store" });
   });
 
@@ -51,9 +54,15 @@ describe("BuildInfo", () => {
     fetchMock.mockRejectedValue(new Error("offline"));
     workerAt(undefined);
 
-    render(<BuildInfo page={undefined} />, { wrapper });
+    render(<BuildInfo page="aaaaaaa-1765000000" />, { wrapper });
 
-    expect(await screen.findByText("Version · Seite — · Server — · Service Worker —")).toBeTruthy();
+    // The page's Build shows only after mount, so the dashes below are no longer placeholders
+    expect(await screen.findByText(/^aaaaaaa · .+$/)).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    expect(row("Server")).toBe("Server—");
+    expect(row("Service Worker")).toBe("Service Worker—");
   });
 
   it("shows a Build from before commits were in its ID as it is, and no worker without support", async () => {
@@ -62,8 +71,10 @@ describe("BuildInfo", () => {
 
     render(<BuildInfo page="1765000000" />, { wrapper });
 
-    expect(
-      await screen.findByText("Version · Seite 1765000000 · Server 1765000000 · Service Worker —"),
-    ).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(row("Server")).toBe("Server1765000000");
+    });
+    expect(row("Seite")).toBe("Seite1765000000");
+    expect(row("Service Worker")).toBe("Service Worker—");
   });
 });
