@@ -1001,6 +1001,16 @@ describe("MusicPlayer: a segment fails", () => {
     expect(shaka.player.retryStreaming).toHaveBeenCalledTimes(3);
   });
 
+  it("says so at once when shaka cannot take the stream up again", async () => {
+    shaka.player.retryStreaming.mockReturnValueOnce(false);
+    render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, { wrapper: IntlWrapper });
+    await loaded("/api/music/stream/api/manifest/dash/id/dQw4w9WgXcQ");
+
+    segmentFails();
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Wiedergabe ist fehlgeschlagen/);
+  });
+
   it("counts afresh for the next video", async () => {
     const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
       wrapper: IntlWrapper,

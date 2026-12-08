@@ -160,18 +160,16 @@ const RECOVERIES = 3;
 /**
  * Takes the stream up again when a segment failed every attempt: shaka stops a stream that is not
  * live there, silently, once the loaded part has played. After 2, 4 and 8 s; then it says so.
+ * shortcut: 3 per video, also for stalls far apart; count per outage if long songs hit the message.
  */
 const useRecover = (player: Player | null, videoId: string, fail: Fail) => {
   useEffect(() => {
     if (!player) return;
     let recoveries = 0;
     player.configure("streaming.failureCallback", () => {
-      if (recoveries === RECOVERIES) {
-        fail(videoId);
-        return;
-      }
       recoveries += 1;
-      player.retryStreaming(2 ** recoveries);
+      // false: shaka cannot take this stream up again (a fatal error), so it would stay silent
+      if (recoveries > RECOVERIES || !player.retryStreaming(2 ** recoveries)) fail(videoId);
     });
   }, [player, videoId, fail]);
 };
