@@ -30,11 +30,12 @@ component here uses Radix (`radix-ui`).
 - Base UI is accepted for this player only. Radix stays the default for every
   other component. The player's full view is no longer Base UI's `Drawer`
   but Konsta's Sheet as a native dialog (ADR 0018).
-- The **Playing View** takes the look of audiocn's own player card
-  (https://audiocn.dev/docs/components/audio-player), frame included, so not a
-  Konsta card: the cover, title and channel, the seek bar between the times,
-  and its controls centred. It has no volume and no repeat; previous and next
-  sit around the 10-second skips, and Shuffle takes the volume's place.
+- The **Playing View** uses audiocn's seek bar, times and buttons, but not
+  its player card (amended 2026-12-08, from the owner's mockup): a large
+  round Cover with a blurred glow of it behind, the title and channel centred
+  under it, the seek bar with the elapsed and total time under its ends, then
+  back 10 seconds, previous, a large play, next and Shuffle. It has no volume,
+  no repeat and no forward skip.
 
 Rejected: rebuilding audiocn's look by hand on Radix (more code we own, and it
 drifts from upstream). Rejected for the full view: vaul (unmaintained since

@@ -7,7 +7,6 @@ import {
   AudioPlayerPrevious,
   AudioPlayerSeek,
   AudioPlayerSkipBack,
-  AudioPlayerSkipForward,
   AudioPlayerTime,
 } from "@/components/ui/audio-player";
 
@@ -23,6 +22,5 @@ export {
   AudioPlayerPrevious as AppAudioPlayerPrevious,
   AudioPlayerSeek as AppAudioPlayerSeek,
   AudioPlayerSkipBack as AppAudioPlayerSkipBack,
-  AudioPlayerSkipForward as AppAudioPlayerSkipForward,
   AudioPlayerTime as AppAudioPlayerTime,
 };

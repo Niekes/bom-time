@@ -16,8 +16,8 @@ hand-copied paths drift from their source. The owner wants one icon set.
   heart) get `fill="currentColor"`.
 - Lint fails on a raw `<svg>` in our JSX (`scripts/lint-plugin.mjs`). The vendored
   `src/components/ui/**` and Konsta's own glyphs are exempt, since we do not edit them.
-- The sheet's close button is Lucide's outlined `CircleX`, not iOS's filled one,
-  which Lucide lacks; Konsta's search field keeps its own.
+- The sheet's close button is Lucide's `ChevronDown` on glass (ADR 0018); Konsta's
+  search field keeps its own clear icon.
 
 ## Consequences
 
