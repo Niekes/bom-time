@@ -27,7 +27,8 @@ through it.
   downwards instead.
 - **One glass style**, `AppGlass`, under the status bar strip, the bars, the
   chips row, the search box and the mini bar. A change there changes them all.
-  It turns opaque for users who reduce transparency.
+  Flat by default; the mini bar floats `raised`, with the tab bar's highlight
+  and edge shadow. It turns opaque for users who reduce transparency.
 - The status bar is translucent again (`black-translucent`): the page runs
   under it instead of stopping at an opaque bar. On a main page it runs
   behind a strip of glass; on a subpage behind the navbar, whose Konsta blur
