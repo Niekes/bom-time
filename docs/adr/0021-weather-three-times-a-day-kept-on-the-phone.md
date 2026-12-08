@@ -30,8 +30,9 @@ the user was.
   decimals, in its own storage. It reads anew only when that reading is six
   hours old or the phone is 25 km away. With no location, it shows a reading
   under six hours old. With no calls left, it shows any reading it has. Signing out deletes it.
-- The card says when its reading was taken, and leaves out Forecast days
-  already past, since a reading can be from an earlier day.
+- The card leaves out Forecast days already past, since a reading can be
+  from an earlier day. When the reading was taken is shown on Profile, not on
+  the card.
 
 ## Alternatives
 

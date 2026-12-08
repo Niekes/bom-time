@@ -95,7 +95,6 @@ describe("WeatherPanel reading anew", () => {
 
     expect(await screen.findByText("8 °C")).toBeTruthy();
     expect(screen.getByText("Hamburg")).toBeTruthy();
-    expect(screen.getByText(/^Stand /)).toBeTruthy();
     const days = screen.getByRole("list", { name: "Die nächsten fünf Tage" });
     expect(days.children).toHaveLength(5);
     expect(days.children[0]?.textContent).toBe("Heute☀️Klar8° / 3°");
