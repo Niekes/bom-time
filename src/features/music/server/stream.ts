@@ -20,6 +20,22 @@ const PASSED_HEADERS = [
   "cache-control",
 ];
 
+/** Invidious's manifest with every stream address pointed at this proxy, so the browser never leaves the app. */
+const manifestViaProxy = async (res: Response) => {
+  // An error page is not a manifest; shaka reports the status
+  if (!res.ok) return new Response(null, { status: res.status });
+  const manifest = (await res.text()).replaceAll(
+    STREAM_URL,
+    `<BaseURL>${ROUTES.musicStream}/googlevideo/$1/videoplayback?`,
+  );
+  // A stream address left pointing elsewhere would send the browser to YouTube (ADR 0006)
+  if (/<BaseURL>(?!\/)/.test(manifest)) return new Response(null, { status: 502 });
+  return new Response(manifest, {
+    status: res.status,
+    headers: { "content-type": "application/dash+xml" },
+  });
+};
+
 /**
  * Forwards a DASH manifest, a caption track or a thumbnail to Invidious, or a stream's byte range to
  * YouTube, and streams the answer back (ADR 0006, ADR 0024). Any other path is 404, so the browser
@@ -43,18 +59,7 @@ export const streamFromInvidious = async (path: string, request: Request) => {
   // Invidious or YouTube unreachable, or the browser cancelled (shaka does when seeking)
   if (!res) return new Response(null, { status: 502 });
 
-  if (isManifest) {
-    // An error page is not a manifest; shaka reports the status
-    if (!res.ok) return new Response(null, { status: res.status });
-    const manifest = await res.text();
-    return new Response(
-      manifest.replaceAll(
-        STREAM_URL,
-        `<BaseURL>${ROUTES.musicStream}/googlevideo/$1/videoplayback?`,
-      ),
-      { status: res.status, headers: { "content-type": "application/dash+xml" } },
-    );
-  }
+  if (isManifest) return manifestViaProxy(res);
   const headers = new Headers();
   for (const name of PASSED_HEADERS) {
     const value = res.headers.get(name);

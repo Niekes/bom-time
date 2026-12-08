@@ -109,6 +109,15 @@ describe("streamFromInvidious: manifest", () => {
     );
   });
 
+  it("refuses a manifest with a stream address it cannot point at this proxy", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<MPD><BaseURL>https://example.com/videoplayback?itag=140</BaseURL></MPD>"),
+    );
+    const path = "api/manifest/dash/id/dQw4w9WgXcQ";
+
+    expect((await streamFromInvidious(path, get(path))).status).toBe(502);
+  });
+
   it("passes a failed manifest on as a bare status, not as a manifest", async () => {
     fetchMock.mockResolvedValue(json({ error: "This video is unavailable" }, 500));
     const path = "api/manifest/dash/id/dQw4w9WgXcQ";
@@ -170,6 +179,10 @@ describe("streamFromInvidious: video", () => {
 });
 
 describe("streamFromInvidious: YouTube proxy", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("goes through YOUTUBE_PROXY when it is set, since a stream is signed for that IP", async () => {
     vi.stubEnv("YOUTUBE_PROXY", "http://home-exit:1055");
     vi.resetModules();
@@ -180,6 +193,5 @@ describe("streamFromInvidious: YouTube proxy", () => {
     await viaProxy(PATH, get(PATH));
 
     expect(youtubeFetch.mock.calls[0]?.[1]).toHaveProperty("dispatcher", expect.any(ProxyAgent));
-    vi.unstubAllEnvs();
   });
 });

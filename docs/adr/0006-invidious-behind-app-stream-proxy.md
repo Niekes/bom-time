@@ -19,8 +19,9 @@ video.
   network. Only the Next.js app has a domain.
 - The browser never talks to Invidious or YouTube. Every request for a manifest,
   video bytes or captions goes to one authenticated app route that forwards it
-  to Invidious with `local=true` and streams the answer back, passing `Range`
-  through.
+  and streams the answer back, passing `Range` through. Video bytes now come
+  from YouTube's video servers through that route, not through Invidious
+  (ADR 0024).
 - Captions come through the same route from the companion's caption endpoint;
   Invidious's own one got YouTube's bot-check page instead of WebVTT.
 - Thumbnails come through it too (`vi/<id>/mqdefault.jpg`, and channel avatars
@@ -37,7 +38,8 @@ spares Node the bandwidth but exposes Invidious and adds auth outside the app.
 All video bandwidth flows through the Node process, fine for two users. Stream
 URLs are bound to the server's outbound IP, so Invidious, the companion and the
 app must share one host. If YouTube blocks the server's IP, the companion's
-`PROXY` setting is the escape hatch; the app only shows a clear error.
+`PROXY` setting is the escape hatch (the app's stream requests use it too,
+ADR 0024); the app only shows a clear error.
 The escape hatch in use is a home Tailscale exit node (`home-exit` in
 `docker-compose.prod.yml`, README "When YouTube blocks the server"): YouTube
 blocked the first server's datacenter IP; home IPs are rarely blocked.
