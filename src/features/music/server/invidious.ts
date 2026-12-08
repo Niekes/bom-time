@@ -1,3 +1,4 @@
+import { Agent, fetch as undiciFetch, ProxyAgent } from "undici";
 import { z } from "zod";
 
 import { ROUTES } from "@/const/routes";
@@ -9,6 +10,19 @@ import { env } from "@/lib/env";
 // builds the path from fixed prefixes and checked ids, so a browser cannot pick the destination
 export const invidious = (pathAndQuery: string, init: RequestInit) =>
   fetch(`${env.INVIDIOUS_URL}/${pathAndQuery}`, init);
+
+// One kept-alive connection for a video's ranges; the gaps between them are seconds, not undici's default 4 s
+const youtubeAgent = env.YOUTUBE_PROXY
+  ? new ProxyAgent({ uri: env.YOUTUBE_PROXY, keepAliveTimeout: 60_000 })
+  : new Agent({ keepAliveTimeout: 60_000 });
+
+/** A request to YouTube's video servers, through YOUTUBE_PROXY: a stream is signed for that IP (ADR 0024). */
+export const youtube = (
+  url: string,
+  init: { headers: Record<string, string>; signal: AbortSignal },
+) =>
+  // undici's Response is the platform's at runtime; only its stream typings differ
+  undiciFetch(url, { ...init, dispatcher: youtubeAgent }) as unknown as Promise<Response>;
 
 /** A stream's full URL on the companion, from its /videoplayback?… path (Downloads hand it to ffmpeg). */
 export const companionUrl = (streamPath: string) => `${env.INVIDIOUS_URL}/companion${streamPath}`;

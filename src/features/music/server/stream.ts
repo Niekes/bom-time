@@ -1,11 +1,15 @@
 import { ROUTES } from "@/const/routes";
-import { invidious } from "@/features/music/server/invidious";
+import { invidious, youtube } from "@/features/music/server/invidious";
 import { GGPHT_PATH, VIDEO_ID } from "@/features/music/utils/links";
 
 const MANIFEST = new RegExp(`^api/manifest/dash/id/${VIDEO_ID}$`);
-// Video byte ranges and caption tracks, with the browser's query (signed stream params, caption
-// label). Captions come from the companion: Invidious's own endpoint gets YouTube's bot check.
-const PASSTHROUGH = new RegExp(`^companion/(videoplayback|api/v1/captions/${VIDEO_ID})$`);
+// Caption tracks, with the browser's query (the label). They come from the companion:
+// Invidious's own endpoint gets YouTube's bot check.
+const PASSTHROUGH = new RegExp(`^companion/api/v1/captions/${VIDEO_ID}$`);
+// A stream's byte range, straight from YouTube's video servers and no other host (ADR 0024)
+const YOUTUBE_HOST = "[a-z0-9-]+\\.googlevideo\\.com";
+const STREAM = new RegExp(`^googlevideo/(${YOUTUBE_HOST})/videoplayback$`);
+const STREAM_URL = new RegExp(`<BaseURL>https://(${YOUTUBE_HOST})/videoplayback\\?`, "g");
 // Thumbnails: a video's, and a channel's avatar (search results)
 const IMAGE = new RegExp(`^(vi/${VIDEO_ID}/(?:mq|hq)default\\.jpg|ggpht/${GGPHT_PATH})$`);
 const PASSED_HEADERS = [
@@ -17,22 +21,26 @@ const PASSED_HEADERS = [
 ];
 
 /**
- * Forwards a DASH manifest, a video byte range, a caption track or a thumbnail to Invidious and streams the answer
- * back (ADR 0006). Any other path is 404, so the browser reaches nothing else.
+ * Forwards a DASH manifest, a caption track or a thumbnail to Invidious, or a stream's byte range to
+ * YouTube, and streams the answer back (ADR 0006, ADR 0024). Any other path is 404, so the browser
+ * reaches nothing else.
  */
 export const streamFromInvidious = async (path: string, request: Request) => {
   const isManifest = MANIFEST.test(path);
-  if (!isManifest && !PASSTHROUGH.test(path) && !IMAGE.test(path)) {
+  const youtubeHost = STREAM.exec(path)?.[1];
+  if (!isManifest && !youtubeHost && !PASSTHROUGH.test(path) && !IMAGE.test(path)) {
     return new Response(null, { status: 404 });
   }
 
-  const search = isManifest ? "?local=true" : new URL(request.url).search;
+  const search = isManifest ? "" : new URL(request.url).search;
   const range = request.headers.get("range");
-  const res = await invidious(`${path}${search}`, {
-    headers: range ? { range } : {},
-    signal: request.signal,
-  }).catch(() => null);
-  // Invidious unreachable, or the browser cancelled (shaka does when seeking)
+  const init = { headers: range ? { range } : {}, signal: request.signal };
+  const res = await (
+    youtubeHost
+      ? youtube(`https://${youtubeHost}/videoplayback${search}`, init)
+      : invidious(`${path}${search}`, init)
+  ).catch(() => null);
+  // Invidious or YouTube unreachable, or the browser cancelled (shaka does when seeking)
   if (!res) return new Response(null, { status: 502 });
 
   if (isManifest) {
@@ -40,7 +48,10 @@ export const streamFromInvidious = async (path: string, request: Request) => {
     if (!res.ok) return new Response(null, { status: res.status });
     const manifest = await res.text();
     return new Response(
-      manifest.replaceAll("<BaseURL>/companion/", `<BaseURL>${ROUTES.musicStream}/companion/`),
+      manifest.replaceAll(
+        STREAM_URL,
+        `<BaseURL>${ROUTES.musicStream}/googlevideo/$1/videoplayback?`,
+      ),
       { status: res.status, headers: { "content-type": "application/dash+xml" } },
     );
   }

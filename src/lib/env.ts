@@ -6,6 +6,9 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url(),
   // Internal URL; Invidious is never reachable from outside (ADR 0006)
   INVIDIOUS_URL: z.url(),
+  // Proxy for the app's own YouTube stream requests: the companion's, since a stream is signed
+  // for the IP that fetched it (ADR 0024). Empty: direct.
+  YOUTUBE_PROXY: z.url().or(z.literal("")).optional(),
   SPONSORBLOCK_URL: z.url().default("https://sponsor.ajay.app"),
   TRUSTED_PROXIES: z.string().optional(),
   // Sign-up is closed unless this is "true" (ADR 0007)
