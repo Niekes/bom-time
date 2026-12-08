@@ -26,37 +26,38 @@ import { useWeather } from "@/features/weather/api/use-weather";
 import type { ForecastDay, SavedReading, Sky, Weather } from "@/features/weather/types/weather";
 import { READING_KEY } from "@/features/weather/utils/reading";
 
-const SKY = {
-  clear: Sun,
-  clouds: Cloud,
-  fog: CloudFog,
-  drizzle: CloudDrizzle,
-  rain: CloudRain,
-  snow: CloudSnow,
-  thunderstorm: CloudLightning,
-} satisfies Record<Sky, LucideIcon>;
+const DRIFT = "motion-safe:animate-float";
 
-// The Sky's own colours, not the Theme's tokens: the same in light and dark, each dark enough
-// for white text (WCAG AA); a clear night has its own
-const BACKGROUND: Record<Sky, string> = {
-  clear: "from-sky-700 to-blue-800",
-  clouds: "from-slate-600 to-slate-800",
-  fog: "from-zinc-600 to-stone-700",
-  drizzle: "from-sky-700 to-slate-600",
-  rain: "from-blue-800 to-slate-700",
-  snow: "from-cyan-700 to-sky-900",
-  thunderstorm: "from-slate-800 to-purple-950",
-};
+// Each Sky's icon, gradient and motion, and a clear night's own. The colours are the Sky's, not
+// the Theme's tokens: the same in light and dark, each dark enough for white text (WCAG AA).
+const LOOK = {
+  clear: {
+    icon: Sun,
+    background: "from-sky-700 to-blue-800",
+    iconClass: "text-amber-300 motion-safe:animate-[spin_40s_linear_infinite]",
+  },
+  night: { icon: Moon, background: "from-indigo-950 to-slate-800", iconClass: DRIFT },
+  clouds: { icon: Cloud, background: "from-slate-600 to-slate-800", iconClass: DRIFT },
+  fog: { icon: CloudFog, background: "from-zinc-600 to-stone-700", iconClass: DRIFT },
+  drizzle: { icon: CloudDrizzle, background: "from-sky-700 to-slate-600", iconClass: DRIFT },
+  rain: { icon: CloudRain, background: "from-blue-800 to-slate-700", iconClass: DRIFT },
+  snow: { icon: CloudSnow, background: "from-cyan-700 to-sky-900", iconClass: DRIFT },
+  thunderstorm: {
+    icon: CloudLightning,
+    background: "from-slate-800 to-purple-950",
+    iconClass: DRIFT,
+  },
+} satisfies Record<Sky | "night", { icon: LucideIcon; background: string; iconClass: string }>;
 
 // Fog, mist, haze, dust and the rest of OpenWeather's atmosphere group are all fog
 const skyOf = (condition: string): Sky =>
-  Object.hasOwn(SKY, condition) ? (condition as Sky) : "fog";
+  condition !== "night" && Object.hasOwn(LOOK, condition) ? (condition as Sky) : "fog";
 
-const isNight = (sky: Sky, isDay: boolean) => sky === "clear" && !isDay;
+const lookOf = (sky: Sky, isDay = true) => LOOK[sky === "clear" && !isDay ? "night" : sky];
 
 // createElement, not a component picked into a variable: React Compiler refuses those as created during render
-const SkyIcon = ({ sky, isDay = true, ...props }: { sky: Sky; isDay?: boolean } & LucideProps) =>
-  isNight(sky, isDay) ? <Moon {...props} /> : createElement(SKY[sky], props);
+const SkyIcon = ({ sky, isDay, ...props }: { sky: Sky; isDay?: boolean } & LucideProps) =>
+  createElement(lookOf(sky, isDay).icon, props);
 
 // GeolocationPositionError's PERMISSION_DENIED; jsdom has no such class to check against
 const locationDenied = (error: unknown) =>
@@ -110,14 +111,9 @@ const Forecast = ({ days }: { days: ForecastDay[] }) => {
 const Reading = ({ weather }: { weather: Weather }) => {
   const t = useTranslations();
   const sky = skyOf(weather.condition);
-  const night = isNight(sky, weather.isDay);
+  const look = lookOf(sky, weather.isDay);
   return (
-    <AppCard
-      className={cn(
-        "border-transparent! bg-linear-to-br text-white",
-        night ? "from-indigo-950 to-slate-800" : BACKGROUND[sky],
-      )}
-    >
+    <AppCard className={cn("border-transparent! bg-linear-to-br text-white", look.background)}>
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-5xl font-light tracking-tight">
@@ -131,12 +127,7 @@ const Reading = ({ weather }: { weather: Weather }) => {
           sky={sky}
           isDay={weather.isDay}
           strokeWidth={1.5}
-          className={cn(
-            "size-20 shrink-0",
-            sky === "clear" && !night
-              ? "text-amber-300 motion-safe:animate-[spin_40s_linear_infinite]"
-              : "motion-safe:animate-float",
-          )}
+          className={cn("size-20 shrink-0", look.iconClass)}
         />
       </div>
       {weather.forecast && <Forecast days={weather.forecast} />}
