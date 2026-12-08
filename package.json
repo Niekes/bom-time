@@ -17,6 +17,7 @@
     "gen": "plop",
     "arch:diagram": "tsx scripts/arch-diagram.ts",
     "size:scan": "tsx scripts/find-large-functions.ts",
+    "bench:start-time": "node scripts/bench-start-time.mjs",
     "security": "tsx scripts/security-gate.ts",
     "prepare": "husky",
     "fallow": "fallow audit --coverage coverage/coverage-final.json && fallow health --coverage coverage/coverage-final.json && fallow health --coverage coverage/coverage-final.json --min-score 100",

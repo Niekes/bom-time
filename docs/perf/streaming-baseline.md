@@ -6,8 +6,10 @@ is heard. Targets, p50 over 10 videos: 3 s for a first play (cold), 1.5 s for a 
 
 ## Baseline (prod, 2026-12-08)
 
-Measured inside the app container (`bench.mjs`, 10 fresh videos for "samba", then the
-same 10 again). Times in ms, p50 (max).
+Measured inside the app container with `scripts/bench-start-time.mjs` (10 fresh videos for
+"samba", then the same 10 again); how to run it is at the top of the script. In Dokploy's
+container terminal, paste the file through `cat > /tmp/bench.mjs <<'EOF'` instead of `docker cp`.
+Times in ms, p50 (max).
 
 | Hop                                                           | Cold        | Warm        |
 | ------------------------------------------------------------- | ----------- | ----------- |
@@ -44,7 +46,7 @@ Every target is missed, and seeking pays steps 4–5 again.
 
 ## Fix plan
 
-Shipped in the order F3 → F1 → F2, one PR each, with `bench.mjs` before and after.
+Shipped in the order F3 → F1 → F2, one PR each, with `bench-start-time.mjs` before and after.
 F3's PR also moves the bench into `scripts/bench-start-time.mjs`, with how to run it.
 
 ### F1 — Audio bytes from the app, not the companion (~1.5–2 s on every start and seek)
@@ -90,5 +92,5 @@ the phone is **Offline**. One video ahead only.
 
 ## Done when
 
-`bench.mjs` and a browser waterfall on prod show p50 Start Time at or under the targets
+`bench-start-time.mjs` and a browser waterfall on prod show p50 Start Time at or under the targets
 above, and seeking resumes in under 1 s.

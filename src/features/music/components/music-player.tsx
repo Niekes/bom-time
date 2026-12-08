@@ -57,13 +57,23 @@ let localUrl: string | null = null;
  * Loads the video's Local Copy if it has one (ADR 0011), else the stream; true for the copy.
  * Needs only the id, so it starts while the video's details are still loading.
  */
-const loadVideo = async (player: Player, videoId: string, startAt: number, audioOnly: boolean) => {
-  const copy = await playableCopy(videoId, audioOnly).catch(() => null);
+const loadVideo = async (
+  player: Player,
+  videoId: string,
+  startAt: number,
+  lookup: Promise<Awaited<ReturnType<typeof playableCopy>>>,
+) => {
+  const copy = await lookup;
   if (localUrl) URL.revokeObjectURL(localUrl);
   localUrl = copy && URL.createObjectURL(copy.file);
   await (copy && localUrl
     ? player.load(localUrl, startAt, copy.type)
-    : player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, startAt));
+    : // The type spares shaka a HEAD to guess it, a round trip before the first sound
+      player.load(
+        `${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`,
+        startAt,
+        "application/dash+xml",
+      ));
   return copy !== null;
 };
 
@@ -152,13 +162,15 @@ const useLoad = (
     if (!element.paused) element.pause();
     // A pause during the last load turned the autoplay attribute off; this video starts by itself again
     element.toggleAttribute("autoplay", true);
+    // Started now, not after the saved Progress: one wait before the first sound, not two
+    const copy = playableCopy(videoId, true).catch(() => null);
     // Without the saved position the video starts at 0; Offline, the one kept on the phone
     fetchSavedProgress(videoId)
       .then(async (saved) => saved ?? (await keptProgress(videoId).catch(() => null)))
       .then((saved) => {
         if (cancelled) return;
         player.configure("manifest.disableVideo", true);
-        return loadVideo(player, videoId, resumeAt(saved), true);
+        return loadVideo(player, videoId, resumeAt(saved), copy);
       })
       .then((local) => {
         if (cancelled) return;
