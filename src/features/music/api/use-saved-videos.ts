@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ROUTES } from "@/const/routes";
 import { fetchSaved, writeSaved } from "@/features/music/api/saved-entries";
-import { savedVideoInput } from "@/features/music/api/saved-videos-input";
+import { SAVED_VIDEOS_LIST, savedVideoInput } from "@/features/music/api/saved-videos-input";
+import { followKeptLists } from "@/features/music/hooks/kept-lists";
 import type { SavedVideo } from "@/features/music/types/saved-videos";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -25,7 +26,10 @@ export const useSetSavedVideo = () => {
         // Only the snapshot: parsing drops the rest of a whole Video (description, captions)
         saved ? savedVideoInput.parse(video) : null,
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.music.savedVideos.queryKey }),
+    onSuccess: () => {
+      // Kept Favourites follow at once (ADR 0026)
+      void followKeptLists([SAVED_VIDEOS_LIST]);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.music.savedVideos.queryKey });
+    },
   });
 };

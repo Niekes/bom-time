@@ -197,9 +197,25 @@ instead of streaming. Only a whole **Playlist** or the **Favourites** are kept,
 never a single video. A video in the list twice is kept once; one YouTube no
 longer serves is counted as unavailable, and the list is kept once every other
 video is. It belongs to that phone, not to the **User**, and stays until the
-**User** deletes it. It never leaves Bom Time: there is no file to save
-outside the app.
+**User** deletes it or its video leaves every **Kept List** that holds it. It
+never leaves Bom Time: there is no file to save outside the app.
 _Avoid_: download (in conversation; fine as the UI label), offline mode, cache, save
+
+**Kept List**:
+A **Playlist** or the **Favourites** that one phone keeps as **Local Copies**,
+following the list as it is now: a video that joins it is copied, one that
+leaves it is deleted unless another **Kept List** still holds it. The phone
+catches up each time the app opens or comes back to the front with a network,
+and at once when the user marks or unmarks a **Favourite**. A list whose videos
+are all on the phone already becomes a **Kept List** when it is next opened.
+Only a list the phone could read changes its copies: one it cannot read keeps
+them as they are. The **User** deletes its copies only with the whole list,
+never one by one. Kept **Favourites** are those of the **User** who kept them,
+and follow only while that **User** is signed in. It belongs to the phone, not to the
+**User**, and stays until the **User** stops keeping it or un-saves the
+**Saved Playlist** on that phone; either deletes its copies that no other
+**Kept List** holds.
+_Avoid_: synced playlist, offline playlist, download
 
 **Offline**:
 Bom Time on a phone with no network. It then only plays that phone's **Local

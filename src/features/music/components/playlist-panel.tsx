@@ -44,7 +44,10 @@ export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
         <AppButton onClick={play}>{t("music.play")}</AppButton>
         <SavePlaylistButton playlist={{ playlistId, title, author }} />
         {/* shortcut: a Playlist names no channel per video, so each copy takes the Playlist's owner (an Album's artist); add the video's author to PlaylistVideo if that misleads */}
-        <KeepPlaylistButton videos={videos.map((video) => ({ ...video, author }))} />
+        <KeepPlaylistButton
+          listId={playlistId}
+          videos={videos.map((video) => ({ ...video, author }))}
+        />
       </div>
       {videos.length === 0 ? <p>{t("music.playlistEmpty")}</p> : <PlaylistVideos list={list} />}
     </div>

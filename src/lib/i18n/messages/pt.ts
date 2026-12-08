@@ -131,6 +131,10 @@ export const pt: Messages = {
     playlistKept: "Tudo está no aparelho",
     noSpace: "Não há espaço suficiente no aparelho.",
     keepFailed: "Não deu para guardar no aparelho. Toque de novo.",
+    stopKeeping: "Não manter mais no aparelho",
+    stopKeepingTitle: "Não manter mais no aparelho?",
+    stopKeepingText:
+      "Os vídeos desta lista são apagados do aparelho, menos os que outra lista ainda guarda. Vídeos novos não são mais guardados.",
     playingFromDevice: "Tocando do aparelho",
     onDeviceTitle: "No aparelho",
     onDeviceEmpty:

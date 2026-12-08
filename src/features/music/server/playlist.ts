@@ -33,11 +33,13 @@ const fetchPage = async (id: string, page: number) => {
 
 /**
  * The Playlist from Invidious, cached for an hour. Deleted and private videos (no length) and
- * live streams are left out. A mix or an unknown playlist fails.
+ * live streams are left out, but stay in `listed`: every video it lists by id, which a Kept List
+ * keeps the copies of; null when it was not read whole (a page failed, or it is longer than
+ * Music plays), as a video missing there has not left. A mix or an unknown playlist fails.
  */
 export const getPlaylist = async (
   id: string,
-): Promise<{ ok: true; playlist: Playlist } | { ok: false }> => {
+): Promise<{ ok: true; playlist: Playlist; listed: string[] | null } | { ok: false }> => {
   if (!playlistIdParam.safeParse(id).success) return { ok: false };
   const first = await fetchPage(id, 1);
   if (!first) return { ok: false };
@@ -48,14 +50,20 @@ export const getPlaylist = async (
   const byIndex = new Map(
     [first, ...rest].flatMap((page) => page?.videos ?? []).map((video) => [video.index, video]),
   );
-  const videos: PlaylistVideo[] = [...byIndex.values()]
-    .filter(
-      (video) => video.index < MAX_PLAYLIST_VIDEOS && video.lengthSeconds > 0 && !video.liveNow,
-    )
+  const all = [...byIndex.values()].filter((video) => video.index < MAX_PLAYLIST_VIDEOS);
+  const videos: PlaylistVideo[] = all
+    .filter((video) => video.lengthSeconds > 0 && !video.liveNow)
     .sort((a, b) => a.index - b.index)
     .map(({ videoId, title, lengthSeconds }) => ({ videoId, title, lengthSeconds }));
   const { title, author, videoCount } = first;
-  return { ok: true, playlist: { playlistId: id, title, author, videoCount, videos } };
+  return {
+    ok: true,
+    playlist: { playlistId: id, title, author, videoCount, videos },
+    listed:
+      rest.every(Boolean) && videoCount <= MAX_PLAYLIST_VIDEOS
+        ? all.map((video) => video.videoId)
+        : null,
+  };
 };
 
 /** Whether the Playlist still loads; its first page shares the hour-long cache with getPlaylist. */

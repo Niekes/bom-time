@@ -40,19 +40,23 @@ const set = (next: Partial<LocalCopies>) => {
   for (const listener of listeners) listener();
 };
 
+// Reads the phone's copies anew, and returns them
 const reload = () =>
   listLocalCopies().then(
     (copies) => {
       set({ copies });
+      return copies;
     },
     () => {
       set({ copies: [] });
+      return [];
     },
   );
 
 const progress = (meta: LocalCopyMeta, stored: number, size: number | null) => {
   const key = localCopyKey(meta);
-  const copies = state.copies ?? [];
+  // Read before any transfer starts: keepAllLocally and resume read them first
+  const copies = state.copies as LocalCopy[];
   const copy = { ...meta, stored, size };
   set({
     copies: copies.some((c) => localCopyKey(c) === key)
@@ -151,14 +155,14 @@ const wait = (metas: LocalCopyMeta[]) => {
 export const isKept = (copies: LocalCopy[], videoId: string) =>
   copies.some((c) => c.videoId === videoId && c.stored === c.size);
 
-/**
- * Copies the videos onto this phone one after another, each once, passing over the ones already
- * there or on their way. Refuses at once when they cannot all fit, and stops if the phone fills up.
- */
-export const keepAllLocally = async (metas: LocalCopyMeta[]) => {
-  const copies = state.copies ?? [];
+// keepAllLocally, once the phone's copies are read
+const keepMissing = async (metas: LocalCopyMeta[], copies: LocalCopy[]) => {
+  // One the server cannot build is not tried again until the app reloads (ADR 0019)
   const missing = [...new Map(metas.map((meta) => [localCopyKey(meta), meta])).values()].filter(
-    (meta) => !isKept(copies, meta.videoId) && !state.running.has(localCopyKey(meta)),
+    (meta) =>
+      !isKept(copies, meta.videoId) &&
+      !state.running.has(localCopyKey(meta)) &&
+      state.problems.get(localCopyKey(meta)) !== "unavailable",
   );
   const [first] = missing;
   if (!first) return;
@@ -170,11 +174,22 @@ export const keepAllLocally = async (metas: LocalCopyMeta[]) => {
     set({ problems: new Map([...state.problems, [localCopyKey(first), "no-space"]]) });
     return;
   }
+  // One the user deleted meanwhile is no longer running: it stays out, also after a reload
+  const stillRunning = () => missing.filter((meta) => state.running.has(localCopyKey(meta)));
   // Written down first, so after a reload the resume goes on with the rest
-  await planLocalCopies(missing).catch(() => undefined);
-  // One the user deleted meanwhile is no longer running: it stays out
-  enqueue(missing.filter((meta) => state.running.has(localCopyKey(meta))));
+  await planLocalCopies(stillRunning()).catch(() => undefined);
+  enqueue(stillRunning());
 };
+
+/**
+ * Copies the videos onto this phone one after another, each once, passing over the ones already
+ * there or on their way. Refuses at once when they cannot all fit, and stops if the phone fills up.
+ */
+export const keepAllLocally = (metas: LocalCopyMeta[]) =>
+  // Before the copies are read every video would look missing; once read, nothing waits
+  state.copies
+    ? keepMissing(metas, state.copies)
+    : reload().then((copies) => keepMissing(metas, copies));
 
 /**
  * Resolves once none of the copies is running any more: true when every one is kept or the
@@ -197,6 +212,14 @@ export const whenKept = (metas: Key[]) =>
     listeners.add(check);
     check();
   });
+
+/**
+ * Deletes every Local Copy of the video, in either kind, as removeLocalCopy does: one still on
+ * its way too, which is cancelled.
+ */
+export const removeCopiesOf = async (videoId: string) => {
+  for (const kind of ["audio", "video"] as const) await removeLocalCopy({ videoId, kind });
+};
 
 /** Cancels a running transfer and deletes the Local Copy, whole or half. */
 export const removeLocalCopy = async (copy: Key) => {

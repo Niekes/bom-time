@@ -8,7 +8,7 @@ import type { LocalCopies } from "@/features/music/hooks/use-local-copies";
 const store = vi.hoisted(() => ({
   localCopyKey: ({ videoId, kind }: { videoId: string; kind: string }) => `${videoId}-${kind}`,
   listLocalCopies: vi.fn<() => Promise<LocalCopy[]>>(),
-  deleteLocalCopy: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  deleteLocalCopy: vi.fn<(copy: unknown) => Promise<void>>(() => Promise.resolve()),
   completeLocalCopies: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   allFit: vi.fn<(metas: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
   planLocalCopies: vi.fn<(metas: unknown[]) => Promise<void>>(() => Promise.resolve()),
@@ -149,6 +149,16 @@ describe("keepAllLocally, before the copies are read", () => {
   });
 });
 
+describe("keepAllLocally, before the copies are read: one already there", () => {
+  it("reads the copies first, so one already kept is not copied again", async () => {
+    store.listLocalCopies.mockResolvedValue([{ ...META, stored: 3, size: 3 }]);
+
+    await hooks.keepAllLocally([META]);
+
+    expect(store.transfer).not.toHaveBeenCalled();
+  });
+});
+
 describe("keepAllLocally: the order", () => {
   it("copies each video once, one after another, passing over one kept in either kind", async () => {
     const order: string[] = [];
@@ -244,6 +254,19 @@ describe("keepAllLocally: a video the server cannot build", () => {
   });
 });
 
+describe("keepAllLocally: a video the server cannot build, asked again", () => {
+  it("does not try it again until the app reloads", async () => {
+    store.transfer.mockResolvedValueOnce("unavailable");
+    const result = await mounted();
+    await act(() => hooks.keepAllLocally([META]));
+    await idle(result);
+
+    await act(() => hooks.keepAllLocally([META]));
+
+    expect(store.transfer).toHaveBeenCalledOnce();
+  });
+});
+
 describe("whenKept", () => {
   it("waits for the copies, then tells whether all are kept or cannot be built", async () => {
     const done = later<TransferResult>();
@@ -286,7 +309,7 @@ describe("keepAllLocally: a failed clean-up", () => {
 });
 
 describe("removeLocalCopy, during the space check", () => {
-  it("keeps the deleted copy out of line", async () => {
+  it("keeps the deleted copy out of line, and out of the plan a reload goes on with", async () => {
     const fit = later<boolean>();
     store.allFit.mockReturnValueOnce(fit.promise);
     store.transfer.mockResolvedValue("done");
@@ -302,6 +325,7 @@ describe("removeLocalCopy, during the space check", () => {
     await idle(result);
 
     expect(store.transfer.mock.calls.map(([meta]) => meta)).toEqual([META]);
+    expect(store.planLocalCopies).toHaveBeenCalledWith([META]);
   });
 });
 
@@ -330,6 +354,23 @@ describe("removeLocalCopy", () => {
     expect(store.deleteLocalCopy).toHaveBeenCalledWith(META);
     expect(result.current.running.size).toBe(0);
     expect(result.current.problems.size).toBe(0);
+  });
+});
+
+describe("removeCopiesOf", () => {
+  it("deletes the video's copies in either kind, and no other video's", async () => {
+    store.listLocalCopies.mockResolvedValue([
+      { ...META, stored: 1, size: 1 },
+      { ...META, kind: "video", stored: 1, size: 1 },
+      { ...second, stored: 1, size: 1 },
+    ]);
+
+    await hooks.removeCopiesOf(META.videoId);
+
+    expect(store.deleteLocalCopy.mock.calls.map(([copy]) => copy)).toEqual([
+      expect.objectContaining({ videoId: META.videoId, kind: "audio" }),
+      expect.objectContaining({ videoId: META.videoId, kind: "video" }),
+    ]);
   });
 });
 
