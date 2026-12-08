@@ -75,10 +75,10 @@
 }
 
 /* The one top gap: Konsta's navbar and sheet, the status-bar strip, the main page's title and the
-   pinned row all start here. 1rem of air below the iPhone's status bar, 16px where there is none */
+   pinned row all start here. 1.5rem of air below the iPhone's status bar, 16px where there is none */
 @supports (top: env(safe-area-inset-top)) {
   .safe-areas {
-    --k-safe-area-top: max(calc(env(safe-area-inset-top) + 1rem), 16px);
+    --k-safe-area-top: max(calc(env(safe-area-inset-top) + 1.5rem), 16px);
   }
 }
 
