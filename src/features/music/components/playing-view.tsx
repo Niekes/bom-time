@@ -67,7 +67,7 @@ const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) 
 };
 
 // Previous and next: filled icons on no fill, as in the mini bar, so play stays the one coloured circle
-const SKIP = "size-14 [&_svg]:size-7";
+const SKIP = "size-16 [&_svg]:size-8";
 
 /**
  * Back 10 seconds, previous, play, next and Shuffle (from a Playlist), spread across the width;
