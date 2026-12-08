@@ -13,8 +13,8 @@
   },
   "src/features/music/server/invidious.ts": {
     "ssrf": {
-      "count": 1,
-      "reason": "The one fetch to Invidious: the host is INVIDIOUS_URL from the environment and every path is built from fixed prefixes and checked video ids (the stream proxy allows only the manifest, companion/videoplayback and companion captions), so a browser cannot pick the destination"
+      "count": 2,
+      "reason": "Two fetches. To Invidious: the host is INVIDIOUS_URL from the environment and every path is built from fixed prefixes and checked video ids (the stream proxy allows only the manifest, companion/videoplayback and companion captions). To YouTube's oEmbed (#100, owner-approved): the host and path are the fixed literal https://www.youtube.com/oembed and only the video id varies, encoded in URLSearchParams. So a browser cannot pick either destination"
     }
   },
   "src/app/(shell)/music/search/page.tsx": {

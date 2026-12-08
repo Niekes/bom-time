@@ -61,6 +61,23 @@ export type VideoResult = { ok: true; video: Video } | { ok: false; reason: Vide
 
 const fail = (reason: VideoFailure) => ({ ok: false, reason }) as const;
 
+/**
+ * Whether YouTube knows the video: its public oEmbed answers for one it still has, also while it
+ * refuses Invidious the streams. Direct, not through YOUTUBE_PROXY: no stream is signed here.
+ */
+export const knownToYoutube = (id: string) =>
+  fetch(
+    `https://www.youtube.com/oembed?${new URLSearchParams({ format: "json", url: `https://www.youtube.com/watch?v=${id}` })}`,
+    { cache: "no-store", signal: AbortSignal.timeout(3000) },
+  ).then(
+    (res) => {
+      // Only the status counts; an unread body would hold the connection
+      void res.body?.cancel();
+      return res.ok;
+    },
+    () => false,
+  );
+
 // Invidious answers a video YouTube refuses with 500 and { error }. It uses the same shape when
 // its companion fails (not started, no PO token), and that error names the companion: a backend
 // failure, not the video. Anything without an error message is the backend failing too.

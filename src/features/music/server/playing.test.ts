@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { VideoResult } from "@/features/music/server/invidious";
 
-const { mockGetVideo, mockGetSkipSegments, mockGetList } = vi.hoisted(() => ({
+const { mockGetVideo, mockKnown, mockGetSkipSegments, mockGetList } = vi.hoisted(() => ({
   mockGetVideo: vi.fn<(id: string) => Promise<VideoResult>>(),
+  // YouTube no longer knows the video, unless a test says otherwise
+  mockKnown: vi.fn<(id: string) => Promise<boolean>>(() => Promise.resolve(false)),
   mockGetSkipSegments: vi.fn<(id: string, chosen: readonly string[]) => Promise<unknown[]>>(() =>
     Promise.resolve([{ start: 1, end: 2, category: "sponsor" }]),
   ),
@@ -11,7 +13,10 @@ const { mockGetVideo, mockGetSkipSegments, mockGetList } = vi.hoisted(() => ({
     Promise.resolve(null),
   ),
 }));
-vi.mock("@/features/music/server/invidious", () => ({ getVideo: mockGetVideo }));
+vi.mock("@/features/music/server/invidious", () => ({
+  getVideo: mockGetVideo,
+  knownToYoutube: mockKnown,
+}));
 vi.mock("@/features/music/server/sponsorblock", () => ({ getSkipSegments: mockGetSkipSegments }));
 vi.mock("@/features/music/server/playback-list", () => ({ getPlaybackList: mockGetList }));
 
@@ -60,5 +65,25 @@ describe("getPlaying", () => {
     await getPlaying("dQw4w9WgXcQ", null, USER);
 
     expect(mockGetList).toHaveBeenCalledWith(undefined, "u1", "dQw4w9WgXcQ");
+  });
+});
+
+describe("getPlaying: a video YouTube refuses", () => {
+  it("is blocked, not unavailable, while YouTube still knows it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mockGetVideo.mockResolvedValue({ ok: false, reason: "unavailable" });
+    mockKnown.mockResolvedValueOnce(true);
+
+    expect(await getPlaying("dQw4w9WgXcQ", null, USER)).toMatchObject({ reason: "blocked" });
+    expect(mockKnown).toHaveBeenCalledWith("dQw4w9WgXcQ");
+    expect(log).toHaveBeenCalledWith("YouTube refuses a video for now", "dQw4w9WgXcQ");
+    log.mockRestore();
+  });
+
+  it("does not ask YouTube when the backend is down", async () => {
+    mockGetVideo.mockResolvedValue({ ok: false, reason: "upstream" });
+
+    expect(await getPlaying("dQw4w9WgXcQ", null, USER)).toMatchObject({ reason: "upstream" });
+    expect(mockKnown).not.toHaveBeenCalled();
   });
 });

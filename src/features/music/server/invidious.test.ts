@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 // Set before the module loads, so the real env module reads it
 vi.stubEnv("INVIDIOUS_URL", "http://invidious:3000");
 
-const { companionUrl, getVideo } = await import("@/features/music/server/invidious");
+const { companionUrl, getVideo, knownToYoutube } =
+  await import("@/features/music/server/invidious");
 
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -97,5 +98,29 @@ describe("getVideo: failures", () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
 
     expect(await getVideo("dQw4w9WgXcQ")).toEqual({ ok: false, reason: "upstream" });
+  });
+});
+
+describe("knownToYoutube", () => {
+  it("asks YouTube's oEmbed, which knows a video it still has", async () => {
+    fetchMock.mockResolvedValue(json({ title: "Never Gonna Give You Up" }));
+
+    expect(await knownToYoutube("dQw4w9WgXcQ")).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ",
+      expect.objectContaining({ cache: "no-store" }),
+    );
+  });
+
+  it.each([400, 401, 404])("takes oEmbed's %i as a video YouTube no longer has", async (status) => {
+    fetchMock.mockResolvedValue(new Response(null, { status }));
+
+    expect(await knownToYoutube("dQw4w9WgXcQ")).toBe(false);
+  });
+
+  it("takes an unreachable oEmbed as not known, so nothing changes", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+
+    expect(await knownToYoutube("dQw4w9WgXcQ")).toBe(false);
   });
 });

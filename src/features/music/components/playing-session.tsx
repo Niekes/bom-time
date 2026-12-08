@@ -27,9 +27,13 @@ type Props = {
 
 const idOf = (data: PlayingData) => (data.ok ? data.video.videoId : data.videoId);
 
-/** Why the video cannot play, as a message key: the backend down, or YouTube refusing it. */
-const failureOf = (data: PlayingData & { ok: false }) =>
-  data.reason === "upstream" ? "music.upstream" : "music.unavailable";
+/** Why the video cannot play, as a message: the backend down, or YouTube refusing it for a while or for good. */
+const FAILURE_MESSAGE = {
+  notFound: "music.unavailable",
+  unavailable: "music.unavailable",
+  blocked: "music.blocked",
+  upstream: "music.upstream",
+} as const;
 
 /** A video that cannot play in a list: Autoplay goes on to the next one without asking. */
 const useSkipUnplayable = (
@@ -41,7 +45,10 @@ const useSkipUnplayable = (
   // Once per video, though StrictMode runs the effect twice
   const done = useRef<string | null>(null);
   // Only a video YouTube refuses; with Invidious down every next video would fail too
-  const unplayable = data?.ok === false && data.reason === "unavailable" && data.list !== null;
+  const unplayable =
+    data?.ok === false &&
+    (data.reason === "unavailable" || data.reason === "blocked") &&
+    data.list !== null;
   useEffect(() => {
     if (done.current === videoId || !unplayable) return;
     done.current = videoId;
@@ -62,7 +69,7 @@ const SessionBody = ({ details, ...props }: BodyProps) => {
   const t = useTranslations();
   return details?.ok === false ? (
     <p role="alert" className="mt-4">
-      {t(failureOf(details))}
+      {t(FAILURE_MESSAGE[details.reason])}
     </p>
   ) : (
     <PlayingView
@@ -100,7 +107,7 @@ const barText = (details: PlayingData | null) => {
   if (!details) return { title: null, author: "" };
   return details.ok
     ? { title: details.video.title, author: details.video.author }
-    : ({ titleKey: failureOf(details), author: "" } as const);
+    : ({ titleKey: FAILURE_MESSAGE[details.reason], author: "" } as const);
 };
 
 /**

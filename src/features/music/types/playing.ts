@@ -14,7 +14,7 @@ export type PlayingData =
     }
   | {
       ok: false;
-      reason: "notFound" | "unavailable" | "upstream";
+      reason: "notFound" | "unavailable" | "blocked" | "upstream";
       videoId: string;
       list: PlaybackList | null;
     };
