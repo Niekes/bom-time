@@ -118,7 +118,8 @@ _Avoid_: autocomplete result, hint, prediction
 **Library**:
 Everything a user keeps in **Music**: their **Saved Playlists**,
 **Favourites** and history, in one flat list with no folders. Each user has their own.
-In the tab bar it is labelled "Musik" ("Música"), but in conversation it is the **Library**.
+It opens on the **Favourites**, then the **Saved Playlists**. In the tab bar it is
+labelled "Musik" ("Música"), but in conversation it is the **Library**.
 _Avoid_: collection, my music, favourites
 
 **Playing**:
@@ -161,12 +162,14 @@ network.
 _Avoid_: loading time, buffering, latency (each names only part of the wait)
 
 **Up Next**:
-The next few videos **Autoplay** will play, shown on the **Playing** screen.
-Only shown, never edited.
+The videos **Autoplay** will play after the **Playing** one: the rest of the list
+the **Playing View** shows, in the order they will play. Only shown, never edited.
 _Avoid_: queue, playlist
 
 **Shuffle**:
 Playing a **Playlist** or the **Favourites** in random order. On unless the user turns it off.
+The **Playing View** lists the videos in that order; picking one there plays it without
+changing the order, while switching **Shuffle** makes a new one.
 _Avoid_: random mode
 
 **Progress**:

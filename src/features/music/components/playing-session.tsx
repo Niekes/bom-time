@@ -149,6 +149,7 @@ export const PlayingSession = ({ videoId, data, actions }: Props) => {
           onElement={setElement}
           onLoading={setLoading}
           shuffle={list?.shuffles ? { on: queue.shuffle, set: queue.setShuffle } : null}
+          order={queue.order}
         />
       </AppSheet>
     </>
