@@ -93,18 +93,10 @@ const benchOne = async (id) => {
   ]);
   Object.assign(r, { invVideo: meta, sponsorblock: sb, appPlaying: playing });
 
-  r.invManifest = await time(`${INV}/api/manifest/dash/id/${id}?local=true`);
   r.appManifest = await time(`${APP}/api/music/stream/api/manifest/dash/id/${id}`, asApp);
-  const companionPath = audioOf(r.invManifest.body.toString())?.replace(
-    /^.*?\/companion\//,
-    "companion/",
-  );
-  if (companionPath) {
-    r.companionRange = await time(`${INV}/${companionPath}`, { headers: { range: RANGE } });
-    r.appRange = await time(`${APP}/api/music/stream/${companionPath}`, {
-      headers: { cookie, range: RANGE },
-    });
-  }
+  // The app's own manifest points at its route that fetches the range from YouTube (ADR 0024)
+  const appPath = audioOf(r.appManifest.body.toString());
+  if (appPath) r.appRange = await time(`${APP}${appPath}`, { headers: { cookie, range: RANGE } });
 
   // Unproxied manifest: googlevideo URLs, signed for the IP the companion uses (the home exit)
   const direct = await time(`${INV}/api/manifest/dash/id/${id}`);
@@ -123,7 +115,7 @@ const p = (xs, q) => {
 const report = (label, runs) => {
   console.log(`\n== ${label} (${runs.length} videos) ==`);
   console.log("hop".padEnd(16), "ttfb p50", "ttfb max", "total p50", "total max", "statuses");
-  for (const hop of Object.keys(runs.find((r) => r.companionRange) ?? runs[0])) {
+  for (const hop of Object.keys(runs.find((r) => r.appRange) ?? runs[0])) {
     const xs = runs.map((r) => r[hop]).filter(Boolean);
     const statuses = [...new Set(xs.map((x) => x.status))].join(",");
     console.log(

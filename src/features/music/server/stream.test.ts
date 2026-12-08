@@ -3,6 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 // Set before the module loads, so the real env module reads it
 vi.stubEnv("INVIDIOUS_URL", "http://invidious:3000");
 
+const youtubeFetch = vi.hoisted(() =>
+  vi.fn<(url: string, init: RequestInit) => Promise<Response>>(),
+);
+vi.mock("undici", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("undici")>()),
+  fetch: youtubeFetch,
+}));
+
 const { streamFromInvidious } = await import("@/features/music/server/stream");
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -14,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
+  youtubeFetch.mockReset();
 });
 
 const get = (path: string, headers: HeadersInit = {}) =>
@@ -29,10 +38,16 @@ describe("streamFromInvidious: allowed paths", () => {
       "vi/dQw4w9WgXcQ/maxres.jpg",
       "ggpht/../api/v1/stats",
       "ggpht/a/b",
+      "companion/videoplayback",
+      "googlevideo/evil.com/videoplayback",
+      "googlevideo/rr1.googlevideo.com.evil.com/videoplayback",
+      "googlevideo/rr1.googlevideo.com/../videoplayback",
+      "googlevideo/rr1.googlevideo.com/generate_204",
     ]) {
       expect((await streamFromInvidious(path, get(path))).status).toBe(404);
     }
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(youtubeFetch).not.toHaveBeenCalled();
   });
 
   it("passes the caption label through", async () => {
@@ -73,25 +88,34 @@ describe("streamFromInvidious: allowed paths", () => {
 });
 
 describe("streamFromInvidious: manifest", () => {
-  it("asks for a local manifest and points its stream URLs at this proxy", async () => {
+  it("asks for YouTube's own stream addresses and points them at this proxy", async () => {
     fetchMock.mockResolvedValue(
       new Response(
-        "<MPD><BaseURL>/companion/videoplayback?itag=140&amp;id=1</BaseURL><BaseURL>/companion/videoplayback?itag=137</BaseURL></MPD>",
+        "<MPD><BaseURL>https://rr1---sn-ab5l6n7y.googlevideo.com/videoplayback?itag=140&amp;id=1</BaseURL><BaseURL>https://rr2---sn-q4fl6n6s.googlevideo.com/videoplayback?itag=137</BaseURL></MPD>",
         { headers: { "content-type": "application/dash+xml", "content-length": "999" } },
       ),
     );
     const path = "api/manifest/dash/id/dQw4w9WgXcQ";
 
-    const res = await streamFromInvidious(path, get(`${path}?local=false&evil=1`));
+    const res = await streamFromInvidious(path, get(`${path}?local=true&evil=1`));
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://invidious:3000/api/manifest/dash/id/dQw4w9WgXcQ?local=true",
+      "http://invidious:3000/api/manifest/dash/id/dQw4w9WgXcQ",
     );
     expect(res.headers.get("content-type")).toBe("application/dash+xml");
     expect(res.headers.get("content-length")).toBeNull();
     expect(await res.text()).toBe(
-      "<MPD><BaseURL>/api/music/stream/companion/videoplayback?itag=140&amp;id=1</BaseURL><BaseURL>/api/music/stream/companion/videoplayback?itag=137</BaseURL></MPD>",
+      "<MPD><BaseURL>/api/music/stream/googlevideo/rr1---sn-ab5l6n7y.googlevideo.com/videoplayback?itag=140&amp;id=1</BaseURL><BaseURL>/api/music/stream/googlevideo/rr2---sn-q4fl6n6s.googlevideo.com/videoplayback?itag=137</BaseURL></MPD>",
     );
+  });
+
+  it("refuses a manifest with a stream address it cannot point at this proxy", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<MPD><BaseURL>https://example.com/videoplayback?itag=140</BaseURL></MPD>"),
+    );
+    const path = "api/manifest/dash/id/dQw4w9WgXcQ";
+
+    expect((await streamFromInvidious(path, get(path))).status).toBe(502);
   });
 
   it("passes a failed manifest on as a bare status, not as a manifest", async () => {
@@ -105,13 +129,15 @@ describe("streamFromInvidious: manifest", () => {
   });
 });
 
+const PATH = "googlevideo/rr1---sn-ab5l6n7y.googlevideo.com/videoplayback";
+
 describe("streamFromInvidious: video", () => {
-  it("streams a byte range of the video through, with its headers", async () => {
-    fetchMock.mockResolvedValue(
+  it("fetches a byte range from YouTube itself and streams it through, with its headers", async () => {
+    youtubeFetch.mockResolvedValue(
       new Response("bytes", {
         status: 206,
         headers: {
-          "content-type": "video/mp4",
+          "content-type": "audio/mp4",
           "content-length": "5",
           "content-range": "bytes 0-4/100",
           "accept-ranges": "bytes",
@@ -119,16 +145,17 @@ describe("streamFromInvidious: video", () => {
         },
       }),
     );
-    const request = get("companion/videoplayback?itag=137&id=1", { range: "bytes=0-4" });
+    const request = get(`${PATH}?itag=140&id=1`, { range: "bytes=0-4" });
 
-    const res = await streamFromInvidious("companion/videoplayback", request);
+    const res = await streamFromInvidious(PATH, request);
 
-    const [url, init] = fetchMock.mock.calls[0] ?? [];
-    expect(url).toBe("http://invidious:3000/companion/videoplayback?itag=137&id=1");
-    expect(init).toEqual({ headers: { range: "bytes=0-4" }, signal: request.signal });
+    const [url, init] = youtubeFetch.mock.calls[0] ?? [];
+    expect(url).toBe("https://rr1---sn-ab5l6n7y.googlevideo.com/videoplayback?itag=140&id=1");
+    expect(init).toMatchObject({ headers: { range: "bytes=0-4" }, signal: request.signal });
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(res.status).toBe(206);
     expect(Object.fromEntries(res.headers)).toEqual({
-      "content-type": "video/mp4",
+      "content-type": "audio/mp4",
       "content-length": "5",
       "content-range": "bytes 0-4/100",
       "accept-ranges": "bytes",
@@ -136,23 +163,35 @@ describe("streamFromInvidious: video", () => {
     expect(await res.text()).toBe("bytes");
   });
 
-  it("answers 502 when Invidious cannot be reached or the browser went away", async () => {
-    fetchMock.mockRejectedValue(new DOMException("aborted", "AbortError"));
+  it("answers 502 when YouTube cannot be reached or the browser went away", async () => {
+    youtubeFetch.mockRejectedValue(new DOMException("aborted", "AbortError"));
 
-    const res = await streamFromInvidious(
-      "companion/videoplayback",
-      get("companion/videoplayback"),
-    );
-
-    expect(res.status).toBe(502);
+    expect((await streamFromInvidious(PATH, get(PATH))).status).toBe(502);
   });
 
-  it("asks for the whole video when the browser sends no range", async () => {
-    fetchMock.mockResolvedValue(new Response("all"));
-    const request = get("companion/videoplayback?itag=140");
+  it("asks for the whole file when the browser sends no range", async () => {
+    youtubeFetch.mockResolvedValue(new Response("all"));
 
-    await streamFromInvidious("companion/videoplayback", request);
+    await streamFromInvidious(PATH, get(`${PATH}?itag=140`));
 
-    expect(fetchMock.mock.calls[0]?.[1]).toEqual({ headers: {}, signal: request.signal });
+    expect(youtubeFetch.mock.calls[0]?.[1]).toMatchObject({ headers: {} });
+  });
+});
+
+describe("streamFromInvidious: YouTube proxy", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("goes through YOUTUBE_PROXY when it is set, since a stream is signed for that IP", async () => {
+    vi.stubEnv("YOUTUBE_PROXY", "http://home-exit:1055");
+    vi.resetModules();
+    const { streamFromInvidious: viaProxy } = await import("@/features/music/server/stream");
+    const { ProxyAgent } = await import("undici");
+    youtubeFetch.mockResolvedValue(new Response("all"));
+
+    await viaProxy(PATH, get(PATH));
+
+    expect(youtubeFetch.mock.calls[0]?.[1]).toHaveProperty("dispatcher", expect.any(ProxyAgent));
   });
 });

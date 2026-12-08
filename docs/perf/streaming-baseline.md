@@ -59,10 +59,10 @@ request on a warm connection instead of two new ones.
   googlevideo `BaseURL` to its own stream route, and that route only forwards to
   `*.googlevideo.com` hosts (no open proxy).
 - The proxy is `undici`'s `ProxyAgent`, used only for googlevideo. Its address is a
-  new `YOUTUBE_PROXY` env, set to the same value as `COMPANION_PROXY` (empty: direct),
+  new `YOUTUBE_PROXY` env, which production sets from `COMPANION_PROXY` (empty: direct),
   since a stream is signed for the IP that fetched it. No fallback to the companion.
 - The browser still talks only to the app (ADR 0006 holds); the change is which
-  server-side part fetches the bytes: [ADR 0023](../adr/0023-audio-bytes-from-the-app.md).
+  server-side part fetches the bytes: [ADR 0024](../adr/0024-audio-bytes-from-the-app.md).
 - Downloads stay on the companion (ADR 0009).
 - Risk: googlevideo closing connections (the reason behind companion #410) only
   costs a reconnect, which the bench will show.
