@@ -29,6 +29,9 @@ const NO_CAPTIONS: Caption[] = [];
 
 type Shaka = Awaited<ReturnType<typeof loadShaka>>["default"];
 type Player = InstanceType<Shaka["Player"]>;
+type Preload = NonNullable<Awaited<ReturnType<Player["preload"]>>>;
+
+const manifestOf = (videoId: string) => `${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`;
 
 // shaka's player with its controls (quality, speed, captions, fullscreen) in the user's language
 const createPlayer = (
@@ -49,6 +52,33 @@ const createPlayer = (
 
 // The page's one object URL for a Local Copy, replaced by the next load
 let localUrl: string | null = null;
+// Up Next's stream, loaded ahead while a video plays (one video ahead only)
+let preloaded: { videoId: string; preload: Preload } | null = null;
+
+const dropPreload = () => {
+  void preloaded?.preload.destroy();
+  preloaded = null;
+};
+
+// shaka rejects a load that a newer one replaced (a quick second switch); that is no failure
+const LOAD_INTERRUPTED = 7000;
+const interrupted = (error: unknown) =>
+  (error as { code?: unknown } | null)?.code === LOAD_INTERRUPTED;
+
+/**
+ * Loads the video's stream from the start: as loaded ahead if it was (taken out, so no one drops
+ * it), and from its manifest if that failed in the background (shaka reports it only now).
+ */
+const loadStream = async (player: Player, videoId: string) => {
+  const ahead = preloaded?.videoId === videoId ? preloaded.preload : null;
+  if (ahead) preloaded = null;
+  try {
+    await player.load(ahead ?? manifestOf(videoId), 0);
+  } catch (error) {
+    if (!ahead || interrupted(error)) throw error;
+    await player.load(manifestOf(videoId), 0);
+  }
+};
 
 /**
  * Loads the video's Local Copy if it has one (ADR 0011), else the stream, from the start; true for
@@ -61,9 +91,7 @@ const loadVideo = async (
 ) => {
   if (localUrl) URL.revokeObjectURL(localUrl);
   localUrl = copy && URL.createObjectURL(copy.file);
-  await (copy && localUrl
-    ? player.load(localUrl, 0, copy.type)
-    : player.load(`${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`, 0));
+  await (copy && localUrl ? player.load(localUrl, 0, copy.type) : loadStream(player, videoId));
   return copy !== null;
 };
 
@@ -82,10 +110,8 @@ const addCaptions = (player: Player, videoId: string, captions: Caption[]) =>
     ),
   );
 
-// shaka rejects a load that a newer one replaced (a quick second switch); that is no failure
-const LOAD_INTERRUPTED = 7000;
 const failUnlessInterrupted = (fail: () => void) => (error: unknown) => {
-  if ((error as { code?: unknown } | null)?.code !== LOAD_INTERRUPTED) fail();
+  if (!interrupted(error)) fail();
 };
 
 // What failed: the player itself (nothing can play), or else the id of the video that failed
@@ -120,6 +146,7 @@ const useShakaPlayer = (
     return () => {
       cancelled = true;
       setPlayer(null);
+      dropPreload();
       void destroy?.();
     };
   }, [container, video, locale, fail]);
@@ -192,6 +219,34 @@ const useCaptions = (
   }, [player, videoId, captions, loads]);
 };
 
+/**
+ * Loads Up Next's stream ahead once this video is in, so Autoplay and next start at once; not for
+ * a Local Copy or Offline, where nothing waits on the network.
+ * shortcut: a preload kept for hours may hold expired stream addresses; drop it by age if that bites.
+ */
+const usePreloadNext = (player: Player | null, nextVideoId: string | null, ready: boolean) => {
+  useEffect(() => {
+    if (!player || !ready || preloaded?.videoId === nextVideoId) return;
+    // Up Next changed (or is gone): what was loaded ahead for the old one is no longer wanted
+    dropPreload();
+    if (!nextVideoId || !navigator.onLine) return;
+    let cancelled = false;
+    playableCopy(nextVideoId, true)
+      .catch(() => null)
+      .then((copy) => (cancelled || copy ? null : player.preload(manifestOf(nextVideoId), 0)))
+      .then((preload) => {
+        if (!preload) return;
+        if (cancelled) void preload.destroy();
+        else preloaded = { videoId: nextVideoId, preload };
+      })
+      // A failed preload only means the next video loads as before
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [player, nextVideoId, ready]);
+};
+
 /** Says the video plays from its Local Copy, not the stream. */
 const FromDevice = ({ on }: { on: boolean }) => {
   const t = useTranslations();
@@ -211,6 +266,8 @@ type Props = {
   onElement?: ((element: HTMLVideoElement | null) => void) | undefined;
   /** Whether this video is still loading, until it is in or its load failed */
   onLoading?: ((loading: boolean) => void) | undefined;
+  /** The video Autoplay and next go to, loaded ahead; null when none follows */
+  nextVideoId?: string | null | undefined;
 };
 
 type Track = Parameters<typeof useMediaSession>[1];
@@ -345,7 +402,11 @@ const failedNow = (failed: string | null, videoId: string, meta: Video | null) =
 const useStream = (
   container: RefObject<HTMLDivElement | null>,
   video: RefObject<HTMLVideoElement | null>,
-  { videoId, meta }: { videoId: string; meta: Video | null },
+  {
+    videoId,
+    meta,
+    nextVideoId,
+  }: { videoId: string; meta: Video | null; nextVideoId: string | null },
 ) => {
   const locale = useLocale();
   const [failed, setFailed] = useState<string | null>(null);
@@ -354,6 +415,7 @@ const useStream = (
   const player = useShakaPlayer(container, video, locale, setFailed);
   const { loads, loaded } = useLoads();
   useCaptions(player, videoId, meta?.captions, loads);
+  usePreloadNext(player, nextVideoId, loads.videoId === videoId);
   // A load that worked ends the failure before, so a failed video tried again shows its load
   const done = useCallback(
     (id: string) => {
@@ -384,6 +446,7 @@ export const MusicPlayer = ({
   onSkip,
   onElement,
   onLoading,
+  nextVideoId = null,
 }: Props) => {
   const t = useTranslations();
   const container = useRef<HTMLDivElement>(null);
@@ -391,6 +454,7 @@ export const MusicPlayer = ({
   const { player, local, load, showsFailure, pending } = useStream(container, video, {
     videoId,
     meta,
+    nextVideoId,
   });
   useAroundPlayback(video, videoId, meta, { onSkip, onElement });
   useEffect(() => {

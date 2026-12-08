@@ -43,6 +43,8 @@ type Props = {
   shuffle: { on: boolean; set: (on: boolean) => void } | null;
   /** The list's video ids in the order they play */
   order: string[];
+  /** The video Autoplay and next go to, loaded ahead; null when none follows */
+  nextVideoId: string | null;
 };
 
 /** Shuffle on or off, in the primary colour while on. */

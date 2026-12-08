@@ -7,9 +7,18 @@ import type { Caption, Video } from "@/features/music/types/video";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const { shaka } = vi.hoisted(() => {
+  const preloads: { destroy: ReturnType<typeof vi.fn<() => Promise<void>>> }[] = [];
   const player = {
     attach: vi.fn<() => Promise<void>>(() => Promise.resolve()),
-    load: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
+    load: vi.fn<(url: unknown, start?: number) => Promise<void>>(() => Promise.resolve()),
+    // A new preload each time, kept in `preloads` so a test can tell them apart
+    preload: vi.fn<(url: string, start: number) => Promise<{ destroy: () => Promise<void> }>>(
+      () => {
+        const preload = { destroy: vi.fn<() => Promise<void>>(() => Promise.resolve()) };
+        preloads.push(preload);
+        return Promise.resolve(preload);
+      },
+    ),
     addTextTrackAsync: vi.fn<(...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
     configure: vi.fn<(key: string, value: unknown) => void>(),
   };
@@ -25,6 +34,7 @@ const { shaka } = vi.hoisted(() => {
   class Player {
     attach = player.attach;
     load = player.load;
+    preload = player.preload;
     addTextTrackAsync = player.addTextTrackAsync;
     configure = player.configure;
     constructor() {
@@ -36,7 +46,7 @@ const { shaka } = vi.hoisted(() => {
     configure = ui.configure;
     destroy = ui.destroy;
   }
-  return { shaka: { player, localization, ui, created, installAll, Player, Overlay } };
+  return { shaka: { player, preloads, localization, ui, created, installAll, Player, Overlay } };
 });
 vi.mock("shaka-player/dist/controls.css", () => ({}));
 vi.mock("shaka-player/dist/shaka-player.ui", () => ({
@@ -49,7 +59,8 @@ vi.mock("shaka-player/dist/shaka-player.ui", () => ({
 
 // No Local Copy, unless a test says otherwise
 const { playableCopy, keptProgress, keepProgress } = vi.hoisted(() => ({
-  playableCopy: vi.fn<() => Promise<{ file: File; type: string } | null>>(),
+  playableCopy:
+    vi.fn<(videoId: string, audioOnly: boolean) => Promise<{ file: File; type: string } | null>>(),
   keptProgress: vi.fn<() => Promise<{ position: number; duration: number } | null>>(),
   keepProgress: vi.fn<(videoId: string, body: unknown) => Promise<void>>(),
 }));
@@ -93,6 +104,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  shaka.preloads.length = 0;
 });
 
 describe("MusicPlayer", () => {
@@ -812,5 +824,133 @@ describe("MusicPlayer: Local Copy", () => {
     });
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:copy");
     expect(shaka.player.load).toHaveBeenLastCalledWith(NEXT_MANIFEST, 0);
+  });
+});
+
+const UP_NEXT = "9bZkp7q19f0";
+const manifestOf = (id: string) => `/api/music/stream/api/manifest/dash/id/${id}`;
+const preloadOf = (call: number) => {
+  const preload = shaka.preloads[call];
+  if (!preload) throw new Error(`no preload ${String(call)}`);
+  return preload;
+};
+
+describe("MusicPlayer: Up Next", () => {
+  it("loads Up Next ahead once this video is in, and plays that when it comes next", async () => {
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
+      { wrapper: IntlWrapper },
+    );
+    await waitFor(() => {
+      expect(shaka.player.preload).toHaveBeenCalledWith(manifestOf(UP_NEXT), 0);
+    });
+    const preloaded = preloadOf(0);
+
+    rerender(<MusicPlayer videoId={UP_NEXT} video={null} segments={[]} nextVideoId={null} />);
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenLastCalledWith(preloaded, 0);
+    });
+    expect(preloaded.destroy).not.toHaveBeenCalled();
+  });
+
+  it("drops what it loaded ahead once another video is Up Next", async () => {
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
+      { wrapper: IntlWrapper },
+    );
+    await waitFor(() => {
+      expect(shaka.player.preload).toHaveBeenCalledOnce();
+    });
+
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId="kJQP7kiw5Fk" />);
+
+    await waitFor(() => {
+      expect(shaka.player.preload).toHaveBeenLastCalledWith(manifestOf("kJQP7kiw5Fk"), 0);
+    });
+    expect(preloadOf(0).destroy).toHaveBeenCalled();
+  });
+
+  it("drops a video loaded ahead that is no longer Up Next once it arrives", async () => {
+    const late = { destroy: vi.fn<() => Promise<void>>(() => Promise.resolve()) };
+    let arrive: (preload: typeof late) => void = () => undefined;
+    shaka.player.preload.mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)));
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
+      { wrapper: IntlWrapper },
+    );
+    await waitFor(() => {
+      expect(shaka.player.preload).toHaveBeenCalledOnce();
+    });
+
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={null} />);
+    arrive(late);
+
+    await waitFor(() => {
+      expect(late.destroy).toHaveBeenCalled();
+    });
+  });
+});
+
+describe("MusicPlayer: Up Next, a failed preload", () => {
+  it("loads the stream as before when what it loaded ahead failed in the background", async () => {
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
+      { wrapper: IntlWrapper },
+    );
+    await waitFor(() => {
+      expect(shaka.player.preload).toHaveBeenCalledOnce();
+    });
+    shaka.player.load.mockRejectedValueOnce(new Error("403 while loading ahead"));
+
+    rerender(<MusicPlayer videoId={UP_NEXT} video={meta()} segments={[]} nextVideoId={null} />);
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenLastCalledWith(manifestOf(UP_NEXT), 0);
+    });
+    expect(shaka.player.load).toHaveBeenCalledWith(preloadOf(0), 0);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("loads the next video as before when loading it ahead failed", async () => {
+    playableCopy.mockImplementation((videoId) =>
+      videoId === UP_NEXT ? Promise.reject(new Error("no folder")) : Promise.resolve(null),
+    );
+    shaka.player.preload.mockRejectedValueOnce(new Error("offline"));
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
+      { wrapper: IntlWrapper },
+    );
+    await waitFor(() => {
+      expect(shaka.player.preload).toHaveBeenCalledOnce();
+    });
+
+    rerender(<MusicPlayer videoId={UP_NEXT} video={null} segments={[]} nextVideoId={null} />);
+
+    await waitFor(() => {
+      expect(shaka.player.load).toHaveBeenLastCalledWith(manifestOf(UP_NEXT), 0);
+    });
+  });
+});
+
+describe("MusicPlayer: Up Next, nothing ahead", () => {
+  it("loads nothing ahead for Up Next with a Local Copy, or Offline", async () => {
+    playableCopy.mockImplementation((videoId) =>
+      Promise.resolve(
+        videoId === UP_NEXT ? { file: new File([], "a.m4a"), type: "audio/mp4" } : null,
+      ),
+    );
+    const { rerender } = render(
+      <MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId={UP_NEXT} />,
+      { wrapper: IntlWrapper },
+    );
+    await waitFor(() => {
+      expect(playableCopy).toHaveBeenCalledWith(UP_NEXT, true);
+    });
+    const offline = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    rerender(<MusicPlayer videoId={ID} video={meta()} segments={[]} nextVideoId="kJQP7kiw5Fk" />);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(shaka.player.preload).not.toHaveBeenCalled();
+    offline.mockRestore();
   });
 });
