@@ -6,17 +6,17 @@ import { IntlWrapper } from "@/features/music/utils/test-intl";
 import { germanTranslations } from "@/lib/i18n/test-translations";
 
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
-vi.mock("@/features/music/components/playlists-panel", () => ({
-  PlaylistsPanel: () => <div data-testid="playlists" />,
+vi.mock("@/features/music/components/saved-videos-panel", () => ({
+  SavedVideosPanel: () => <div data-testid="saved-videos" />,
 }));
 
-const { default: PlaylistsPage } = await import("@/app/(shell)/music/library/page");
+const { default: SavedVideosPage } = await import("@/app/(shell)/music/library/page");
 
-describe("PlaylistsPage", () => {
-  it("frames the user's Saved Playlists under their title", async () => {
-    render(await PlaylistsPage(), { wrapper: IntlWrapper });
+describe("SavedVideosPage", () => {
+  it("frames the user's Favourites under their title", async () => {
+    render(await SavedVideosPage(), { wrapper: IntlWrapper });
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Playlists");
-    expect(screen.getByTestId("playlists")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Favoriten");
+    expect(screen.getByTestId("saved-videos")).toBeTruthy();
   });
 });

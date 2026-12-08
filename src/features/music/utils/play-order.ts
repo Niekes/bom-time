@@ -19,6 +19,17 @@ export const playOrder = (
 };
 
 /**
+ * A kept order brought in line with the list as it is now: videos gone from it drop out (but the
+ * current one, which still plays), new ones follow at the end. Unchanged, the same order.
+ */
+export const followList = (order: string[], videoIds: string[], current: string) => {
+  const known = new Set(videoIds);
+  const kept = order.filter((id) => id === current || known.has(id));
+  const added = videoIds.filter((id) => !order.includes(id));
+  return kept.length === order.length && added.length === 0 ? order : [...kept, ...added];
+};
+
+/**
  * The video after (1) or before (-1) the current one in the order, or null past an end. A
  * video not in the order (gone from Saved Videos) is followed by the order's first.
  */

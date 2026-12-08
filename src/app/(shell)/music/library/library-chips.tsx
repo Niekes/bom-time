@@ -4,13 +4,13 @@ import { AppChipLink } from "@/components/app-chip-link";
 import { ROUTES } from "@/const/routes";
 
 const SECTIONS = [
-  { href: ROUTES.musicLibrary, label: "nav.playlists" },
-  { href: ROUTES.musicSavedVideos, label: "nav.savedVideos" },
+  { href: ROUTES.musicLibrary, label: "nav.savedVideos" },
+  { href: ROUTES.musicPlaylists, label: "nav.playlists" },
   { href: ROUTES.musicHistory, label: "nav.history" },
   { href: ROUTES.musicOnDevice, label: "nav.onDevice" },
 ] as const;
 
-/** A chip per section of the Library (glossary), the Saved Playlists first; none has a ‹. */
+/** A chip per section of the Library (glossary), the Favourites first; none has a ‹. */
 export const LibraryChips = () => {
   const t = useTranslations();
   return (

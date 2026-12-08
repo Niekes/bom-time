@@ -14,9 +14,14 @@ component here uses Radix (`radix-ui`).
 
 ## Decision
 
-- Add the `@audiocn` registry to `components.json` and install only
-  `audio-player` with `pnpm dlx shadcn add`. The list a video plays from stays
-  our own (`PlaylistVideos`), so `track-list` is not installed.
+- Add the `@audiocn` registry to `components.json` and install
+  `audio-player` and `track-list` with `pnpm dlx shadcn add`. The list a video
+  plays from was our own at first; since 2026-12-08 `PlaylistVideos` draws it
+  with audiocn's `TrackList` (amended, from the owner): the Playing View lists
+  the videos in the order they play, Shuffle included, and the playing one
+  carries TrackList's equaliser over its thumbnail, moving only while it
+  plays. TrackList's equaliser, not a `motion` icon, so no animation library
+  comes in.
 - audiocn's player plays an `<audio>` it creates itself, but Playing plays
   a `<video>` through shaka-player. `useMediaController` adapts that element to
   audiocn's controller, and the player always takes it from outside.

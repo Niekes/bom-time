@@ -2,15 +2,15 @@ import { getTranslations } from "next-intl/server";
 
 import { LibraryChips } from "@/app/(shell)/music/library/library-chips";
 import { AppPage } from "@/components/app-page";
-import { PlaylistsPanel } from "@/features/music/components/playlists-panel";
+import { SavedVideosPanel } from "@/features/music/components/saved-videos-panel";
 
-const PlaylistsPage = async () => {
+const SavedVideosPage = async () => {
   const t = await getTranslations();
   return (
-    <AppPage title={t("music.playlistsTitle")} pinned={<LibraryChips />}>
-      <PlaylistsPanel />
+    <AppPage title={t("music.savedVideosTitle")} pinned={<LibraryChips />}>
+      <SavedVideosPanel />
     </AppPage>
   );
 };
 
-export default PlaylistsPage;
+export default SavedVideosPage;

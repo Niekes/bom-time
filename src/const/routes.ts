@@ -9,9 +9,9 @@ export const ROUTES = {
   musicWatch: "/music/watch",
   musicSearch: "/music/search",
   musicChannel: "/music/channel",
-  // The Library opens on the Saved Playlists; its other sections sit below it
+  // The Library opens on the Favourites; its other sections sit below it
   musicLibrary: "/music/library",
-  musicSavedVideos: "/music/library/favorites",
+  musicPlaylists: "/music/library/playlists",
   musicHistory: "/music/library/history",
   musicOnDevice: "/music/library/on-device",
   // + /<playlist id>

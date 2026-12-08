@@ -13,14 +13,14 @@ const PlaylistPage = async ({ params }: { params: Promise<{ id: string }> }) => 
   const [result, t] = await Promise.all([getPlaylist(id), getTranslations()]);
   if (!result.ok) {
     return (
-      <AppPage title={t("music.playlist")} back={ROUTES.musicLibrary}>
+      <AppPage title={t("music.playlist")} back={ROUTES.musicPlaylists}>
         <p role="alert">{t("music.playlistUnavailable")}</p>
       </AppPage>
     );
   }
   const { playlist } = result;
   return (
-    <AppPage title={playlist.title} back={ROUTES.musicLibrary}>
+    <AppPage title={playlist.title} back={ROUTES.musicPlaylists}>
       <PlaylistPanel
         playlist={playlist}
         cappedAt={playlist.videoCount > MAX_PLAYLIST_VIDEOS ? MAX_PLAYLIST_VIDEOS : null}

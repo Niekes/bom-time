@@ -41,6 +41,8 @@ type Props = {
   onElement: (element: HTMLVideoElement | null) => void;
   onLoading: (loading: boolean) => void;
   shuffle: { on: boolean; set: (on: boolean) => void } | null;
+  /** The list's video ids in the order they play */
+  order: string[];
 };
 
 /** Shuffle on or off, in the primary colour while on. */
@@ -123,7 +125,14 @@ const Glow = ({ videoId }: { videoId: string }) => (
  * The large round Cover, title and channel, the seek bar with the times under it, the buttons,
  * and the player, off screen but for its notices (failure, Skip Segment, playing from the phone).
  */
-const Player = ({ videoId, video, local, controller, shuffle, ...player }: Omit<Props, "list">) => (
+const Player = ({
+  videoId,
+  video,
+  local,
+  controller,
+  shuffle,
+  ...player
+}: Omit<Props, "list" | "order">) => (
   <AppAudioPlayer
     player={controller}
     onPrevious={player.onSkip && (() => player.onSkip?.(-1))}
@@ -172,12 +181,12 @@ const listName = (id: string) => (id === LOCAL_LIST ? "nav.onDevice" : "music.sa
 
 /**
  * The Playing View (ADR 0010): a glow of the Cover behind the large round Cover, title and channel,
- * audiocn's seek bar, times and controls without its card; then the list it plays from in a card
- * and the description. What needs the video's details shows once they are in.
+ * audiocn's seek bar, times and controls without its card; then the list it plays from in a card,
+ * in the order it plays, and the description. What needs the video's details shows once they are in.
  */
-export const PlayingView = ({ list, ...props }: Props) => {
+export const PlayingView = ({ list, order, ...props }: Props) => {
   const t = useTranslations();
-  const { videoId, video, local } = props;
+  const { videoId, video, local, controller } = props;
   return (
     <>
       <Glow videoId={videoId} />
@@ -186,7 +195,12 @@ export const PlayingView = ({ list, ...props }: Props) => {
         <section className="mt-6">
           <AppCard>
             <h3 className="mb-2 font-medium">{list.title ?? t(listName(list.id))}</h3>
-            <PlaylistVideos list={list} current={videoId} />
+            <PlaylistVideos
+              list={list}
+              order={order}
+              current={videoId}
+              playing={controller.playing}
+            />
           </AppCard>
         </section>
       )}

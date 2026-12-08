@@ -132,7 +132,8 @@ describe("PlayingSession", () => {
     expect(player.onSkip?.(-1)).toBe(true);
     expect(play).toHaveBeenLastCalledWith("a", "WL");
     // The full view lists the videos with the one playing marked
-    expect(screen.getByRole("link", { current: true, hidden: true }).getAttribute("href")).toBe(
+    const current = screen.getByRole("listitem", { current: true, hidden: true });
+    expect(within(current).getByRole("link", { hidden: true }).getAttribute("href")).toBe(
       "/music/watch/b?list=WL",
     );
   });
@@ -213,7 +214,7 @@ describe("PlayingSession: before the details arrive", () => {
     rerender(
       <PlayingSession
         videoId="a"
-        data={{ ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: playlist("PL-1") }}
+        data={{ ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: playlist("PL-0") }}
         actions={{ play, stop, open: true, setOpen }}
       />,
     );
