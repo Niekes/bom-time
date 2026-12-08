@@ -78,7 +78,6 @@ const Forecast = ({ days }: { days: ForecastDay[] }) => {
 
 const Reading = ({ weather }: { weather: Weather }) => {
   const t = useTranslations();
-  const format = useFormatter();
   const sky = skyOf(weather.condition);
   return (
     <>
@@ -96,15 +95,6 @@ const Reading = ({ weather }: { weather: Weather }) => {
         </div>
       </div>
       {weather.forecast && <Forecast days={weather.forecast} />}
-      <p className="mt-3 text-xs text-muted-foreground">
-        {t("weather.readAt", {
-          // The phone's own clock, as on Profile's Build
-          time: format.dateTime(new Date(weather.readAt), {
-            timeStyle: "short",
-            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          }),
-        })}
-      </p>
     </>
   );
 };

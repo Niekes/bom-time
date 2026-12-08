@@ -156,7 +156,7 @@ export const de = {
     unavailable: "Wetter gerade nicht verfügbar.",
     checkKey: "Schlüssel prüfen",
     temperature: "{temperature} °C",
-    readAt: "Stand {time}",
+    lastRead: "Zuletzt aktualisiert",
     forecast: "Die nächsten fünf Tage",
     today: "Heute",
     range: "{high}° / {low}°",

@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocalStorageState } from "ahooks";
+import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AppButton } from "@/components/app-button";
@@ -9,6 +10,8 @@ import { AppInput } from "@/components/app-input";
 import { AppList, AppListItem } from "@/components/app-list";
 import { AppSection } from "@/components/app-section";
 import { useSetWeatherKey } from "@/features/weather/api/use-weather";
+import type { SavedReading } from "@/features/weather/types/weather";
+import { READING_KEY } from "@/features/weather/utils/reading";
 import { formText } from "@/lib/forms";
 import { toastWhen } from "@/lib/toast";
 
@@ -16,6 +19,30 @@ import { toastWhen } from "@/lib/toast";
 const ERROR_TEXT: Record<string, "weather.keyFailed" | "weather.limit"> = {
   unavailable: "weather.keyFailed",
   limit: "weather.limit",
+};
+
+/** When the phone last read the Weather, on its own clock; nothing before a first reading. */
+const LastRead = () => {
+  const t = useTranslations();
+  const format = useFormatter();
+  // Read after mounting, so the server's render and the first one here agree
+  const [saved] = useLocalStorageState<SavedReading | undefined>(READING_KEY, {
+    getInitialValueInEffect: true,
+  });
+  if (!saved) return null;
+  return (
+    <AppListItem
+      title={t("weather.lastRead")}
+      after={format.dateTime(new Date(saved.weather.readAt), {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        // The phone's zone: next-intl hands the client the server's (UTC in Docker)
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      })}
+    />
+  );
 };
 
 /** A saved key, named but never shown, with replace and a remove that asks first. */
@@ -63,6 +90,7 @@ const SavedKey = ({
           </>
         }
       />
+      <LastRead />
     </AppList>
   );
 };
