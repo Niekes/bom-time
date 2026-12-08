@@ -91,6 +91,10 @@ describe("SavedVideosPanel: empty or failed", () => {
     status = 502;
     showList();
     expect((await screen.findByRole("alert")).textContent).toMatch(/nicht geladen/);
+
     status = 200;
+    favourites = [entry("dQw4w9WgXcQ", "Never Gonna Give You Up")];
+    fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByText("Never Gonna Give You Up")).toBeTruthy();
   });
 });

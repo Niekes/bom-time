@@ -14,6 +14,7 @@ const { player } = vi.hoisted(() => ({
     onSkip: undefined as ((step: 1 | -1) => boolean) | undefined,
     element: null as HTMLVideoElement | null,
     shown: null as { videoId: string; video: unknown } | null,
+    nextVideoId: undefined as string | null | undefined,
   },
 }));
 stubDialog();
@@ -26,13 +27,16 @@ vi.mock("@/features/music/components/music-player", async () => {
       video,
       onSkip,
       onElement,
+      nextVideoId,
     }: {
       videoId: string;
       video: unknown;
+      nextVideoId: string | null;
       onSkip?: (step: 1 | -1) => boolean;
       onElement: (element: HTMLVideoElement | null) => void;
     }) => {
       player.onSkip = onSkip;
+      player.nextVideoId = nextVideoId;
       player.shown = { videoId, video };
       useEffect(() => {
         onElement(player.element);
@@ -119,12 +123,15 @@ describe("PlayingSession", () => {
     session({ ok: true, video: VIDEO, segments: [], list: null });
 
     expect(player.onSkip).toBeUndefined();
+    expect(player.nextVideoId).toBeNull();
     const next = screen.getAllByRole<HTMLButtonElement>("button", { name: "Nächstes Video" });
     expect(next.every((button) => button.disabled)).toBe(true);
   });
 
   it("goes through its list: next in the mini bar, and Autoplay when a video ends", () => {
     session({ ok: true, video: VIDEO, segments: [], list: WL });
+    // The player loads ahead the video next goes to
+    expect(player.nextVideoId).toBe("c");
 
     // Closed, the full view is hidden: the only next button left is the mini bar's
     fireEvent.click(screen.getByRole("button", { name: "Nächstes Video" }));

@@ -5,6 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { restartList } = vi.hoisted(() => ({ restartList: vi.fn<(listId: string) => void>() }));
 vi.mock("@/features/music/hooks/use-play-queue", () => ({ restartList }));
+// Counts the thumbnails drawn, to see whether the rows render again
+const { drawn } = vi.hoisted(() => ({ drawn: vi.fn<() => void>() }));
+vi.mock("next/image", () => ({
+  default: () => {
+    drawn();
+    return null;
+  },
+}));
 
 const { PlaylistVideos } = await import("@/features/music/components/playlist-videos");
 import { IntlWrapper } from "@/features/music/utils/test-intl";
@@ -28,6 +36,7 @@ const show = (props: Omit<ComponentProps<typeof PlaylistVideos>, "list">) =>
 
 afterEach(() => {
   restartList.mockClear();
+  drawn.mockClear();
 });
 
 describe("PlaylistVideos", () => {
@@ -76,5 +85,20 @@ describe("PlaylistVideos", () => {
     expect(titles()).toEqual(["Uma", "Duas", "Três"]);
     fireEvent.click(screen.getAllByRole("link")[1] as HTMLElement);
     expect(restartList).toHaveBeenCalledWith("PL1");
+  });
+});
+
+describe("PlaylistVideos while sound plays", () => {
+  it("draws its rows again only when what they show changes, not on every tick of the player", () => {
+    const order = ["c", "a", "b"];
+    const view = show({ order, current: "a", playing: true });
+    expect(drawn).toHaveBeenCalledTimes(3);
+
+    // The player re-renders its parent several times a second while sound plays
+    view.rerender(<PlaylistVideos list={list} order={order} current="a" playing />);
+    expect(drawn).toHaveBeenCalledTimes(3);
+
+    view.rerender(<PlaylistVideos list={list} order={order} current="b" playing />);
+    expect(drawn).toHaveBeenCalledTimes(6);
   });
 });

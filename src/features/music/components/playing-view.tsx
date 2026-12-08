@@ -25,7 +25,6 @@ import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
 import { LOCAL_LIST } from "@/features/music/utils/offline";
-import { neighbour } from "@/features/music/utils/play-order";
 import type { AudioPlayerController } from "@/lib/hooks/use-audio-player";
 
 type Props = {
@@ -44,6 +43,8 @@ type Props = {
   shuffle: { on: boolean; set: (on: boolean) => void } | null;
   /** The list's video ids in the order they play */
   order: string[];
+  /** The video Autoplay and next go to, loaded ahead; null when none follows */
+  nextVideoId: string | null;
 };
 
 /** Shuffle on or off, in the primary colour while on. */
@@ -108,11 +109,11 @@ const Heading = ({ video, local }: { video: Video; local: boolean }) => (
   </div>
 );
 
-/** The Cover again, blurred and fading out, as a glow in its own colours behind the top. */
+/** The Cover again, blurred and fading out, as a glow in its own colours under the header, not through its glass. */
 const Glow = ({ videoId }: { videoId: string }) => (
   <div
     aria-hidden="true"
-    className="pointer-events-none absolute inset-x-0 -top-32 -z-10 h-144 overflow-hidden mask-b-from-30%"
+    className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-144 overflow-hidden mask-t-from-95% mask-b-from-30%"
   >
     <Cover
       videoId={videoId}
@@ -133,7 +134,7 @@ const Player = ({
   controller,
   shuffle,
   ...player
-}: Omit<Props, "list" | "order"> & { next: string | null }) => (
+}: Omit<Props, "list" | "order">) => (
   <AppAudioPlayer
     player={controller}
     onPrevious={player.onSkip && (() => player.onSkip?.(-1))}
@@ -191,8 +192,7 @@ export const PlayingView = ({ list, order, ...props }: Props) => {
   return (
     <>
       <Glow videoId={videoId} />
-      {/* The first Up Next video: the one Autoplay goes on to */}
-      <Player {...props} next={list && neighbour(order, videoId, 1)} />
+      <Player {...props} />
       {list && (
         <section className="mt-6">
           <AppCard>

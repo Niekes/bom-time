@@ -8,6 +8,7 @@ import { AppButton } from "@/components/app-button";
 import { AppConfirm } from "@/components/app-confirm";
 import { ROUTES } from "@/const/routes";
 import { useSavedPlaylists, useSetSavedPlaylist } from "@/features/music/api/use-saved-playlists";
+import { LoadFailed } from "@/features/music/components/load-failed";
 import { ListSkeleton } from "@/features/music/components/skeletons";
 import type { SavedPlaylist, SavedPlaylistEntry } from "@/features/music/types/saved-playlist";
 import { toastWhen } from "@/lib/toast";
@@ -33,7 +34,7 @@ export const PlaylistsPanel = () => {
   const [asking, setAsking] = useState<SavedPlaylist | null>(null);
 
   if (list.isPending) return <ListSkeleton />;
-  if (!list.data) return <p role="alert">{t("music.playlistsFailed")}</p>;
+  if (!list.data) return <LoadFailed message={t("music.playlistsFailed")} retry={list.refetch} />;
   if (list.data.length === 0) return <p>{t("music.playlistsEmpty")}</p>;
   return (
     <>

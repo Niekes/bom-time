@@ -24,6 +24,11 @@ Times in ms, p50 (max).
 A new connection to Google takes 260 ms direct and 460 ms through `home-exit`, so the
 home exit node costs about 0.2 s per new connection: not the bottleneck.
 
+After F1 (prod, 2026-12-08, same bench): the 256 KB range through the app now comes from
+YouTube on a kept-alive connection: **585 (1058)** cold, **98 (709)** warm, first byte. Warm
+Start Time is about 0.3–0.5 s; cold stays near 3.2 s, of which ~2 s is Invidious fetching the
+video's details the first time (`api/v1/videos`), not the stream.
+
 ## Where the time goes
 
 Before the first sound, the browser waits for these in a row:
@@ -74,7 +79,8 @@ Expected: range first byte ~0.2–0.4 s. Cold ≈ 3 s, warm ≈ 0.8 s.
 Once the playing video is loaded to its end, shaka's `player.preload()` loads the first
 **Up Next** video from its start (manifest, index, init, first segment): the **Pre-load**.
 Autoplay and "next" then `load()` it. Skipped when the next video has a **Local Copy** or
-the phone is **Offline**. One video ahead only, dropped when **Up Next** changes. No speed
+the phone is **Offline**. One video ahead only, dropped when **Up Next** changes or after an
+hour (YouTube's stream addresses expire); one that failed loads the stream as before. No speed
 check: waiting for the playing video to load to its end already keeps the two apart.
 The same change loads the playing video 2 minutes ahead (shaka's `bufferingGoal`, was 10 s).
 

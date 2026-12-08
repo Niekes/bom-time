@@ -74,6 +74,14 @@
   }
 }
 
+/* One top gap for every page, navbar and sheet, on any screen: Konsta reads the safe area through
+   this variable, so 0.5rem on it gives what sits at the top air below the iPhone's status bar */
+@supports (top: env(safe-area-inset-top)) {
+  .safe-areas {
+    --k-safe-area-top: calc(env(safe-area-inset-top) + 0.5rem);
+  }
+}
+
 :root {
   /* The user's Theme, rendered into <meta name="color-scheme">; light-dark() below follows it */
   color-scheme: light dark;

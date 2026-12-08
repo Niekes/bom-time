@@ -31,7 +31,7 @@ type Shaka = Awaited<ReturnType<typeof loadShaka>>["default"];
 type Player = InstanceType<Shaka["Player"]>;
 type Preload = NonNullable<Awaited<ReturnType<Player["preload"]>>>;
 
-const streamUrl = (videoId: string) => `${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`;
+const manifestOf = (videoId: string) => `${ROUTES.musicStream}/api/manifest/dash/id/${videoId}`;
 
 // shaka's player with its controls (quality, speed, captions, fullscreen) in the user's language
 const createPlayer = (
@@ -49,79 +49,57 @@ const createPlayer = (
   ui.getControls()?.getLocalization()?.changeLocale([locale]);
   // useMediaSession owns the lock screen; shaka's own would blank its artwork on every load
   ui.configure("mediaSession.enabled", false);
+  // shaka's 2 attempts per segment (about 1 s) are shorter than a deploy's container swap
+  player.configure("streaming.retryParameters.maxAttempts", 5);
   return { player, ui };
 };
 
 // The page's one object URL for a Local Copy, replaced by the next load
 let localUrl: string | null = null;
+// Up Next's stream, loaded ahead while a video plays (one video ahead only), and when
+let preloaded: { videoId: string; preload: Preload; at: number } | null = null;
 
-// The page's one Pre-load (glossary): the next video's start, in the player that fetched it, and when
-let preloaded: {
-  player: Player;
-  videoId: string;
-  at: number;
-  preload: Promise<Preload | null>;
-} | null = null;
-
-// YouTube's stream addresses expire after some hours: an older Pre-load is fetched afresh
+// YouTube's stream addresses expire after some hours: an older Pre-load is loaded afresh
 const PRELOAD_KEPT_MS = 60 * 60 * 1000;
 
-const drop = (preload: Preload | null | undefined) => {
-  void preload?.destroy();
+const dropPreload = () => {
+  void preloaded?.preload.destroy();
+  preloaded = null;
 };
 
-// Resolves once fetched (shaka's load waits for that too); null when it failed, so the stream loads afresh
-const untilFetched = async (preloading: Promise<Preload | null>) => {
-  const preload = await preloading.catch(() => null);
+// shaka rejects a load that a newer one replaced (a quick second switch); that is no failure
+const LOAD_INTERRUPTED = 7000;
+const interrupted = (error: unknown) =>
+  (error as { code?: unknown } | null)?.code === LOAD_INTERRUPTED;
+
+/**
+ * Loads the video's stream from the start: as loaded ahead if it was (taken out, so no one drops
+ * it), and from its manifest if that failed in the background (shaka reports it only now).
+ */
+const loadStream = async (player: Player, videoId: string) => {
+  if (preloaded && Date.now() - preloaded.at >= PRELOAD_KEPT_MS) dropPreload();
+  const ahead = preloaded?.videoId === videoId ? preloaded.preload : null;
+  if (ahead) preloaded = null;
   try {
-    await preload?.waitForFinish();
-    return preload;
-  } catch {
-    drop(preload);
-    return null;
+    await player.load(ahead ?? manifestOf(videoId), 0);
+  } catch (error) {
+    if (!ahead || interrupted(error)) throw error;
+    await player.load(manifestOf(videoId), 0);
   }
 };
 
-/** Pre-loads the video's stream, dropping the Pre-load before; not one with a Local Copy, nor Offline. */
-const preloadVideo = async (player: Player, videoId: string, cancelled: () => boolean) => {
-  if (!navigator.onLine || (preloaded?.player === player && preloaded.videoId === videoId)) return;
-  const copy = await playableCopy(videoId, true).catch(() => null);
-  if (copy || cancelled()) return;
-  void preloaded?.preload.then(drop);
-  preloaded = {
-    player,
-    videoId,
-    at: Date.now(),
-    preload: untilFetched(player.preload(streamUrl(videoId), 0)),
-  };
-};
-
-/** The Pre-load when it is this video's in this player; any other is dropped. */
-const takePreload = (player: Player, videoId: string) => {
-  const kept = preloaded;
-  preloaded = null;
-  const fresh = kept && Date.now() - kept.at < PRELOAD_KEPT_MS;
-  if (fresh && kept.player === player && kept.videoId === videoId) return kept.preload;
-  void kept?.preload.then(drop);
-  return null;
-};
-
 /**
- * Loads the video's Local Copy if it has one (ADR 0011), else its Pre-load or the stream, from the
- * start; true for the copy. Needs only the id, so it starts while the video's details are still loading.
+ * Loads the video's Local Copy if it has one (ADR 0011), else the stream, from the start; true for
+ * the copy. Needs only the id, so it starts while the video's details are still loading.
  */
 const loadVideo = async (
   player: Player,
   videoId: string,
   copy: Awaited<ReturnType<typeof playableCopy>>,
-  preload: Preload | null,
 ) => {
   if (localUrl) URL.revokeObjectURL(localUrl);
   localUrl = copy && URL.createObjectURL(copy.file);
-  if (copy) drop(preload);
-  await (copy && localUrl
-    ? player.load(localUrl, 0, copy.type)
-    : player.load(preload ?? streamUrl(videoId), 0));
+  await (copy && localUrl ? player.load(localUrl, 0, copy.type) : loadStream(player, videoId));
   return copy !== null;
 };
 
@@ -140,10 +118,8 @@ const addCaptions = (player: Player, videoId: string, captions: Caption[]) =>
     ),
   );
 
-// shaka rejects a load that a newer one replaced (a quick second switch); that is no failure
-const LOAD_INTERRUPTED = 7000;
 const failUnlessInterrupted = (fail: () => void) => (error: unknown) => {
-  if ((error as { code?: unknown } | null)?.code !== LOAD_INTERRUPTED) fail();
+  if (!interrupted(error)) fail();
 };
 
 // What failed: the player itself (nothing can play), or else the id of the video that failed
@@ -178,10 +154,30 @@ const useShakaPlayer = (
     return () => {
       cancelled = true;
       setPlayer(null);
+      dropPreload();
       void destroy?.();
     };
   }, [container, video, locale, fail]);
   return player;
+};
+
+const RECOVERIES = 3;
+
+/**
+ * Takes the stream up again when a segment failed every attempt: shaka stops a stream that is not
+ * live there, silently, once the loaded part has played. After 2, 4 and 8 s; then it says so.
+ * shortcut: 3 per video, also for stalls far apart; count per outage if long songs hit the message.
+ */
+const useRecover = (player: Player | null, videoId: string, fail: Fail) => {
+  useEffect(() => {
+    if (!player) return;
+    let recoveries = 0;
+    player.configure("streaming.failureCallback", () => {
+      recoveries += 1;
+      // false: shaka cannot take this stream up again (a fatal error), so it would stay silent
+      if (recoveries > RECOVERIES || !player.retryStreaming(2 ** recoveries)) fail(videoId);
+    });
+  }, [player, videoId, fail]);
 };
 
 /** The last video loaded, and how often: each load drops the captions. */
@@ -211,14 +207,12 @@ const useLoad = (
     // A pause during the last load turned the autoplay attribute off; this video starts by itself again
     element.toggleAttribute("autoplay", true);
     // Skipped on before its Local Copy was looked up: the newer video loads, not this one
-    Promise.all([playableCopy(videoId, true).catch(() => null), takePreload(player, videoId)])
-      .then(([copy, preload]) => {
-        if (cancelled) {
-          drop(preload);
-          return;
-        }
+    playableCopy(videoId, true)
+      .catch(() => null)
+      .then((copy) => {
+        if (cancelled) return;
         player.configure("manifest.disableVideo", true);
-        return loadVideo(player, videoId, copy, preload);
+        return loadVideo(player, videoId, copy);
       })
       .then((local) => {
         if (cancelled) return;
@@ -239,32 +233,6 @@ const useLoad = (
   }, [video, player, videoId, fail, loaded, setLocal]);
 };
 
-/** Pre-loads the next video once this one is loaded to its end, so the two never compete. */
-const usePreloadNext = (
-  video: RefObject<HTMLVideoElement | null>,
-  player: Player | null,
-  next: string | null,
-  loaded: boolean,
-) => {
-  useEffect(() => {
-    const element = video.current;
-    if (!player || !element || !next || !loaded) return;
-    let cancelled = false;
-    const check = () => {
-      const { buffered, duration } = element;
-      // Within a second of the end: the last piece may stop just short of the stated length
-      if (!buffered.length || buffered.end(buffered.length - 1) < duration - 1) return;
-      element.removeEventListener("timeupdate", check);
-      void preloadVideo(player, next, () => cancelled);
-    };
-    element.addEventListener("timeupdate", check);
-    return () => {
-      cancelled = true;
-      element.removeEventListener("timeupdate", check);
-    };
-  }, [video, player, next, loaded]);
-};
-
 /** The video's captions in shaka's menu, once its details are in and after every load. */
 const useCaptions = (
   player: Player | null,
@@ -276,6 +244,50 @@ const useCaptions = (
     if (!player || !captions || loads.videoId !== videoId) return;
     void addCaptions(player, videoId, captions);
   }, [player, videoId, captions, loads]);
+};
+
+// Within a second of the end: the last piece may stop just short of the stated length
+const loadedToEnd = ({ buffered, duration }: HTMLVideoElement) =>
+  buffered.length > 0 && buffered.end(buffered.length - 1) >= duration - 1;
+
+/**
+ * Loads Up Next's stream ahead (glossary: Pre-load) once this video is loaded to its end, so the
+ * two never compete and Autoplay and next start at once; not for a Local Copy or Offline, where
+ * nothing waits on the network.
+ */
+const usePreloadNext = (
+  video: RefObject<HTMLVideoElement | null>,
+  player: Player | null,
+  nextVideoId: string | null,
+  ready: boolean,
+) => {
+  useEffect(() => {
+    const element = video.current;
+    if (!player || !element || !ready || preloaded?.videoId === nextVideoId) return;
+    // Up Next changed (or is gone): what was loaded ahead for the old one is no longer wanted
+    dropPreload();
+    if (!nextVideoId || !navigator.onLine) return;
+    let cancelled = false;
+    const preloadNext = () => {
+      if (!loadedToEnd(element)) return;
+      element.removeEventListener("timeupdate", preloadNext);
+      playableCopy(nextVideoId, true)
+        .catch(() => null)
+        .then((copy) => (cancelled || copy ? null : player.preload(manifestOf(nextVideoId), 0)))
+        .then((preload) => {
+          if (!preload) return;
+          if (cancelled) void preload.destroy();
+          else preloaded = { videoId: nextVideoId, preload, at: Date.now() };
+        })
+        // A failed preload only means the next video loads as before
+        .catch(() => undefined);
+    };
+    element.addEventListener("timeupdate", preloadNext);
+    return () => {
+      cancelled = true;
+      element.removeEventListener("timeupdate", preloadNext);
+    };
+  }, [video, player, nextVideoId, ready]);
 };
 
 /** Says the video plays from its Local Copy, not the stream. */
@@ -297,8 +309,8 @@ type Props = {
   onElement?: ((element: HTMLVideoElement | null) => void) | undefined;
   /** Whether this video is still loading, until it is in or its load failed */
   onLoading?: ((loading: boolean) => void) | undefined;
-  /** The first Up Next video, to Pre-load; null without one */
-  next?: string | null | undefined;
+  /** The video Autoplay and next go to, loaded ahead; null when none follows */
+  nextVideoId?: string | null | undefined;
 };
 
 type Track = Parameters<typeof useMediaSession>[1];
@@ -402,6 +414,7 @@ type TrackProps = {
  */
 const Track = ({ video, player, videoId, meta, segments, load }: TrackProps) => {
   useLoad(video, player, videoId, load);
+  useRecover(player, videoId, load.fail);
   useSaveProgress(
     video,
     videoId,
@@ -433,7 +446,11 @@ const failedNow = (failed: string | null, videoId: string, meta: Video | null) =
 const useStream = (
   container: RefObject<HTMLDivElement | null>,
   video: RefObject<HTMLVideoElement | null>,
-  { videoId, meta }: { videoId: string; meta: Video | null },
+  {
+    videoId,
+    meta,
+    nextVideoId,
+  }: { videoId: string; meta: Video | null; nextVideoId: string | null },
 ) => {
   const locale = useLocale();
   const [failed, setFailed] = useState<string | null>(null);
@@ -442,6 +459,7 @@ const useStream = (
   const player = useShakaPlayer(container, video, locale, setFailed);
   const { loads, loaded } = useLoads();
   useCaptions(player, videoId, meta?.captions, loads);
+  usePreloadNext(video, player, nextVideoId, loads.videoId === videoId);
   // A load that worked ends the failure before, so a failed video tried again shows its load
   const done = useCallback(
     (id: string) => {
@@ -472,7 +490,7 @@ export const MusicPlayer = ({
   onSkip,
   onElement,
   onLoading,
-  next = null,
+  nextVideoId = null,
 }: Props) => {
   const t = useTranslations();
   const container = useRef<HTMLDivElement>(null);
@@ -480,9 +498,9 @@ export const MusicPlayer = ({
   const { player, local, load, showsFailure, pending } = useStream(container, video, {
     videoId,
     meta,
+    nextVideoId,
   });
   useAroundPlayback(video, videoId, meta, { onSkip, onElement });
-  usePreloadNext(video, player, next, !pending);
   useEffect(() => {
     onLoading?.(pending);
     // Gone (the video cannot play): nothing loads
