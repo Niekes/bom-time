@@ -127,6 +127,13 @@ describe("streamFromInvidious: manifest", () => {
     expect(res.status).toBe(500);
     expect(res.headers.get("content-type")).toBeNull();
   });
+
+  it("answers 502 when Invidious cannot be reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    const path = "api/manifest/dash/id/dQw4w9WgXcQ";
+
+    expect((await streamFromInvidious(path, get(path))).status).toBe(502);
+  });
 });
 
 const PATH = "googlevideo/rr1---sn-ab5l6n7y.googlevideo.com/videoplayback";
@@ -175,6 +182,38 @@ describe("streamFromInvidious: video", () => {
     await streamFromInvidious(PATH, get(`${PATH}?itag=140`));
 
     expect(youtubeFetch.mock.calls[0]?.[1]).toMatchObject({ headers: {} });
+  });
+});
+
+describe("streamFromInvidious: failed ranges", () => {
+  it("logs a failed range with its host and status, never the signed query", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    youtubeFetch.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    youtubeFetch.mockRejectedValueOnce(new TypeError("fetch failed"));
+
+    await streamFromInvidious(PATH, get(`${PATH}?itag=140&sig=secret`));
+    await streamFromInvidious(PATH, get(`${PATH}?itag=140&sig=secret`));
+
+    expect(log.mock.calls).toEqual([
+      ["YouTube stream failed", "rr1---sn-ab5l6n7y.googlevideo.com", 403],
+      ["YouTube stream failed", "rr1---sn-ab5l6n7y.googlevideo.com", "unreachable"],
+    ]);
+    log.mockRestore();
+  });
+
+  it("logs nothing when the browser cancelled the range (shaka does when seeking)", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const browser = new AbortController();
+    browser.abort();
+    youtubeFetch.mockRejectedValue(new DOMException("aborted", "AbortError"));
+
+    await streamFromInvidious(
+      PATH,
+      new Request(`http://localhost/x/${PATH}`, { signal: browser.signal }),
+    );
+
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });
 

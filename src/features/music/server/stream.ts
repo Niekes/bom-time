@@ -36,6 +36,19 @@ const manifestViaProxy = async (res: Response) => {
   });
 };
 
+/** A stream's byte range from YouTube; a failure goes to the server log, so a stalled song can be traced. */
+const fromYoutube = async (
+  host: string,
+  search: string,
+  init: { headers: Record<string, string>; signal: AbortSignal },
+) => {
+  const res = await youtube(`https://${host}/videoplayback${search}`, init).catch(() => null);
+  // Host and status only: the query carries YouTube's signed parameters. A cancel is no failure.
+  if (!init.signal.aborted && (!res || res.status >= 400))
+    console.error("YouTube stream failed", host, res?.status ?? "unreachable");
+  return res;
+};
+
 /**
  * Forwards a DASH manifest, a caption track or a thumbnail to Invidious, or a stream's byte range to
  * YouTube, and streams the answer back (ADR 0006, ADR 0024). Any other path is 404, so the browser
@@ -51,11 +64,9 @@ export const streamFromInvidious = async (path: string, request: Request) => {
   const search = isManifest ? "" : new URL(request.url).search;
   const range = request.headers.get("range");
   const init = { headers: range ? { range } : {}, signal: request.signal };
-  const res = await (
-    youtubeHost
-      ? youtube(`https://${youtubeHost}/videoplayback${search}`, init)
-      : invidious(`${path}${search}`, init)
-  ).catch(() => null);
+  const res = await (youtubeHost
+    ? fromYoutube(youtubeHost, search, init)
+    : invidious(`${path}${search}`, init).catch(() => null));
   // Invidious or YouTube unreachable, or the browser cancelled (shaka does when seeking)
   if (!res) return new Response(null, { status: 502 });
 
