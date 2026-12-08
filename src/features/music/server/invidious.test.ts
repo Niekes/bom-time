@@ -3,6 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 // Set before the module loads, so the real env module reads it
 vi.stubEnv("INVIDIOUS_URL", "http://invidious:3000");
 
+// YouTube's oEmbed, asked through undici: the video exists unless a test says otherwise
+const youtubeFetch = vi.hoisted(() =>
+  vi.fn<(url: string, init: RequestInit) => Promise<Response>>(),
+);
+vi.mock("undici", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("undici")>()),
+  fetch: youtubeFetch,
+}));
+
 const { companionUrl, getVideo } = await import("@/features/music/server/invidious");
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -22,10 +31,12 @@ const VIDEO = {
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
+  youtubeFetch.mockResolvedValue(json({ title: "Never Gonna Give You Up" }));
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
+  youtubeFetch.mockReset();
 });
 
 describe("companionUrl", () => {
@@ -67,8 +78,28 @@ describe("getVideo", () => {
 });
 
 describe("getVideo: failures", () => {
-  it("reports a video YouTube refuses as unavailable", async () => {
+  it("reports a video YouTube no longer knows as unavailable", async () => {
     fetchMock.mockResolvedValue(json({ error: "This video is unavailable" }, 500));
+    youtubeFetch.mockResolvedValue(new Response("Not Found", { status: 404 }));
+
+    expect(await getVideo("dQw4w9WgXcQ")).toEqual({ ok: false, reason: "unavailable" });
+    expect(youtubeFetch.mock.calls[0]?.[0]).toBe(
+      "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ",
+    );
+  });
+
+  it("reports a video YouTube refuses for a while as blocked: oEmbed still knows it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    fetchMock.mockResolvedValue(json({ error: "Video unavailable" }, 404));
+
+    expect(await getVideo("dQw4w9WgXcQ")).toEqual({ ok: false, reason: "blocked" });
+    expect(log).toHaveBeenCalledWith("YouTube refuses a video for now", "dQw4w9WgXcQ");
+    log.mockRestore();
+  });
+
+  it("keeps a video unavailable when oEmbed cannot be asked", async () => {
+    fetchMock.mockResolvedValue(json({ error: "Video unavailable" }, 404));
+    youtubeFetch.mockRejectedValue(new TypeError("fetch failed"));
 
     expect(await getVideo("dQw4w9WgXcQ")).toEqual({ ok: false, reason: "unavailable" });
   });

@@ -55,20 +55,36 @@ const videoSchema = z.object({
 });
 
 /** Why a video cannot be shown; each one but notFound has a message under music.* */
-type VideoFailure = "notFound" | "unavailable" | "upstream";
+type VideoFailure = "notFound" | "unavailable" | "blocked" | "upstream";
 
 export type VideoResult = { ok: true; video: Video } | { ok: false; reason: VideoFailure };
 
 const fail = (reason: VideoFailure) => ({ ok: false, reason }) as const;
 
-// Invidious answers a video YouTube refuses with 500 and { error }. It uses the same shape when
-// its companion fails (not started, no PO token), and that error names the companion: a backend
-// failure, not the video. Anything without an error message is the backend failing too.
-const failureOf = (body: unknown) => {
+/** Whether YouTube knows the video: its oEmbed answers for a public one, also while YouTube refuses Invidious. */
+const knownToYoutube = (id: string) =>
+  youtube(
+    `https://www.youtube.com/oembed?${new URLSearchParams({ format: "json", url: `https://www.youtube.com/watch?v=${id}` })}`,
+    { headers: {}, signal: AbortSignal.timeout(3000) },
+  ).then(
+    (res) => {
+      // Only the status counts; an unread body would hold the kept-alive connection
+      void res.body?.cancel();
+      return res.ok;
+    },
+    () => false,
+  );
+
+// Invidious answers a video YouTube refuses with an error status and { error }, the same for a
+// removed video and one refused for a while (bot protection); oEmbed tells them apart. It uses the
+// same shape when its companion fails (not started, no PO token), and that error names the
+// companion: a backend failure, not the video. Anything without an error message is the backend too.
+const failureOf = async (id: string, body: unknown) => {
   const error = (body as { error?: unknown } | null)?.error;
-  return typeof error === "string" && !/companion/i.test(error)
-    ? fail("unavailable")
-    : fail("upstream");
+  if (typeof error !== "string" || /companion/i.test(error)) return fail("upstream");
+  if (!(await knownToYoutube(id))) return fail("unavailable");
+  console.error("YouTube refuses a video for now", id);
+  return fail("blocked");
 };
 
 /** The video's metadata from Invidious, cached for an hour; error statuses are not cached. */
@@ -80,7 +96,7 @@ export const getVideo = async (id: string): Promise<VideoResult> => {
   }).catch(() => null);
   if (!res) return fail("upstream");
   const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) return failureOf(body);
+  if (!res.ok) return failureOf(id, body);
   const parsed = videoSchema.safeParse(body);
   if (!parsed.success) return fail("unavailable");
   const { authorThumbnails, ...video } = parsed.data;

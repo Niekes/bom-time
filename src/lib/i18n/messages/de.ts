@@ -63,6 +63,7 @@ export const de = {
       "Die Wiedergabe ist fehlgeschlagen. Lade die Seite neu, um es erneut zu versuchen.",
     unavailable:
       "Dieses Video lässt sich nicht abspielen: Es wurde entfernt, ist privat oder gesperrt.",
+    blocked: "YouTube gibt dieses Video gerade nicht frei. Versuche es später noch einmal.",
     upstream:
       "Invidious oder YouTube ist gerade nicht erreichbar. Das liegt nicht an deiner Verbindung; versuche es später erneut.",
     search: "Suchen",

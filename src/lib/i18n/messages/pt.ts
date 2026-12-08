@@ -64,6 +64,7 @@ export const pt: Messages = {
     playbackFailed: "A reprodução falhou. Recarregue a página para tentar de novo.",
     unavailable:
       "Não é possível reproduzir este vídeo: ele foi removido, é privado ou está bloqueado.",
+    blocked: "O YouTube não está liberando este vídeo no momento. Tente de novo mais tarde.",
     upstream:
       "O Invidious ou o YouTube está fora do ar no momento. Não é problema da sua conexão; tente de novo mais tarde.",
     search: "Pesquisar",

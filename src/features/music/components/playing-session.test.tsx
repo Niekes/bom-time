@@ -184,6 +184,13 @@ describe("PlayingSession: videos that cannot play", () => {
     ]);
   });
 
+  it("goes on past a video YouTube refuses for a while, and says it is only for now", () => {
+    session({ ok: false, reason: "blocked", videoId: "b", list: WL }, true);
+
+    expect(play).toHaveBeenCalledWith("c", "WL");
+    expect(screen.getByRole("alert").textContent).toMatch(/gerade nicht frei/);
+  });
+
   it("stays on a video when Invidious is down, as every next one would fail too", () => {
     session({ ok: false, reason: "upstream", videoId: "b", list: WL }, true);
 

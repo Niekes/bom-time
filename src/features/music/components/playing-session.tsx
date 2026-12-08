@@ -27,9 +27,11 @@ type Props = {
 
 const idOf = (data: PlayingData) => (data.ok ? data.video.videoId : data.videoId);
 
-/** Why the video cannot play, as a message key: the backend down, or YouTube refusing it. */
+/** Why the video cannot play, as a message key: the backend down, or YouTube refusing it for a while or for good. */
 const failureOf = (data: PlayingData & { ok: false }) =>
-  data.reason === "upstream" ? "music.upstream" : "music.unavailable";
+  data.reason === "upstream" || data.reason === "blocked"
+    ? (`music.${data.reason}` as const)
+    : "music.unavailable";
 
 /** A video that cannot play in a list: Autoplay goes on to the next one without asking. */
 const useSkipUnplayable = (
@@ -41,7 +43,10 @@ const useSkipUnplayable = (
   // Once per video, though StrictMode runs the effect twice
   const done = useRef<string | null>(null);
   // Only a video YouTube refuses; with Invidious down every next video would fail too
-  const unplayable = data?.ok === false && data.reason === "unavailable" && data.list !== null;
+  const unplayable =
+    data?.ok === false &&
+    (data.reason === "unavailable" || data.reason === "blocked") &&
+    data.list !== null;
   useEffect(() => {
     if (done.current === videoId || !unplayable) return;
     done.current = videoId;
