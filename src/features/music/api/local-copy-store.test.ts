@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import {
   allFit,
@@ -242,6 +242,36 @@ describe("transfer, without a sound stream", () => {
       .mockReturnValueOnce(sound(3))
       .mockResolvedValueOnce(new Response("", { status: 206 }));
     expect(await run().result).toBe("failed");
+  });
+});
+
+describe("transfer, when a piece stalls", () => {
+  it("gives up on it after a minute, to be tried again later", async () => {
+    vi.useFakeTimers();
+    // Node's own timer for it ignores the fake clock; this one follows it
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => {
+        controller.abort(new DOMException("stalled", "TimeoutError"));
+      }, ms);
+      return controller.signal;
+    });
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    fetchMock.mockReturnValueOnce(sound(3)).mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(init.signal?.reason as Error);
+          });
+        }),
+    );
+
+    const caught = run().result.catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(await caught).toMatchObject({ name: "TimeoutError" });
   });
 });
 

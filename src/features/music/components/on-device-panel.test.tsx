@@ -16,11 +16,13 @@ const local = vi.hoisted(() => ({
   state: { copies: null, running: new Set(), problems: new Map() } as LocalCopies,
   removeLocalCopy: vi.fn<(copy: unknown) => Promise<void>>(() => Promise.resolve()),
   useResumeLocalCopies: vi.fn<() => void>(),
+  useWakeLockWhileCopying: vi.fn<() => void>(),
 }));
 vi.mock("@/features/music/hooks/use-local-copies", () => ({
   useLocalCopies: () => local.state,
   removeLocalCopy: local.removeLocalCopy,
   useResumeLocalCopies: local.useResumeLocalCopies,
+  useWakeLockWhileCopying: local.useWakeLockWhileCopying,
 }));
 
 const estimate = vi.fn<() => Promise<StorageEstimate>>();
@@ -139,10 +141,11 @@ describe("OnDevicePanel, empty or loading", () => {
 });
 
 describe("LocalCopyResumer", () => {
-  it("resumes unfinished copies and shows nothing", () => {
+  it("resumes unfinished copies, keeps the screen on while they copy, and shows nothing", () => {
     const { container } = render(<LocalCopyResumer />);
 
     expect(local.useResumeLocalCopies).toHaveBeenCalled();
+    expect(local.useWakeLockWhileCopying).toHaveBeenCalled();
     expect(container.innerHTML).toBe("");
   });
 });

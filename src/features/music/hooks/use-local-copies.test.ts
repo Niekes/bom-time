@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import type { LocalCopy, TransferResult } from "@/features/music/api/local-copy-store";
 import type { LocalCopies } from "@/features/music/hooks/use-local-copies";
@@ -441,5 +441,53 @@ describe("useResumeLocalCopies", () => {
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
     expect(store.transfer).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useWakeLockWhileCopying", () => {
+  it("keeps the screen on while copies run, again when the app comes back, and lets it go when done", async () => {
+    const release = vi.fn<() => Promise<void>>(() => Promise.resolve());
+    const request = vi
+      .fn<(type: string) => Promise<{ release: typeof release }>>(() =>
+        Promise.resolve({ release }),
+      )
+      // Refused the first time (Low Power Mode): the copies go on regardless
+      .mockRejectedValueOnce(new DOMException("Low Power Mode", "NotAllowedError"));
+    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
+    onTestFinished(() => {
+      Reflect.deleteProperty(navigator, "wakeLock");
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    });
+    const copy = later<TransferResult>();
+    store.transfer.mockReturnValue(copy.promise);
+    const result = await mounted();
+    renderHook(() => {
+      hooks.useWakeLockWhileCopying();
+    });
+    expect(request).not.toHaveBeenCalled();
+
+    await act(() => hooks.keepAllLocally([META]));
+    expect(request).toHaveBeenCalledWith("screen");
+
+    // iOS lets it go while the app is in the back: it is taken again when the app comes back
+    const show = (state: DocumentVisibilityState) => {
+      act(() => {
+        Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+    };
+    show("hidden");
+    expect(request).toHaveBeenCalledOnce();
+    show("visible");
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(release).not.toHaveBeenCalled();
+
+    act(() => {
+      copy.settle("done");
+    });
+    await idle(result);
+    await waitFor(() => {
+      expect(release).toHaveBeenCalled();
+    });
   });
 });

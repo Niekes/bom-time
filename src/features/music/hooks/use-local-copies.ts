@@ -1,7 +1,7 @@
 "use client";
 
-import { useEventListener, useMount } from "ahooks";
-import { useSyncExternalStore } from "react";
+import { useDocumentVisibility, useEventListener, useMount } from "ahooks";
+import { useEffect, useSyncExternalStore } from "react";
 
 import {
   allFit,
@@ -300,4 +300,22 @@ export const useResumeLocalCopies = () => {
     },
     { target: () => document },
   );
+};
+
+/**
+ * Keeps the screen on while copies run, on any page: the phone locking itself would pause them
+ * (ADR 0011). iOS lets the lock go while the app is in the back; it is taken again on its return.
+ */
+// shortcut: a browser without it, or a refused lock (Low Power Mode), locks on its own as before; ask again on an interval if that shows
+export const useWakeLockWhileCopying = () => {
+  const copying = useLocalCopies().running.size > 0;
+  const visible = useDocumentVisibility() === "visible";
+  useEffect(() => {
+    if (!copying || !visible || !("wakeLock" in navigator)) return;
+    // The request, not its answer: a lock that arrives after the copies ended is let go too
+    const lock = navigator.wakeLock.request("screen").catch(() => null);
+    return () => {
+      void lock.then((sentinel) => sentinel?.release());
+    };
+  }, [copying, visible]);
 };
