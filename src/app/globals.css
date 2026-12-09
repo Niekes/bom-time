@@ -127,6 +127,15 @@
   }
 }
 
+/* Konsta's glass lights up under a mouse too: only a touch keeps its glow (docs/adr/0013).
+   shortcut: (hover: hover) means the main input is a mouse, so a touchscreen laptop loses the tap glow
+   and a tablet's trackpad keeps it, key on the pointer type if those matter */
+@media (hover: hover) {
+  :root {
+    --color-ios-hover-highlight: transparent;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

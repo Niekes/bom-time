@@ -28,7 +28,9 @@ through it.
 - **One glass style**, `AppGlass`, under the status bar strip, the bars, the
   chips row, the search box and the mini bar. A change there changes them all.
   Flat by default; the mini bar floats `raised`, with the tab bar's highlight
-  and edge shadow. It turns opaque for users who reduce transparency.
+  and edge shadow. It turns opaque for users who reduce transparency. The
+  highlight lights up only on a touch, not under a mouse (amended 2026-12-09,
+  from the owner: the app is used on the phone).
 - **One top gap**, `--k-safe-area-top`, set only in `globals.css`: the safe
   area plus 1.5rem, at least 16px. The navbar, the sheet, the status-bar
   strip, a main page's title and the pinned rows all measure from it.
