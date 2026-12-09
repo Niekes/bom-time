@@ -66,6 +66,9 @@ export const getPlaylist = async (
   };
 };
 
-/** Whether the Playlist still loads; its first page shares the hour-long cache with getPlaylist. */
-export const isPlaylistAvailable = async (id: string) =>
-  playlistIdParam.safeParse(id).success && (await fetchPage(id, 1)) !== undefined;
+/**
+ * How many videos YouTube lists in the Playlist, null when it no longer loads; its first page
+ * shares the hour-long cache with getPlaylist.
+ */
+export const playlistVideoCount = async (id: string) =>
+  playlistIdParam.safeParse(id).success ? ((await fetchPage(id, 1))?.videoCount ?? null) : null;

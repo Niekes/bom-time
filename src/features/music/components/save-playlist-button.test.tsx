@@ -4,7 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { SavePlaylistButton } from "@/features/music/components/save-playlist-button";
+import {
+  SavePlaylistButton,
+  UnsaveGonePlaylistButton,
+} from "@/features/music/components/save-playlist-button";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
 
@@ -43,6 +46,7 @@ const clickOnceLoaded = async (name: string) => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  fetchMock.mockReset();
 });
 
 describe("SavePlaylistButton", () => {
@@ -135,5 +139,27 @@ describe("SavePlaylistButton: removing fails", () => {
       );
     });
     expect(kept.stopKeeping).not.toHaveBeenCalled();
+  });
+});
+
+describe("UnsaveGonePlaylistButton", () => {
+  it("un-saves a saved playlist that no longer loads after asking under its saved title, then offers nothing", async () => {
+    // The list as the server has it: the button reads it again when the one inside mounts
+    let saved = [{ ...PLAYLIST, videoCount: null }];
+    fetchMock.mockImplementation((_url, init) => {
+      if (init?.method === "DELETE") saved = [];
+      return answer(init?.method === "DELETE" ? { ok: true } : saved);
+    });
+
+    render(<UnsaveGonePlaylistButton playlistId={ID} />, { wrapper });
+    await clickOnceLoaded("Gespeichert");
+    expect((await screen.findByRole("alertdialog")).textContent).toMatch(/„KPop 2026“/);
+    await confirm("Entfernen");
+
+    expect(fetchMock).toHaveBeenCalledWith(`/api/music/playlists/${ID}`, { method: "DELETE" });
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /Gespeichert|speichern/ })).toBeNull();
+    });
+    expect(kept.stopKeeping).toHaveBeenCalledWith(ID);
   });
 });

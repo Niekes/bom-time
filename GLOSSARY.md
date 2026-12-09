@@ -95,7 +95,8 @@ _Avoid_: list, queue, mix (for playlists in general)
 **Saved Playlist**:
 A **Playlist** a user keeps in their own collection to come back to. Each
 user has their own; saving copies nothing, so the videos stay whatever the
-playlist holds on YouTube.
+playlist holds on YouTube. It is saved and un-saved on the **Playlist** itself,
+even one that no longer loads; the **Library** only lists it.
 _Avoid_: favourite (that is a single video), bookmark, library (that is the whole collection)
 
 **Album**:

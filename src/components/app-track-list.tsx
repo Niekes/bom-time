@@ -4,6 +4,7 @@ import {
   TrackList,
   TrackListItem,
   TrackListItemContent,
+  TrackListItemDescription,
   TrackListItemDuration,
   TrackListItemIndex,
   TrackListItemTitle,
@@ -18,6 +19,7 @@ export const AppTrackList = TrackList;
 export {
   TrackListItem as AppTrackListItem,
   TrackListItemContent as AppTrackListItemContent,
+  TrackListItemDescription as AppTrackListItemDescription,
   TrackListItemDuration as AppTrackListItemDuration,
   TrackListItemIndex as AppTrackListItemIndex,
   TrackListItemTitle as AppTrackListItemTitle,

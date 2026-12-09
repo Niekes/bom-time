@@ -5,6 +5,7 @@ import { AppPage } from "@/components/app-page";
 import { ROUTES } from "@/const/routes";
 import { playlistIdParam } from "@/features/music/api/saved-playlist-input";
 import { PlaylistPanel } from "@/features/music/components/playlist-panel";
+import { UnsaveGonePlaylistButton } from "@/features/music/components/save-playlist-button";
 import { getPlaylist, MAX_PLAYLIST_VIDEOS } from "@/features/music/server/playlist";
 
 const PlaylistPage = async ({ params }: { params: Promise<{ id: string }> }) => {
@@ -14,7 +15,10 @@ const PlaylistPage = async ({ params }: { params: Promise<{ id: string }> }) => 
   if (!result.ok) {
     return (
       <AppPage title={t("music.playlist")} back={ROUTES.musicPlaylists}>
-        <p role="alert">{t("music.playlistUnavailable")}</p>
+        <div className="grid justify-items-start gap-4">
+          <p role="alert">{t("music.playlistUnavailable")}</p>
+          <UnsaveGonePlaylistButton playlistId={id} />
+        </div>
       </AppPage>
     );
   }
