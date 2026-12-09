@@ -82,11 +82,11 @@ const ButtonRow = ({ controller, shuffle }: Pick<Props, "controller" | "shuffle"
         <RotateCcw />
       </AppAudioPlayerSkipBack>
       <AppAudioPlayerPrevious aria-label={t("music.previous")} className={SKIP}>
-        <SkipBack fill="currentColor" className="size-10" />
+        <SkipBack fill="currentColor" className="size-8" />
       </AppAudioPlayerPrevious>
       <PlayButton controller={controller} className="size-18 [&_svg]:size-7" />
       <AppAudioPlayerNext aria-label={t("music.next")} className={SKIP}>
-        <SkipForward fill="currentColor" className="size-10" />
+        <SkipForward fill="currentColor" className="size-8" />
       </AppAudioPlayerNext>
       {shuffle ? <ShuffleButton shuffle={shuffle} /> : <span className="size-11" />}
     </div>
