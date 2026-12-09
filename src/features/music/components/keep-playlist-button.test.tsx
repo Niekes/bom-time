@@ -103,21 +103,59 @@ describe("KeepPlaylistButton", () => {
     });
   });
 
-  it("counts the videos kept while it runs, and says when all are there", () => {
+  it("counts the videos a Kept List has while it runs, and says when all are there", () => {
     local.state = {
       copies: [kept("dQw4w9WgXcQ")],
       running: new Set(["oHg5SJYRHA0-audio"]),
       problems: new Map(),
     };
+    lists.kept = true;
     const { rerender } = show();
-    const button = screen.getByRole<HTMLButtonElement>("button");
-    expect(button.textContent).toBe("Wird aufs Gerät geladen … 1 von 2");
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Wird aufs Gerät geladen … 1 von 2",
+    });
     expect(button.disabled).toBe(true);
 
     local.state = { ...local.state, copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")] };
-    lists.kept = true;
     rerender(<KeepPlaylistButton listId="PL1" videos={VIDEOS} />);
     expect(screen.getByText("Alles ist auf dem Gerät", { selector: "p" })).toBeTruthy();
+  });
+});
+
+describe("KeepPlaylistButton: a list that only shares videos with a Kept List", () => {
+  it("offers keeping it, and says nothing of the copies the other list is making", () => {
+    local.state = {
+      copies: [],
+      running: new Set(["oHg5SJYRHA0-audio"]),
+      problems: new Map([
+        ["dQw4w9WgXcQ-audio", "unavailable"],
+        ["oHg5SJYRHA0-audio", "no-space"],
+      ]),
+    };
+    const { rerender } = show();
+    const offered = () => {
+      const button = screen.getByRole<HTMLButtonElement>("button", { name: "Alle aufs Gerät" });
+      expect(button.disabled).toBe(false);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByText(/nicht verfügbar/)).toBeNull();
+    };
+    offered();
+
+    // Nor while the phone cannot yet tell whether it keeps the list
+    lists.kept = null;
+    rerender(<KeepPlaylistButton listId="PL1" videos={VIDEOS} />);
+    offered();
+  });
+
+  it("is taken up once all its videos are on the phone but those another list found unavailable", () => {
+    local.state = {
+      copies: [kept("dQw4w9WgXcQ")],
+      running: new Set(),
+      problems: new Map([["oHg5SJYRHA0-audio", "unavailable"]]),
+    };
+    show();
+
+    expect(lists.adoptList).toHaveBeenCalledOnce();
   });
 });
 
@@ -197,6 +235,7 @@ describe("KeepPlaylistButton: done and stopped", () => {
       running: new Set(),
       problems: new Map([["dQw4w9WgXcQ-audio", "failed"]]),
     };
+    lists.kept = true;
     show();
 
     expect(screen.getByRole("alert").textContent).toBe(
@@ -212,6 +251,7 @@ describe("KeepPlaylistButton: a full phone", () => {
       running: new Set(),
       problems: new Map([["dQw4w9WgXcQ-audio", "no-space"]]),
     };
+    lists.kept = true;
     show();
 
     expect(screen.getByRole("alert").textContent).toBe("Auf dem Gerät ist nicht genug Platz.");

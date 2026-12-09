@@ -215,7 +215,10 @@ never one by one. Kept **Favourites** are those of the **User** who kept them,
 and follow only while that **User** is signed in. It belongs to the phone, not to the
 **User**, and stays until the **User** stops keeping it or un-saves the
 **Saved Playlist** on that phone; either deletes its copies that no other
-**Kept List** holds.
+**Kept List** holds. Only a **Kept List** shows that its copies are on their way,
+or why some stopped short; a list that merely shares videos with one shows
+neither. Lists kept one after another are copied in that order, and a video they
+share is copied once.
 _Avoid_: synced playlist, offline playlist, download
 
 **Offline**:

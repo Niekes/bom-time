@@ -23,17 +23,25 @@ import { showToast, toastWhen } from "@/lib/toast";
 
 type Props = { listId: string; videos: PlaylistVideo[] };
 
-// Where the list's copies are: kept counts either kind, the rest by why they stopped
+// Where the list's copies are: kept counts either kind, the rest by why they stopped. Only a Kept
+// List shows copies on their way or stopped short, not one that merely shares videos with it
+// (glossary); yet a video is unavailable whichever list found that out
 const statusOf = (
   metas: LocalCopyMeta[],
   copies: LocalCopy[],
   { running, problems }: LocalCopies,
+  isKeptList: boolean,
 ) => {
-  const keys = metas.map(localCopyKey);
-  const stopped = (why: string) => keys.filter((key) => problems.get(key) === why).length;
+  const all = metas.map(localCopyKey);
+  const keys = isKeptList ? all : [];
+  const stopped = (why: string, among = keys) =>
+    among.filter((key) => problems.get(key) === why).length;
+  const kept = metas.filter((meta) => isKept(copies, meta.videoId)).length;
   return {
-    kept: metas.filter((meta) => isKept(copies, meta.videoId)).length,
+    kept,
     unavailable: stopped("unavailable"),
+    // All on the phone but the unavailable ones (ADR 0026)
+    whole: kept + stopped("unavailable", all) === metas.length,
     busy: keys.some((key) => running.has(key)),
     full: stopped("no-space") > 0,
     failed: stopped("failed") > 0,
@@ -107,9 +115,9 @@ type ControlsProps = {
 const KeepControls = ({ listId, metas, copies, local }: ControlsProps) => {
   const t = useTranslations();
   const kept = useIsKept(listId);
-  const status = statusOf(metas, copies, local);
+  const status = statusOf(metas, copies, local, kept === true);
   const total = metas.length;
-  const whole = status.kept + status.unavailable === total;
+  const { whole } = status;
   // A list already wholly on the phone (kept before Kept Lists) becomes one (ADR 0026)
   useEffect(() => {
     if (whole && kept === false) void adoptList(listId, metas);
