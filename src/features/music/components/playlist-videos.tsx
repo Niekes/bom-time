@@ -9,6 +9,7 @@ import {
   AppTrackList,
   AppTrackListItem,
   AppTrackListItemContent,
+  AppTrackListItemDescription,
   AppTrackListItemDuration,
   AppTrackListItemIndex,
   AppTrackListItemTitle,
@@ -65,7 +66,8 @@ const Thumbnail = ({ videoId, isCurrent }: { videoId: string; isCurrent: boolean
  * order, the order stays.
  */
 const Rows = ({ list, order, current, playing = false }: Props) => (
-  <AppTrackList size="lg" className="gap-2">
+  // min-w-0: in a grid (the Playlist page) a one-line title would widen the list past the screen
+  <AppTrackList size="lg" className="min-w-0 gap-2">
     {inOrder(list, order).map((video, index) => {
       const isCurrent = video.videoId === current;
       return (
@@ -83,13 +85,14 @@ const Rows = ({ list, order, current, playing = false }: Props) => (
             onClick={() => {
               if (!order) restartList(list.id);
             }}
-            className="flex flex-1 items-start gap-3 rounded-lg p-1"
+            className="flex min-w-0 flex-1 items-start gap-3 rounded-lg p-1"
           >
             <Thumbnail videoId={video.videoId} isCurrent={isCurrent} />
             <AppTrackListItemContent>
-              <AppTrackListItemTitle className="line-clamp-2 whitespace-normal">
-                {video.title}
-              </AppTrackListItemTitle>
+              <AppTrackListItemTitle>{video.title}</AppTrackListItemTitle>
+              <AppTrackListItemDescription className="mt-1 text-sm">
+                {video.author}
+              </AppTrackListItemDescription>
             </AppTrackListItemContent>
             <AppTrackListItemDuration className="text-sm">
               {formatDuration(video.lengthSeconds)}

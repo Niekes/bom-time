@@ -10,6 +10,8 @@ const { getPlaylist, playlistVideoCount, MAX_PLAYLIST_VIDEOS } =
 const ID = "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17";
 const entry = (index: number, extra: object = {}) => ({
   title: `Song ${String(index)}`,
+  // Each video's own channel, not the Playlist's owner
+  author: `Artist ${String(index)}`,
   videoId: `video${String(index).padStart(6, "0")}`,
   index,
   lengthSeconds: 200,
@@ -30,7 +32,7 @@ afterEach(() => {
 });
 
 describe("getPlaylist", () => {
-  it("returns a small playlist from one page, leaving out deleted, private and live videos, but listing them", async () => {
+  it("returns a small playlist from one page with each video's channel, leaving out deleted, private and live videos, but listing them", async () => {
     fetchMock.mockResolvedValue(
       Response.json({
         title: "Mix of the week",
@@ -53,8 +55,8 @@ describe("getPlaylist", () => {
         author: "Someone",
         videoCount: 4,
         videos: [
-          { videoId: "video000000", title: "Song 0", lengthSeconds: 200 },
-          { videoId: "video000003", title: "Song 3", lengthSeconds: 200 },
+          { videoId: "video000000", title: "Song 0", author: "Artist 0", lengthSeconds: 200 },
+          { videoId: "video000003", title: "Song 3", author: "Artist 3", lengthSeconds: 200 },
         ],
       },
       listed: ["video000000", "video000001", "video000002", "video000003"],

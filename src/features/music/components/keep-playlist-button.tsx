@@ -21,7 +21,7 @@ import {
 import type { PlaylistVideo } from "@/features/music/types/playlist";
 import { showToast, toastWhen } from "@/lib/toast";
 
-type Props = { listId: string; videos: (PlaylistVideo & { author: string })[] };
+type Props = { listId: string; videos: PlaylistVideo[] };
 
 // Where the list's copies are: kept counts either kind, the rest by why they stopped
 const statusOf = (

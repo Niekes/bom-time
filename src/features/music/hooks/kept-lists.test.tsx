@@ -54,8 +54,14 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const video = (videoId: string) => ({ videoId, title: videoId, lengthSeconds: 60 });
-const meta = (videoId: string, author = "Owner") => ({
+// Each video by its own channel, which is not the Playlist's owner
+const video = (videoId: string) => ({
+  videoId,
+  title: videoId,
+  author: "Artist",
+  lengthSeconds: 60,
+});
+const meta = (videoId: string, author = "Artist") => ({
   ...video(videoId),
   author,
   kind: "audio" as const,
@@ -69,7 +75,7 @@ const live = () => kept.keptLists().flatMap((list) => (list.stopped ? [] : [list
 const removed = () => local.removeCopiesOf.mock.calls.map(([videoId]) => videoId);
 
 describe("a Kept List follows its list", () => {
-  it("copies a video that joined and deletes one that left", async () => {
+  it("copies a video that joined, under its own channel, and deletes one that left", async () => {
     await kept.keepList("PL1", [meta("a"), meta("b")]);
     api.fetchWholePlaylist.mockResolvedValue(playlist(["a", "c"]));
 

@@ -12,6 +12,7 @@ const listOf = (id: string, shuffles = true): PlaybackList => ({
   videos: ["a", "b", "c", "d", "e", "f"].map((videoId) => ({
     videoId,
     title: videoId,
+    author: "Mariza",
     lengthSeconds: 1,
   })),
 });
@@ -63,7 +64,7 @@ describe("usePlayQueue", () => {
     const changed = listOf("change");
     changed.videos = [
       ...changed.videos.filter((video) => video.videoId !== order[1]),
-      { videoId: "g", title: "g", lengthSeconds: 1 },
+      { videoId: "g", title: "g", author: "Mariza", lengthSeconds: 1 },
     ];
 
     rerender({ list: changed });

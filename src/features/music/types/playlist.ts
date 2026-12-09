@@ -1,5 +1,11 @@
 /** A video in a Playlist; its thumbnail comes from the stream proxy by id. */
-export type PlaylistVideo = { videoId: string; title: string; lengthSeconds: number };
+export type PlaylistVideo = {
+  videoId: string;
+  title: string;
+  /** The video's own channel, which in a Playlist need not be its owner */
+  author: string;
+  lengthSeconds: number;
+};
 
 /** A YouTube Playlist (glossary) as Music plays it: only videos that can play, in order. */
 export type Playlist = {

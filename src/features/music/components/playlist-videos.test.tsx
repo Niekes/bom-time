@@ -22,14 +22,16 @@ const list = {
   title: "Fado",
   shuffles: true,
   videos: [
-    { videoId: "a", title: "Uma", lengthSeconds: 60 },
-    { videoId: "b", title: "Duas", lengthSeconds: 61 },
-    { videoId: "c", title: "Três", lengthSeconds: 62 },
+    { videoId: "a", title: "Uma", author: "Amália Rodrigues", lengthSeconds: 60 },
+    { videoId: "b", title: "Duas", author: "Mariza", lengthSeconds: 61 },
+    { videoId: "c", title: "Três", author: "Carminho", lengthSeconds: 62 },
   ],
 };
 
 const titles = () =>
-  screen.getAllByRole("listitem").map((item) => item.textContent.replace(/\d+:\d+$/, ""));
+  screen
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector("[data-slot='track-list-item-title']")?.textContent);
 
 const show = (props: Omit<ComponentProps<typeof PlaylistVideos>, "list">) =>
   render(<PlaylistVideos list={list} {...props} />, { wrapper: IntlWrapper });
@@ -58,6 +60,16 @@ describe("PlaylistVideos", () => {
     const current = screen.getByRole("listitem", { current: true });
     expect(current.querySelector("[data-slot='track-list-item-index'] svg")).toBeTruthy();
     expect(current.querySelector(".animate-pulse")).toBeNull();
+  });
+
+  it("shows each video's channel under its title, its length beside them", () => {
+    show({});
+
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "UmaAmália Rodrigues1:00",
+      "DuasMariza1:01",
+      "TrêsCarminho1:02",
+    ]);
   });
 
   it("links each video to play it from the list, keeping the play order", () => {
