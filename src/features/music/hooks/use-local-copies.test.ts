@@ -357,6 +357,20 @@ describe("removeLocalCopy", () => {
   });
 });
 
+describe("removeLocalCopy, of a copy on the phone", () => {
+  it("drops it from the list without reading every copy again", async () => {
+    const result = await mounted([
+      { ...META, stored: 1, size: 1 },
+      { ...second, stored: 1, size: 1 },
+    ]);
+
+    await act(() => hooks.removeLocalCopy(META));
+
+    expect(result.current.copies).toEqual([{ ...second, stored: 1, size: 1 }]);
+    expect(store.listLocalCopies).toHaveBeenCalledOnce();
+  });
+});
+
 describe("removeCopiesOf", () => {
   it("deletes the video's copies in either kind, and no other video's", async () => {
     store.listLocalCopies.mockResolvedValue([

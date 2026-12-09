@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 // Set before the module loads, so the real env module reads it
 vi.stubEnv("INVIDIOUS_URL", "http://invidious:3000");
 
-const { companionUrl, getVideo, knownToYoutube } =
-  await import("@/features/music/server/invidious");
+const { getVideo, knownToYoutube } = await import("@/features/music/server/invidious");
 
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -27,14 +26,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
-});
-
-describe("companionUrl", () => {
-  it("puts a stream path on the companion behind Invidious", () => {
-    expect(companionUrl("/videoplayback?itag=140")).toBe(
-      "http://invidious:3000/companion/videoplayback?itag=140",
-    );
-  });
 });
 
 describe("getVideo", () => {

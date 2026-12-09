@@ -1,8 +1,5 @@
-/** How far a Download is on the server: not started, being built, ready to save, or failed. */
-export type DownloadState = "none" | "building" | "ready" | "failed";
-
-/** The Downloads a video offers, each null when it cannot be built under 5 GB. */
-export type DownloadInfo = {
-  video: { size: number; quality: string; state: DownloadState } | null;
-  audio: { size: number; state: DownloadState } | null;
-};
+/**
+ * Where a video's sound Local Copy comes from (ADR 0027): the size of its AAC stream and its
+ * address on the app's stream route; null when the video has none.
+ */
+export type DownloadInfo = { audio: { size: number; url: string } | null };

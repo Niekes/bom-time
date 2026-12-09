@@ -146,7 +146,7 @@ const KeepControls = ({ listId, metas, copies, local }: ControlsProps) => {
 
 /**
  * Keeps a list (a Playlist or the Favourites) on this phone as a Kept List of sound Local Copies
- * (ADR 0011, 0015, 0019, 0026): each video once, and kept once every video the server can build
+ * (ADR 0011, 0015, 0019, 0026, 0027): each video once, and kept once every video with a sound stream
  * is there. A Kept List can be stopped here.
  */
 export const KeepPlaylistButton = ({ listId, videos }: Props) => {
