@@ -78,8 +78,8 @@ const ButtonRow = ({ controller, shuffle }: Pick<Props, "controller" | "shuffle"
   const t = useTranslations();
   return (
     <div className="flex items-center justify-between">
-      <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className="size-11 [&_svg]:size-5">
-        <RotateCcw />
+      <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className="size-11">
+        <RotateCcw className="size-5" />
       </AppAudioPlayerSkipBack>
       <AppAudioPlayerPrevious aria-label={t("music.previous")} className={SKIP}>
         <SkipBack fill="currentColor" className="size-8" />
