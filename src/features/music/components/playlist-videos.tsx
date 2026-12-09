@@ -76,7 +76,7 @@ const Rows = ({ list, order, current, playing = false }: Props) => (
           playing={isCurrent && playing}
           // The link inside takes focus and the tap, not the row
           tabIndex={-1}
-          className="p-0"
+          className="p-0 text-base"
         >
           <Link
             href={watchPath(video.videoId, list.id)}
@@ -91,7 +91,7 @@ const Rows = ({ list, order, current, playing = false }: Props) => (
                 {video.title}
               </AppTrackListItemTitle>
             </AppTrackListItemContent>
-            <AppTrackListItemDuration>
+            <AppTrackListItemDuration className="text-sm">
               {formatDuration(video.lengthSeconds)}
             </AppTrackListItemDuration>
           </Link>
