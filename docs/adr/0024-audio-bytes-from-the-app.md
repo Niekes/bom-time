@@ -1,6 +1,6 @@
 # 0024 — Audio bytes from the app, not the companion
 
-- Status: accepted
+- Status: accepted; Local Copies come through the stream route too since [ADR 0027](0027-local-copies-from-the-stream-route.md)
 - Date: 2026-12-08
 - Changes: ADR 0006 (which server part fetches the stream bytes)
 

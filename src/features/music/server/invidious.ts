@@ -24,9 +24,6 @@ export const youtube = (
   // undici's Response is the platform's at runtime; only its stream typings differ
   undiciFetch(url, { ...init, dispatcher: youtubeAgent }) as unknown as Promise<Response>;
 
-/** A stream's full URL on the companion, from its /videoplayback?… path (Downloads hand it to ffmpeg). */
-export const companionUrl = (streamPath: string) => `${env.INVIDIOUS_URL}/companion${streamPath}`;
-
 // Absolute or protocol-relative; channel pages use googleusercontent, which serves the same paths
 const GGPHT = new RegExp(`^(?:https:)?//yt3\\.(?:ggpht|googleusercontent)\\.com/(${GGPHT_PATH})$`);
 
@@ -81,7 +78,7 @@ export const knownToYoutube = (id: string) =>
 // Invidious answers a video YouTube refuses with 500 and { error }. It uses the same shape when
 // its companion fails (not started, no PO token), and that error names the companion: a backend
 // failure, not the video. Anything without an error message is the backend failing too.
-const failureOf = (body: unknown) => {
+export const failureOf = (body: unknown) => {
   const error = (body as { error?: unknown } | null)?.error;
   return typeof error === "string" && !/companion/i.test(error)
     ? fail("unavailable")

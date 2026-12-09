@@ -10,6 +10,7 @@ const PASSTHROUGH = new RegExp(`^companion/api/v1/captions/${VIDEO_ID}$`);
 const YOUTUBE_HOST = "[a-z0-9-]+\\.googlevideo\\.com";
 const STREAM = new RegExp(`^googlevideo/(${YOUTUBE_HOST})/videoplayback$`);
 const STREAM_URL = new RegExp(`<BaseURL>https://(${YOUTUBE_HOST})/videoplayback\\?`, "g");
+const STREAM_ADDRESS = new RegExp(`^https://(${YOUTUBE_HOST})/videoplayback(\\?.*)$`);
 // Thumbnails: a video's, and a channel's avatar (search results)
 const IMAGE = new RegExp(`^(vi/${VIDEO_ID}/(?:mq|hq)default\\.jpg|ggpht/${GGPHT_PATH})$`);
 const PASSED_HEADERS = [
@@ -34,6 +35,14 @@ const manifestViaProxy = async (res: Response) => {
     status: res.status,
     headers: { "content-type": "application/dash+xml" },
   });
+};
+
+/** A YouTube stream address as a path on this proxy; null for any other host (ADR 0024). */
+export const viaProxy = (url: string) => {
+  const match = STREAM_ADDRESS.exec(url);
+  return match
+    ? `${ROUTES.musicStream}/googlevideo/${String(match[1])}/videoplayback${String(match[2])}`
+    : null;
 };
 
 /** A stream's byte range from YouTube; a failure goes to the server log, so a stalled song can be traced. */

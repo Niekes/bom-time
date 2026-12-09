@@ -1,6 +1,6 @@
 # 0026 — Kept Lists follow YouTube
 
-- Status: accepted
+- Status: accepted; whether a list fits is told from its lengths since [ADR 0027](0027-local-copies-from-the-stream-route.md)
 - Date: 2026-12-08
 - Amends: ADR 0011 ("Nothing is deleted on its own") and ADR 0019 (Local
   Copies of whole lists, kept once)

@@ -53,6 +53,12 @@ const reload = () =>
     },
   );
 
+// Drops a deleted copy from the list without reading every copy again: stopping a long Kept List
+// deletes hundreds
+const forget = (key: string) => {
+  if (state.copies) set({ copies: state.copies.filter((c) => localCopyKey(c) !== key) });
+};
+
 const progress = (meta: LocalCopyMeta, stored: number, size: number | null) => {
   const key = localCopyKey(meta);
   // Read before any transfer starts: keepAllLocally and resume read them first
@@ -73,10 +79,10 @@ const finish = async (meta: LocalCopyMeta, result: TransferResult, cancelled: bo
   const problems = new Map(state.problems);
   if (result !== "done" && !cancelled) problems.set(key, result);
   set({ running, problems });
-  // A copy that never fit, or that the server cannot build, is no copy: nothing to resume
+  // A copy that never fit, or of a video without a sound stream, is no copy: nothing to resume
   if (result === "no-space" || result === "unavailable") {
     await deleteLocalCopy(meta);
-    await reload();
+    forget(key);
   }
 };
 
@@ -103,8 +109,8 @@ const keepLocally = ({ videoId, kind, title, author, lengthSeconds }: LocalCopyM
   return true;
 };
 
-// The copies waiting their turn: one loop copies them one after another, so the server builds one
-// file at a time. Each counts as running from the moment it waits
+// The copies waiting their turn: one loop copies them one after another, so a long list never
+// floods the server. Each counts as running from the moment it waits
 const queue: LocalCopyMeta[] = [];
 let draining = false;
 
@@ -157,7 +163,7 @@ export const isKept = (copies: LocalCopy[], videoId: string) =>
 
 // keepAllLocally, once the phone's copies are read
 const keepMissing = async (metas: LocalCopyMeta[], copies: LocalCopy[]) => {
-  // One the server cannot build is not tried again until the app reloads (ADR 0019)
+  // One without a sound stream is not tried again until the app reloads (ADR 0019)
   const missing = [...new Map(metas.map((meta) => [localCopyKey(meta), meta])).values()].filter(
     (meta) =>
       !isKept(copies, meta.videoId) &&
@@ -168,7 +174,7 @@ const keepMissing = async (metas: LocalCopyMeta[], copies: LocalCopy[]) => {
   if (!first) return;
   // Running at once: the button shows it during the check, and a second tap adds nothing
   wait(missing);
-  // Sizes the server cannot tell leave the check to each transfer
+  // A phone that cannot estimate its space leaves the check to each transfer
   if (!(await allFit(missing).catch(() => true))) {
     stopWaiting(missing.map(localCopyKey));
     set({ problems: new Map([...state.problems, [localCopyKey(first), "no-space"]]) });
@@ -193,7 +199,7 @@ export const keepAllLocally = (metas: LocalCopyMeta[]) =>
 
 /**
  * Resolves once none of the copies is running any more: true when every one is kept or the
- * server cannot build it, false when one failed or did not fit.
+ * video has no sound stream, false when one failed or did not fit.
  */
 export const whenKept = (metas: Key[]) =>
   new Promise<boolean>((resolve) => {
@@ -235,7 +241,7 @@ export const removeLocalCopy = async (copy: Key) => {
     // A piece being written when the user taps lands first; deleting before it would leave it behind
     await running?.done;
     await deleteLocalCopy(copy);
-    await reload();
+    forget(key);
   } finally {
     removing.delete(key);
   }
