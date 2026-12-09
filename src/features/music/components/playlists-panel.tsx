@@ -29,28 +29,26 @@ export const PlaylistsPanel = () => {
   if (!list.data) return <LoadFailed message={t("music.playlistsFailed")} retry={list.refetch} />;
   if (list.data.length === 0) return <p>{t("music.playlistsEmpty")}</p>;
   return (
-    <AppTrackList size="lg" className="mb-6 gap-2">
+    <AppTrackList className="mb-6 gap-2">
       {list.data.map(({ playlistId, title, author, videoCount }) => (
         // The link inside takes focus and the tap, not the row
         <AppTrackListItem key={playlistId} tabIndex={-1} className="p-0">
           <Link
             href={`${ROUTES.musicPlaylist}/${playlistId}`}
-            className="flex flex-1 items-start gap-3 self-stretch rounded-lg p-1"
+            className="flex min-w-0 flex-1 items-start gap-3 self-stretch rounded-lg p-1"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+            {/* As tall as the title and channel together, so the row is even above and below */}
+            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
               <EighthNote className="size-4" />
             </span>
             <AppTrackListItemContent>
-              {/* shortcut: text-box is not Baseline yet (Firefox: the title sits a few px below the tile's top), drop this note once it is Widely available */}
-              <AppTrackListItemTitle className="line-clamp-2 whitespace-normal [text-box:trim-start_cap_alphabetic]">
-                {title}
-              </AppTrackListItemTitle>
-              <AppTrackListItemDescription className="mt-1 whitespace-normal">
+              <AppTrackListItemTitle>{title}</AppTrackListItemTitle>
+              <AppTrackListItemDescription className="mt-1">
                 {videoCount === null ? t("music.playlistGone") : author}
               </AppTrackListItemDescription>
             </AppTrackListItemContent>
             {videoCount !== null && (
-              <span className="shrink-0 text-xs text-muted-foreground [text-box:trim-start_cap_alphabetic]">
+              <span className="shrink-0 text-xs text-muted-foreground">
                 {t("music.playlistVideos", { count: videoCount })}
               </span>
             )}

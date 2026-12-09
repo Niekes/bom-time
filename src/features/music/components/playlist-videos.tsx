@@ -87,12 +87,11 @@ const Rows = ({ list, order, current, playing = false }: Props) => (
           >
             <Thumbnail videoId={video.videoId} isCurrent={isCurrent} />
             <AppTrackListItemContent>
-              {/* shortcut: text-box is not Baseline yet (Firefox: the title sits a few px below the thumbnail's top), drop this note once it is Widely available */}
-              <AppTrackListItemTitle className="line-clamp-2 whitespace-normal [text-box:trim-start_cap_alphabetic]">
+              <AppTrackListItemTitle className="line-clamp-2 whitespace-normal">
                 {video.title}
               </AppTrackListItemTitle>
             </AppTrackListItemContent>
-            <AppTrackListItemDuration className="[text-box:trim-start_cap_alphabetic]">
+            <AppTrackListItemDuration>
               {formatDuration(video.lengthSeconds)}
             </AppTrackListItemDuration>
           </Link>
