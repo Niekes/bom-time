@@ -37,6 +37,8 @@ export type TransferResult = "done" | "no-space" | "failed" | "unavailable";
 
 // Each chunk is committed on its own: a lost connection costs at most one chunk
 const CHUNK = 8_000_000;
+// A piece that brings nothing for this long has stalled; the wake lock would keep the screen on for it
+const STALL_MS = 60_000;
 const ENTRY = ".json";
 const DATA = ".data";
 
@@ -303,7 +305,12 @@ export const transfer = async (
     stored = 0;
   }
   while (stored < source.size) {
-    const response = await fetchStreamPart(source.url, stored, CHUNK, signal);
+    const response = await fetchStreamPart(
+      source.url,
+      stored,
+      CHUNK,
+      AbortSignal.any([signal, AbortSignal.timeout(STALL_MS)]),
+    );
     if (response.status !== 206) return "failed";
     await writeAt(name + DATA, stored, await response.blob());
     const next = (await data.getFile()).size;
