@@ -52,3 +52,12 @@ export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) =>
     </>
   );
 };
+
+/**
+ * For a Playlist that no longer loads: the same button under the title it was saved with, while
+ * the user has it saved, so it can still be un-saved (glossary: Saved Playlist).
+ */
+export const UnsaveGonePlaylistButton = ({ playlistId }: { playlistId: string }) => {
+  const entry = useSavedPlaylists().data?.find((saved) => saved.playlistId === playlistId);
+  return entry ? <SavePlaylistButton playlist={entry} /> : null;
+};

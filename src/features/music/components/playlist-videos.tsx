@@ -83,15 +83,16 @@ const Rows = ({ list, order, current, playing = false }: Props) => (
             onClick={() => {
               if (!order) restartList(list.id);
             }}
-            className="flex flex-1 items-center gap-3 rounded-lg p-1"
+            className="flex flex-1 items-start gap-3 rounded-lg p-1"
           >
             <Thumbnail videoId={video.videoId} isCurrent={isCurrent} />
             <AppTrackListItemContent>
-              <AppTrackListItemTitle className="line-clamp-2 whitespace-normal">
+              {/* shortcut: text-box is not Baseline yet (Firefox: the title sits a few px below the thumbnail's top), drop this note once it is Widely available */}
+              <AppTrackListItemTitle className="line-clamp-2 whitespace-normal [text-box:trim-start_cap_alphabetic]">
                 {video.title}
               </AppTrackListItemTitle>
             </AppTrackListItemContent>
-            <AppTrackListItemDuration>
+            <AppTrackListItemDuration className="[text-box:trim-start_cap_alphabetic]">
               {formatDuration(video.lengthSeconds)}
             </AppTrackListItemDuration>
           </Link>

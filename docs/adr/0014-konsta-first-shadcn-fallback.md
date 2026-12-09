@@ -15,7 +15,9 @@ instead of our own code. shadcn stays for what Konsta lacks.
 - **Konsta first.** A UI part comes from Konsta whenever it has one, in its
   `ios` theme only. shadcn (`src/components/ui/`) is the fallback, today for
   `Skeleton`. The player (ADR 0010) stays, because Konsta
-  has no player. Its sheet is Konsta's, as a native dialog (ADR 0018).
+  has no player. Its sheet is Konsta's, as a native dialog (ADR 0018). The
+  Saved Playlists use audiocn's `TrackList` too (amended 2026-12-09, from the
+  owner), so they look like the videos of a **Playlist** (ADR 0010).
 - **One wrapper, one surface.** `AppRoot` (Konsta's `App`, theme `ios`,
   safe areas) wraps the whole app. Pages and features import only the `App*`
   components in `src/components/`; lint (`vite.config.ts`) fails on a direct

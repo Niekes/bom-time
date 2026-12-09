@@ -106,13 +106,12 @@ export const pt: Messages = {
     playlistsFailed: "Não foi possível carregar as playlists.",
     playlistsEmpty:
       "As playlists que você salvar aparecem aqui. Pesquise uma playlist ou cole o link de uma.",
-    removePlaylist: "Remover “{title}” das suas playlists",
     removePlaylistTitle: "Remover “{title}” das suas playlists?",
     removePlaylistText: "No YouTube ela continua, e você pode salvá-la de novo quando quiser.",
     savePlaylist: "Salvar playlist",
     playlistSaved: "Salva",
     playlistUnavailable:
-      "Não foi possível carregar esta playlist: o YouTube a excluiu ou tornou privada, ou o Invidious está fora do ar. Uma playlist salva pode ser removida em “Playlists”.",
+      "Não foi possível carregar esta playlist: o YouTube a excluiu ou tornou privada, ou o Invidious está fora do ar.",
     playlistGone: "Não carrega: excluída ou privada no YouTube, ou o Invidious está fora do ar",
     playlistCapped: "Só os primeiros {max} vídeos são reproduzidos.",
     playlistEmpty: "Esta playlist não tem vídeos que possam ser reproduzidos.",

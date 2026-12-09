@@ -4,7 +4,7 @@ const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
 vi.stubEnv("INVIDIOUS_URL", "http://invidious:3000");
 
-const { getPlaylist, isPlaylistAvailable, MAX_PLAYLIST_VIDEOS } =
+const { getPlaylist, playlistVideoCount, MAX_PLAYLIST_VIDEOS } =
   await import("@/features/music/server/playlist");
 
 const ID = "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17";
@@ -117,13 +117,13 @@ describe("getPlaylist: failures", () => {
   });
 });
 
-describe("isPlaylistAvailable", () => {
-  it("asks only for the first page, and says no for one that fails or a mix", async () => {
+describe("playlistVideoCount", () => {
+  it("asks only for the first page for YouTube's count, and is null for one that fails or a mix", async () => {
     fetchMock.mockResolvedValueOnce(page(900, [0]));
-    expect(await isPlaylistAvailable(ID)).toBe(true);
+    expect(await playlistVideoCount(ID)).toBe(900);
     fetchMock.mockResolvedValueOnce(Response.json({ error: "gone" }, { status: 500 }));
-    expect(await isPlaylistAvailable(ID)).toBe(false);
-    expect(await isPlaylistAvailable("RDdQw4w9WgXcQ")).toBe(false);
+    expect(await playlistVideoCount(ID)).toBeNull();
+    expect(await playlistVideoCount("RDdQw4w9WgXcQ")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -17,6 +17,11 @@ vi.mock("@/features/music/server/playlist", () => ({
 }));
 vi.mock("next/navigation", () => ({ notFound: mockNotFound, useRouter: vi.fn<() => object>() }));
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
+vi.mock("@/features/music/components/save-playlist-button", () => ({
+  UnsaveGonePlaylistButton: ({ playlistId }: { playlistId: string }) => (
+    <div data-testid="unsave">{playlistId}</div>
+  ),
+}));
 vi.mock("@/features/music/components/playlist-panel", () => ({
   PlaylistPanel: ({ cappedAt }: { cappedAt: number | null }) => (
     <div data-testid="panel">{String(cappedAt)}</div>
@@ -47,12 +52,13 @@ describe("PlaylistPage", () => {
     expect(screen.getAllByTestId("panel")[1]?.textContent).toBe("500");
   });
 
-  it("explains a playlist that cannot be loaded", async () => {
+  it("explains a playlist that cannot be loaded, still letting the user un-save it", async () => {
     mockGetPlaylist.mockResolvedValueOnce({ ok: false });
 
     await page(ID);
 
     expect(screen.getByRole("alert").textContent).toMatch(/lässt sich nicht laden/);
+    expect(screen.getByTestId("unsave").textContent).toBe(ID);
   });
 
   it("is a 404 for a mix or an id that cannot be a playlist", async () => {

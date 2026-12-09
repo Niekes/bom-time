@@ -8,7 +8,8 @@ vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
 vi.mock("@/features/music/server/saved-playlists", () => ({ listSavedPlaylists: mockList }));
 vi.mock("@/features/music/server/playlist", () => ({
   // One saved playlist YouTube no longer has
-  isPlaylistAvailable: (id: string) => Promise.resolve(id !== "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV"),
+  playlistVideoCount: (id: string) =>
+    Promise.resolve(id === "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV" ? null : 42),
 }));
 
 const { GET } = await import("@/app/api/music/playlists/route");
@@ -28,7 +29,7 @@ describe("GET /api/music/playlists", () => {
     expect(mockList).not.toHaveBeenCalled();
   });
 
-  it("lists only the signed-in user's Saved Playlists, saying which no longer load", async () => {
+  it("lists only the signed-in user's Saved Playlists with YouTube's video count, none for one that no longer loads", async () => {
     mockList.mockResolvedValue([
       { playlistId: "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17" },
       { playlistId: "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV" },
@@ -38,8 +39,8 @@ describe("GET /api/music/playlists", () => {
 
     expect(mockList).toHaveBeenCalledWith("u1");
     expect(await res.json()).toEqual([
-      { playlistId: "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17", available: true },
-      { playlistId: "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV", available: false },
+      { playlistId: "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17", videoCount: 42 },
+      { playlistId: "PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV", videoCount: null },
     ]);
   });
 });

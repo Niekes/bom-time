@@ -8,7 +8,7 @@ import { stopKeeping } from "@/features/music/hooks/kept-lists";
 import type { SavedPlaylist, SavedPlaylistEntry } from "@/features/music/types/saved-playlist";
 import { queryKeys } from "@/lib/query-keys";
 
-/** The user's Saved Playlists, newest saved first, each saying whether it still loads. */
+/** The user's Saved Playlists, newest saved first, each with its video count (null when it no longer loads). */
 export const useSavedPlaylists = () =>
   useQuery({
     queryKey: queryKeys.music.savedPlaylists.queryKey,

@@ -105,13 +105,12 @@ export const de = {
     playlistsFailed: "Die Playlists konnten nicht geladen werden.",
     playlistsEmpty:
       "Hier erscheinen die Playlists, die du speicherst. Such eine Playlist oder füge einen Playlist-Link ein.",
-    removePlaylist: "„{title}“ aus deinen Playlists entfernen",
     removePlaylistTitle: "„{title}“ aus deinen Playlists entfernen?",
     removePlaylistText: "Auf YouTube bleibt sie, du kannst sie jederzeit wieder speichern.",
     savePlaylist: "Playlist speichern",
     playlistSaved: "Gespeichert",
     playlistUnavailable:
-      "Diese Playlist lässt sich nicht laden: YouTube hat sie gelöscht oder privat gemacht, oder Invidious ist gerade nicht erreichbar. Eine gespeicherte Playlist kannst du unter „Playlists“ entfernen.",
+      "Diese Playlist lässt sich nicht laden: YouTube hat sie gelöscht oder privat gemacht, oder Invidious ist gerade nicht erreichbar.",
     playlistGone:
       "Lässt sich nicht laden: auf YouTube gelöscht oder privat, oder Invidious ist nicht erreichbar",
     playlistCapped: "Abgespielt werden nur die ersten {max} Videos.",

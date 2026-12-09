@@ -21,7 +21,10 @@ component here uses Radix (`radix-ui`).
   the videos in the order they play, Shuffle included, and the playing one
   carries TrackList's equaliser over its thumbnail, moving only while it
   plays. TrackList's equaliser, not a `motion` icon, so no animation library
-  comes in.
+  comes in. Since 2026-12-09 the **Library**'s **Saved Playlists** are a
+  `TrackList` too (amended, from the owner), so a list of playlists looks like
+  the list of videos inside one: a note on a muted tile where a video has its
+  thumbnail, the video count in place of the length, no actions in the row.
 - audiocn's player plays an `<audio>` it creates itself, but Playing plays
   a `<video>` through shaka-player. `useMediaController` adapts that element to
   audiocn's controller, and the player always takes it from outside.
@@ -32,9 +35,10 @@ component here uses Radix (`radix-ui`).
   in `src/lib/audio/` and `src/lib/hooks/use-audio-player.ts` keep only what
   the player uses. `audio-player.tsx` and
   `use-audio-player.ts` say where they differ.
-- Base UI is accepted for this player only. Radix stays the default for every
-  other component. The player's full view is no longer Base UI's `Drawer`
-  but Konsta's Sheet as a native dialog (ADR 0018).
+- Base UI is accepted for audiocn's player and `TrackList` only (amended
+  2026-12-09, from the owner). Radix stays the default for every other
+  component. The player's full view is no longer Base UI's `Drawer` but
+  Konsta's Sheet as a native dialog (ADR 0018).
 - The **Playing View** uses audiocn's seek bar, times and buttons, but not
   its player card (amended 2026-12-08, from the owner's mockup): a large
   round Cover with a blurred glow of it behind, the title and channel centred
@@ -52,4 +56,5 @@ The app ships two primitive libraries, so the bundle grows by what the player
 pulls in from Base UI. Running `shadcn add @audiocn/audio-player` again
 overwrites the patches: reapply them, or the typecheck fails. Replacing the
 player later means rewriting its controls, not just restyling them. A new
-non-player component that tempts anyone toward Base UI is a reason to revisit this ADR, not to follow it.
+component beyond audiocn's player and `TrackList` that tempts anyone toward
+Base UI is a reason to revisit this ADR, not to follow it.
