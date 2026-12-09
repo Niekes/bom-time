@@ -17,6 +17,7 @@ const pageSchema = z.object({
     z.object({
       videoId: z.string(),
       title: z.string(),
+      author: z.string(),
       index: z.number(),
       lengthSeconds: z.number(),
       liveNow: z.boolean(),
@@ -54,7 +55,12 @@ export const getPlaylist = async (
   const videos: PlaylistVideo[] = all
     .filter((video) => video.lengthSeconds > 0 && !video.liveNow)
     .sort((a, b) => a.index - b.index)
-    .map(({ videoId, title, lengthSeconds }) => ({ videoId, title, lengthSeconds }));
+    .map(({ videoId, title, author, lengthSeconds }) => ({
+      videoId,
+      title,
+      author,
+      lengthSeconds,
+    }));
   const { title, author, videoCount } = first;
   return {
     ok: true,

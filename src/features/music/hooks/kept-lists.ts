@@ -145,12 +145,7 @@ const readList = async (id: string) => {
     return { metas, listed: whole ? metas.map((meta) => meta.videoId) : null };
   }
   const { playlist, listed } = await fetchWholePlaylist(`${ROUTES.musicPlaylistsApi}/${id}`);
-  // A Playlist names no channel per video: each copy takes its owner's, as on its page
-  const metas = playlist.videos.map((video) => ({
-    ...video,
-    author: playlist.author,
-    kind: "audio" as const,
-  }));
+  const metas = playlist.videos.map((video) => ({ ...video, kind: "audio" as const }));
   return { metas, listed };
 };
 

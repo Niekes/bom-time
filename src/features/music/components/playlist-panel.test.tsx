@@ -14,6 +14,12 @@ vi.mock("@/features/music/components/save-playlist-button", () => ({
     <div data-testid="save">{playlist.title}</div>
   ),
 }));
+// The channel each video is kept under on the phone
+vi.mock("@/features/music/components/keep-playlist-button", () => ({
+  KeepPlaylistButton: ({ videos }: { videos: { author: string }[] }) => (
+    <div data-testid="keep">{videos.map((video) => video.author).join(", ")}</div>
+  ),
+}));
 
 const ID = "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17";
 const playlist = (videoIds: string[]): Playlist => ({
@@ -21,7 +27,12 @@ const playlist = (videoIds: string[]): Playlist => ({
   title: "KPop 2026",
   author: "Top Charts",
   videoCount: 900,
-  videos: videoIds.map((videoId) => ({ videoId, title: `Song ${videoId}`, lengthSeconds: 194 })),
+  videos: videoIds.map((videoId) => ({
+    videoId,
+    title: `Song ${videoId}`,
+    author: `Artist ${videoId}`,
+    lengthSeconds: 194,
+  })),
 });
 const show = (videoIds: string[], cappedAt: number | null = null) =>
   render(<PlaylistPanel playlist={playlist(videoIds)} cappedAt={cappedAt} />, {
@@ -46,6 +57,12 @@ describe("PlaylistPanel", () => {
       `/music/watch/bbbbbbbbbbb?list=${ID}`,
     ]);
     fireEvent.click(screen.getAllByRole("link")[1] as HTMLElement);
+  });
+
+  it("keeps each video on the phone under its own channel, not the playlist's owner", () => {
+    show(["aaaaaaaaaaa", "bbbbbbbbbbb"]);
+
+    expect(screen.getByTestId("keep").textContent).toBe("Artist aaaaaaaaaaa, Artist bbbbbbbbbbb");
   });
 
   it("plays a random video first, as Shuffle is on", () => {

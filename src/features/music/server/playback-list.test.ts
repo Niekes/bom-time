@@ -12,13 +12,17 @@ vi.mock("@/features/music/server/channel", () => ({ getChannelVideos: mockChanne
 const { getPlaybackList } = await import("@/features/music/server/playback-list");
 
 const ID = "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17";
-const VIDEO = { videoId: "dQw4w9WgXcQ", title: "Never Gonna Give You Up", lengthSeconds: 212 };
+const VIDEO = {
+  videoId: "dQw4w9WgXcQ",
+  title: "Never Gonna Give You Up",
+  author: "Rick Astley",
+  lengthSeconds: 212,
+};
 const CHANNEL = "UCuAXFkgsw1L7xaCfnd5JJOw";
 const card = (videoId: string) => ({
   ...VIDEO,
   videoId,
   type: "video",
-  author: "Rick Astley",
   published: 0,
   thumbnail: "",
 });
@@ -33,7 +37,6 @@ describe("getPlaybackList", () => {
     const entry = (videoId: string) => ({
       ...VIDEO,
       videoId,
-      author: "Rick Astley",
       authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
     });
     mockListSavedVideos.mockResolvedValue([entry("dQw4w9WgXcQ")]);

@@ -65,13 +65,23 @@ const playlist = (id: string): PlaybackList => ({
   id,
   title: "Fado",
   shuffles: true,
-  videos: ["a", "b", "c", "d"].map((videoId) => ({ videoId, title: videoId, lengthSeconds: 60 })),
+  videos: ["a", "b", "c", "d"].map((videoId) => ({
+    videoId,
+    title: videoId,
+    author: "Mariza",
+    lengthSeconds: 60,
+  })),
 });
 const WL: PlaybackList = {
   id: "WL",
   title: null,
   shuffles: false,
-  videos: ["a", "b", "c"].map((videoId) => ({ videoId, title: videoId, lengthSeconds: 60 })),
+  videos: ["a", "b", "c"].map((videoId) => ({
+    videoId,
+    title: videoId,
+    author: "Mariza",
+    lengthSeconds: 60,
+  })),
 };
 
 const play = vi.fn<(videoId: string, list: string | null) => void>();

@@ -5,9 +5,10 @@ import { getPlaylist } from "@/features/music/server/playlist";
 import { listSavedVideos } from "@/features/music/server/saved-videos";
 import type { PlaybackList, PlaylistVideo } from "@/features/music/types/playlist";
 
-const toVideo = ({ videoId, title, lengthSeconds }: PlaylistVideo) => ({
+const toVideo = ({ videoId, title, author, lengthSeconds }: PlaylistVideo) => ({
   videoId,
   title,
+  author,
   lengthSeconds,
 });
 
