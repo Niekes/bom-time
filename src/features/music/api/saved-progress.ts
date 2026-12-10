@@ -33,8 +33,8 @@ export const putProgress = (videoId: string, body: ProgressInput) =>
 
 // The watch page's other per-video fetchers live here too: one importer of fetch-json fewer (fallow's coupling cap)
 /** Where the video's sound Local Copy comes from: its stream's size and address (ADR 0027). */
-export const fetchDownloads = (videoId: string) =>
-  fetchJson<DownloadInfo>(`${ROUTES.musicDownloadApi}/${videoId}`);
+export const fetchDownloads = (videoId: string, signal?: AbortSignal) =>
+  fetchJson<DownloadInfo>(`${ROUTES.musicDownloadApi}/${videoId}`, { signal: signal ?? null });
 
 /** What Playing needs to play the video, from the list (a Playlist id or WL) if any. */
 export const fetchPlaying = (videoId: string, list: string | null) =>
@@ -42,9 +42,12 @@ export const fetchPlaying = (videoId: string, list: string | null) =>
     `${ROUTES.musicPlayingApi}/${videoId}${list ? `?${new URLSearchParams({ list })}` : ""}`,
   );
 
-/** Up to `length` bytes of a stream on the app's stream route, from `from` on. */
-export const fetchStreamPart = (url: string, from: number, length: number, signal: AbortSignal) =>
+// A piece of a stream: a song comes in one, and a lost connection costs at most one
+const PIECE = 8_000_000;
+
+/** Up to one piece of a stream on the app's stream route, from `from` on. */
+export const fetchStreamPart = (url: string, from: number, signal: AbortSignal) =>
   fetchSameOrigin(url, {
     signal,
-    headers: { range: `bytes=${String(from)}-${String(from + length - 1)}` },
+    headers: { range: `bytes=${String(from)}-${String(from + PIECE - 1)}` },
   });

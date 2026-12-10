@@ -46,9 +46,6 @@ const videoSchema = z.object({
   lengthSeconds: z.number(),
   published: z.number(),
   viewCount: z.number(),
-  captions: z
-    .array(z.object({ label: z.string(), language_code: z.string() }))
-    .transform((list) => list.map((c) => ({ label: c.label, languageCode: c.language_code }))),
 });
 
 /** Why a video cannot be shown; each one but notFound has a message under music.* */

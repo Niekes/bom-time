@@ -17,7 +17,6 @@ const VIDEO = {
   lengthSeconds: 212,
   published: 1256342400,
   viewCount: 1843938111,
-  captions: [{ label: "English", languageCode: "en" }],
 };
 
 beforeEach(() => {
@@ -33,7 +32,6 @@ describe("getVideo", () => {
     fetchMock.mockResolvedValue(
       json({
         ...VIDEO,
-        captions: [{ label: "English", language_code: "en", url: "/api/v1/captions/x" }],
         authorThumbnails: [
           { url: "https://yt3.ggpht.com/abc=s48-c-k", width: 48 },
           { url: "https://yt3.ggpht.com/abc=s176-c-k", width: 176 },

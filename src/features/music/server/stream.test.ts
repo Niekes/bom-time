@@ -14,7 +14,6 @@ vi.mock("undici", async (importOriginal) => ({
 const { streamFromInvidious } = await import("@/features/music/server/stream");
 
 const fetchMock = vi.fn<typeof fetch>();
-const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
@@ -29,11 +28,12 @@ const get = (path: string, headers: HeadersInit = {}) =>
   new Request(`http://localhost/api/music/stream/${path}`, { headers });
 
 describe("streamFromInvidious: allowed paths", () => {
-  it("serves only the manifest, video playback, captions and thumbnails", async () => {
+  it("serves only sound ranges and thumbnails (ADR 0028)", async () => {
     for (const path of [
       "api/v1/stats",
       "companion/../api/v1/auth/feed",
-      "api/manifest/dash/id/x",
+      "api/manifest/dash/id/dQw4w9WgXcQ",
+      "companion/api/v1/captions/dQw4w9WgXcQ",
       "api/v1/captions/dQw4w9WgXcQ",
       "vi/dQw4w9WgXcQ/maxres.jpg",
       "ggpht/../api/v1/stats",
@@ -49,21 +49,9 @@ describe("streamFromInvidious: allowed paths", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(youtubeFetch).not.toHaveBeenCalled();
   });
+});
 
-  it("passes the caption label through", async () => {
-    fetchMock.mockResolvedValue(
-      new Response("WEBVTT", { headers: { "content-type": "text/vtt" } }),
-    );
-    const path = "companion/api/v1/captions/dQw4w9WgXcQ";
-
-    const res = await streamFromInvidious(path, get(`${path}?label=English%20(auto)`));
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://invidious:3000/companion/api/v1/captions/dQw4w9WgXcQ?label=English%20(auto)",
-    );
-    expect(await res.text()).toBe("WEBVTT");
-  });
-
+describe("streamFromInvidious: thumbnails", () => {
   it("serves video thumbnails and channel avatars, cacheable", async () => {
     fetchMock.mockResolvedValue(
       new Response("jpg", {
@@ -87,50 +75,10 @@ describe("streamFromInvidious: allowed paths", () => {
   });
 });
 
-describe("streamFromInvidious: manifest", () => {
-  it("asks for YouTube's own stream addresses and points them at this proxy", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(
-        "<MPD><BaseURL>https://rr1---sn-ab5l6n7y.googlevideo.com/videoplayback?itag=140&amp;id=1</BaseURL><BaseURL>https://rr2---sn-q4fl6n6s.googlevideo.com/videoplayback?itag=137</BaseURL></MPD>",
-        { headers: { "content-type": "application/dash+xml", "content-length": "999" } },
-      ),
-    );
-    const path = "api/manifest/dash/id/dQw4w9WgXcQ";
-
-    const res = await streamFromInvidious(path, get(`${path}?local=true&evil=1`));
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://invidious:3000/api/manifest/dash/id/dQw4w9WgXcQ",
-    );
-    expect(res.headers.get("content-type")).toBe("application/dash+xml");
-    expect(res.headers.get("content-length")).toBeNull();
-    expect(await res.text()).toBe(
-      "<MPD><BaseURL>/api/music/stream/googlevideo/rr1---sn-ab5l6n7y.googlevideo.com/videoplayback?itag=140&amp;id=1</BaseURL><BaseURL>/api/music/stream/googlevideo/rr2---sn-q4fl6n6s.googlevideo.com/videoplayback?itag=137</BaseURL></MPD>",
-    );
-  });
-
-  it("refuses a manifest with a stream address it cannot point at this proxy", async () => {
-    fetchMock.mockResolvedValue(
-      new Response("<MPD><BaseURL>https://example.com/videoplayback?itag=140</BaseURL></MPD>"),
-    );
-    const path = "api/manifest/dash/id/dQw4w9WgXcQ";
-
-    expect((await streamFromInvidious(path, get(path))).status).toBe(502);
-  });
-
-  it("passes a failed manifest on as a bare status, not as a manifest", async () => {
-    fetchMock.mockResolvedValue(json({ error: "This video is unavailable" }, 500));
-    const path = "api/manifest/dash/id/dQw4w9WgXcQ";
-
-    const res = await streamFromInvidious(path, get(path));
-
-    expect(res.status).toBe(500);
-    expect(res.headers.get("content-type")).toBeNull();
-  });
-
-  it("answers 502 when Invidious cannot be reached", async () => {
+describe("streamFromInvidious: Invidious unreachable", () => {
+  it("answers 502 for a thumbnail when Invidious cannot be reached", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
-    const path = "api/manifest/dash/id/dQw4w9WgXcQ";
+    const path = "vi/dQw4w9WgXcQ/mqdefault.jpg";
 
     expect((await streamFromInvidious(path, get(path))).status).toBe(502);
   });
@@ -169,7 +117,9 @@ describe("streamFromInvidious: video", () => {
     });
     expect(await res.text()).toBe("bytes");
   });
+});
 
+describe("streamFromInvidious: video, failures", () => {
   it("answers 502 when YouTube cannot be reached or the browser went away", async () => {
     youtubeFetch.mockRejectedValue(new DOMException("aborted", "AbortError"));
 
@@ -200,8 +150,10 @@ describe("streamFromInvidious: failed ranges", () => {
     ]);
     log.mockRestore();
   });
+});
 
-  it("logs nothing when the browser cancelled the range (shaka does when seeking)", async () => {
+describe("streamFromInvidious: cancelled ranges", () => {
+  it("logs nothing when the browser cancelled the range (a skip to another video)", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const browser = new AbortController();
     browser.abort();

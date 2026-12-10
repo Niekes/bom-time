@@ -1,6 +1,6 @@
 # 0010 — The Music player from audiocn, on Base UI next to Radix
 
-- Status: accepted
+- Status: accepted; Playing's `<video>` plays a file in memory, not through shaka-player, since [ADR 0028](0028-music-plays-whole-files.md)
 - Date: 2026-12-05
 
 ## Context

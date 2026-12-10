@@ -62,7 +62,6 @@ const VIDEO = {
   lengthSeconds: 212,
   published: 1256342400,
   viewCount: 1,
-  captions: [],
 } satisfies Video;
 const playlist = (id: string): PlaybackList => ({
   id,

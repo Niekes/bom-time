@@ -60,6 +60,20 @@ const time = async (url, init = {}) => {
 };
 const asApp = { headers: { cookie } };
 
+// A whole file in 8 MB pieces, one after another, as the player pulls it (ADR 0028): the first
+// piece's first byte, the time until the last piece is in, and every piece's status
+const PIECE = 8_000_000;
+const timeWhole = async (url, size) => {
+  const t0 = performance.now();
+  const pieces = [];
+  for (let from = 0; from < size; from += PIECE) {
+    const range = `bytes=${String(from)}-${String(Math.min(size, from + PIECE) - 1)}`;
+    pieces.push(await time(url, { headers: { cookie, range } }));
+  }
+  const status = [...new Set(pieces.map((piece) => piece.status))].join("/");
+  return { status, ttfb: pieces[0].ttfb, total: performance.now() - t0, body: Buffer.alloc(0) };
+};
+
 // The first audio track's file address in a manifest, or null
 const audioOf = (xml) => {
   const match = /mimeType="audio\/[^"]*"[\s\S]*?<BaseURL>([^<]+)<\/BaseURL>/.exec(xml);
@@ -83,7 +97,7 @@ const yt = (url, viaExit) => {
 const benchOne = async (id) => {
   const r = {};
   const fields =
-    "videoId,title,description,author,authorId,authorThumbnails,lengthSeconds,published,viewCount,captions";
+    "videoId,title,description,author,authorId,authorThumbnails,lengthSeconds,published,viewCount";
   const [meta, sb, playing] = await Promise.all([
     time(`${INV}/api/v1/videos/${id}?fields=${fields}`),
     time(
@@ -93,10 +107,11 @@ const benchOne = async (id) => {
   ]);
   Object.assign(r, { invVideo: meta, sponsorblock: sb, appPlaying: playing });
 
-  r.appManifest = await time(`${APP}/api/music/stream/api/manifest/dash/id/${id}`, asApp);
-  // The app's own manifest points at its route that fetches the range from YouTube (ADR 0024)
-  const appPath = audioOf(r.appManifest.body.toString());
-  if (appPath) r.appRange = await time(`${APP}${appPath}`, { headers: { cookie, range: RANGE } });
+  // The sound the app names (ADR 0027), then all of it through the stream route: the player
+  // waits for the whole file before the first sound (ADR 0028)
+  r.appSound = await time(`${APP}/api/music/download/${id}`, asApp);
+  const { audio } = JSON.parse(r.appSound.body.toString());
+  if (audio) r.appWhole = await timeWhole(`${APP}${audio.url}`, audio.size);
 
   // Unproxied manifest: googlevideo URLs, signed for the IP the companion uses (the home exit)
   const direct = await time(`${INV}/api/manifest/dash/id/${id}`);
@@ -115,7 +130,7 @@ const p = (xs, q) => {
 const report = (label, runs) => {
   console.log(`\n== ${label} (${runs.length} videos) ==`);
   console.log("hop".padEnd(16), "ttfb p50", "ttfb max", "total p50", "total max", "statuses");
-  for (const hop of Object.keys(runs.find((r) => r.appRange) ?? runs[0])) {
+  for (const hop of Object.keys(runs.find((r) => r.appWhole) ?? runs[0])) {
     const xs = runs.map((r) => r[hop]).filter(Boolean);
     const statuses = [...new Set(xs.map((x) => x.status))].join(",");
     console.log(

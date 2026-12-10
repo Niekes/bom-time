@@ -156,9 +156,10 @@ _Avoid_: continuous play, recommendations
 
 **Start Time**:
 How long it takes from a video becoming **Playing**, by a tap or by **Autoplay**
-going on to the next one, until its sound is heard. The first play of a video
-waits longer than playing it again soon after; a **Local Copy** waits for no
-network.
+going on to the next one, until its sound is heard. A video is heard only once
+its whole sound is on the phone, so a long one waits longer. The first play of a
+video waits longer than playing it again soon after; a **Local Copy** or a
+**Pre-load** waits for no network.
 _Avoid_: loading time, buffering, latency (each names only part of the wait)
 
 **Up Next**:
@@ -167,9 +168,11 @@ the **Playing View** shows, in the order they will play. Only shown, never edite
 _Avoid_: queue, playlist
 
 **Pre-load**:
-Getting the first **Up Next** video ready while the **Playing** one plays, so its
-**Start Time** is short. The phone does not keep it, unlike a **Local Copy**.
-_Avoid_: pre-buffer, prefetch, buffering
+Getting the first **Up Next** video's whole sound onto the phone while the
+**Playing** one plays, so it starts at once and cannot break off. The phone does
+not keep it, unlike a **Local Copy**: a video that leaves **Up Next** without
+being played loses it, and so does closing the app.
+_Avoid_: pre-buffer, prefetch, buffering, cache, download
 
 **Shuffle**:
 Playing a **Playlist** or the **Favourites** in random order. On unless the user turns it off.
