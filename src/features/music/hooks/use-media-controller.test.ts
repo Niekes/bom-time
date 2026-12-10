@@ -28,6 +28,10 @@ const withFrames = ({ paused = false } = {}) => {
   return { frames, cancel, element };
 };
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("useMediaController", () => {
   it("is idle without an element", () => {
     const { result } = renderHook(() => useMediaController(null));
@@ -177,10 +181,6 @@ describe("useMediaController: while a video loads", () => {
 });
 
 describe("useMediaController: status and time", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it("tells loading, ended and failed apart from playing", () => {
     const status = (props: Record<string, unknown>) => {
       const element = video({ paused: false });
@@ -212,20 +212,18 @@ describe("useMediaController: status and time", () => {
 });
 
 describe("useMediaController: while the Playing View is closed", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("reports no frames while the Playing View is closed, and starts once it opens", () => {
-    const { frames, element } = withFrames();
+  it("reports no frames while the Playing View is closed, starts once it opens and stops once it closes", () => {
+    const { frames, cancel, element } = withFrames();
     const { rerender } = renderHook(({ open }) => useMediaController(element, false, open), {
       initialProps: { open: false },
     });
     expect(frames).toHaveLength(0);
 
     rerender({ open: true });
-
     expect(frames).toHaveLength(1);
+
+    rerender({ open: false });
+    expect(cancel).toHaveBeenCalledWith(1);
   });
 
   it("shows where the video is once the Playing View opens, though paused meanwhile", () => {

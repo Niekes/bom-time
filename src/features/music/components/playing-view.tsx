@@ -183,7 +183,8 @@ const listName = (id: string) => (id === LOCAL_LIST ? "nav.onDevice" : "music.sa
 /**
  * The Playing View (ADR 0010): a glow of the Cover behind the large round Cover, title and channel,
  * audiocn's seek bar, times and controls without its card; then the list it plays from as a plain
- * track list, as on the Playlist page, in the order it plays, and the description. What needs the video's details shows once they are in.
+ * track list, as on the Playlist page, in the order it plays, and the description. What needs
+ * the video's details shows once they are in.
  */
 export const PlayingView = ({ list, order, ...props }: Props) => {
   const t = useTranslations();
