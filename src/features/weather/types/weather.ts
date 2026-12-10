@@ -16,8 +16,8 @@ export type Weather = {
   forecast: ForecastDay[] | null;
 };
 
-/** The last Weather the phone read and where (rounded to about a kilometre), kept in its own storage. */
-export type SavedReading = { weather: Weather; lat: number; lon: number };
+/** The last Weather the phone read, kept in its own storage; where it was read is not kept. */
+export type SavedReading = { weather: Weather };
 
 /**
  * Why there is no Weather: no Weather Key saved, OpenWeather refused the key, a service did not

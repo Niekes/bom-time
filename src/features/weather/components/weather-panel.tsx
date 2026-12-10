@@ -137,7 +137,8 @@ const Reading = ({ weather }: { weather: Weather }) => {
 
 const Notice = ({ hasKey, weather }: { hasKey: boolean; weather: UseQueryResult<Weather> }) => {
   const t = useTranslations();
-  if (!hasKey) {
+  // The key can be removed on another device while this page still thinks it is there
+  if (!hasKey || weather.error?.message === "noKey") {
     return (
       <p>
         {t("weather.noKey")} <ProfileLink>{t("weather.addKey")}</ProfileLink>
