@@ -5,6 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { restartList } = vi.hoisted(() => ({ restartList: vi.fn<(listId: string) => void>() }));
 vi.mock("@/features/music/hooks/use-play-queue", () => ({ restartList }));
+// What is Playing, as usePlayingVideo tells every list
+const { now } = vi.hoisted(() => ({
+  now: { videoId: null as string | null, sounding: false },
+}));
+vi.mock("@/features/music/hooks/use-playing-video", () => ({ usePlayingVideo: () => now }));
 // Counts the thumbnails drawn, to see whether the rows render again
 const { drawn } = vi.hoisted(() => ({ drawn: vi.fn<() => void>() }));
 vi.mock("next/image", () => ({
@@ -17,49 +22,40 @@ vi.mock("next/image", () => ({
 const { PlaylistVideos } = await import("@/features/music/components/playlist-videos");
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
-const list = {
-  id: "PL1",
-  title: "Fado",
-  shuffles: true,
-  videos: [
-    { videoId: "a", title: "Uma", author: "Amália Rodrigues", lengthSeconds: 60 },
-    { videoId: "b", title: "Duas", author: "Mariza", lengthSeconds: 61 },
-    { videoId: "c", title: "Três", author: "Carminho", lengthSeconds: 62 },
-  ],
-};
+const videos = [
+  { videoId: "a", title: "Uma", author: "Amália Rodrigues", lengthSeconds: 60 },
+  { videoId: "b", title: "Duas", author: "Mariza", lengthSeconds: 61 },
+  { videoId: "c", title: "Três", author: "Carminho", lengthSeconds: 62 },
+];
 
 const titles = () =>
   screen
     .getAllByRole("listitem")
     .map((item) => item.querySelector("[data-slot='track-list-item-title']")?.textContent);
 
-const show = (props: Omit<ComponentProps<typeof PlaylistVideos>, "list">) =>
-  render(<PlaylistVideos list={list} {...props} />, { wrapper: IntlWrapper });
+const show = (props: Omit<ComponentProps<typeof PlaylistVideos>, "videos">) =>
+  render(<PlaylistVideos videos={videos} {...props} />, { wrapper: IntlWrapper });
+
+// The animated icon over the thumbnail, moving or still
+const marker = (row: HTMLElement) =>
+  row.querySelector("[data-moving]")?.getAttribute("data-moving");
 
 afterEach(() => {
   restartList.mockClear();
   drawn.mockClear();
+  Object.assign(now, { videoId: null, sounding: false });
 });
 
 describe("PlaylistVideos", () => {
-  it("lists the videos in the order they play, the Playing one current", () => {
-    show({ order: ["c", "a", "b"], current: "a", playing: true });
+  it("lists the videos in the order they play, the Playing one current with a moving icon", () => {
+    Object.assign(now, { videoId: "a", sounding: true });
+    show({ listId: "PL1", order: ["c", "a", "b"] });
 
     expect(titles()).toEqual(["Três", "Uma", "Duas"]);
     const current = screen.getByRole("listitem", { current: true });
     expect(current.textContent).toContain("Uma");
-    // The equaliser over its thumbnail, moving while it plays
-    expect(
-      current.querySelector("[data-slot='track-list-item-index'] .animate-pulse"),
-    ).toBeTruthy();
-  });
-
-  it("keeps the equaliser still while the Playing video is paused", () => {
-    show({ current: "b", playing: false });
-
-    const current = screen.getByRole("listitem", { current: true });
-    expect(current.querySelector("[data-slot='track-list-item-index'] svg")).toBeTruthy();
-    expect(current.querySelector(".animate-pulse")).toBeNull();
+    expect(marker(current)).toBe("true");
+    expect(screen.getAllByRole("listitem").filter((row) => marker(row))).toHaveLength(1);
   });
 
   it("shows each video's channel under its title, its length beside them", () => {
@@ -73,7 +69,7 @@ describe("PlaylistVideos", () => {
   });
 
   it("links each video to play it from the list, keeping the play order", () => {
-    show({ order: ["c", "a", "b"] });
+    show({ listId: "PL1", order: ["c", "a", "b"] });
 
     const links = screen.getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -86,13 +82,13 @@ describe("PlaylistVideos", () => {
   });
 
   it("leaves out a video of the order that is gone from the list", () => {
-    show({ order: ["b", "x", "a"] });
+    show({ listId: "PL1", order: ["b", "x", "a"] });
 
     expect(titles()).toEqual(["Duas", "Uma"]);
   });
 
   it("lists the videos in the list's own order without a play order, a pick starting it anew", () => {
-    show({});
+    show({ listId: "PL1" });
 
     expect(titles()).toEqual(["Uma", "Duas", "Três"]);
     fireEvent.click(screen.getAllByRole("link")[1] as HTMLElement);
@@ -100,17 +96,59 @@ describe("PlaylistVideos", () => {
   });
 });
 
+describe("PlaylistVideos: the Playing video", () => {
+  it("keeps the icon still while the Playing video is paused", () => {
+    Object.assign(now, { videoId: "b", sounding: false });
+    show({ listId: "PL1" });
+
+    expect(marker(screen.getByRole("listitem", { current: true }))).toBe("false");
+  });
+
+  it("marks no video while nothing is Playing", () => {
+    show({ listId: "PL1" });
+
+    expect(screen.queryByRole("listitem", { current: true })).toBeNull();
+    expect(document.querySelector("[data-moving]")).toBeNull();
+  });
+});
+
+describe("PlaylistVideos for the Library's lists", () => {
+  it("shows a row's own line under the title and its button beside the link", () => {
+    show({
+      detail: (video) => `${video.author} · gestern`,
+      action: (video) => <button type="button">{`weg ${video.title}`}</button>,
+    });
+
+    const [first] = screen.getAllByRole("listitem");
+    expect(first?.textContent).toBe("UmaAmália Rodrigues · gestern1:00weg Uma");
+    expect(screen.getByRole("button", { name: "weg Uma" }).closest("a")).toBeNull();
+  });
+
+  it("plays each video alone without a list", () => {
+    show({});
+
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/music/watch/a",
+      "/music/watch/b",
+      "/music/watch/c",
+    ]);
+    fireEvent.click(links[0] as HTMLElement);
+    expect(restartList).not.toHaveBeenCalled();
+  });
+});
+
 describe("PlaylistVideos while sound plays", () => {
   it("draws its rows again only when what they show changes, not on every tick of the player", () => {
     const order = ["c", "a", "b"];
-    const view = show({ order, current: "a", playing: true });
+    const view = show({ listId: "PL1", order });
     expect(drawn).toHaveBeenCalledTimes(3);
 
     // The player re-renders its parent several times a second while sound plays
-    view.rerender(<PlaylistVideos list={list} order={order} current="a" playing />);
+    view.rerender(<PlaylistVideos videos={videos} listId="PL1" order={order} />);
     expect(drawn).toHaveBeenCalledTimes(3);
 
-    view.rerender(<PlaylistVideos list={list} order={order} current="b" playing />);
+    view.rerender(<PlaylistVideos videos={videos} listId="PL1" order={["a", "b", "c"]} />);
     expect(drawn).toHaveBeenCalledTimes(6);
   });
 });

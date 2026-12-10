@@ -19,9 +19,13 @@ component here uses Radix (`radix-ui`).
   plays from was our own at first; since 2026-12-08 `PlaylistVideos` draws it
   with audiocn's `TrackList` (amended, from the owner): the Playing View lists
   the videos in the order they play, Shuffle included, and the playing one
-  carries TrackList's equaliser over its thumbnail, moving only while it
-  plays. TrackList's equaliser, not a `motion` icon, so no animation library
-  comes in. Since 2026-12-09 the **Library**'s **Saved Playlists** are a
+  carries a mark over its thumbnail, moving only while it plays. That mark
+  was TrackList's equaliser, so no animation library came in; since
+  2026-12-10 it is lucide-animated's audio lines (`AppPlayingIcon`, amended,
+  from the owner), added with `pnpm dlx shadcn add`, which brings `motion` for
+  this one icon. The same day the **Favourites**, the history and the copies
+  on the phone became `TrackList`s too, each marking the **Playing** video, and
+  their cards went. Since 2026-12-09 the **Library**'s **Saved Playlists** are a
   `TrackList` too (amended, from the owner), so a list of playlists looks like
   the list of videos inside one: a note on a muted tile where a video has its
   thumbnail, the video count in place of the length, no actions in the row.
@@ -34,7 +38,10 @@ component here uses Radix (`radix-ui`).
   functions fallow finds too complex, and its helpers
   in `src/lib/audio/` and `src/lib/hooks/use-audio-player.ts` keep only what
   the player uses. `audio-player.tsx` and
-  `use-audio-player.ts` say where they differ.
+  `use-audio-player.ts` say where they differ. The lucide-animated
+  `audio-lines.tsx` is patched the same way (2026-12-10, from the owner): its
+  bars are a mapped list and its drawing a component of its own, so fallow's
+  unit size holds; the file says so at its top.
 - Base UI is accepted for audiocn's player and `TrackList` only (amended
   2026-12-09, from the owner). Radix stays the default for every other
   component. The player's full view is no longer Base UI's `Drawer` but
@@ -53,8 +60,10 @@ drifts from upstream). Rejected for the full view: vaul (unmaintained since
 ## Consequences
 
 The app ships two primitive libraries, so the bundle grows by what the player
-pulls in from Base UI. Running `shadcn add @audiocn/audio-player` again
-overwrites the patches: reapply them, or the typecheck fails. Replacing the
+pulls in from Base UI, and by `motion` for the Playing video's mark. Running
+`shadcn add @audiocn/audio-player` again overwrites the patches: reapply them,
+or the typecheck fails; adding lucide-animated's `audio-lines` again undoes
+its patch, and the health gate fails. Replacing the
 player later means rewriting its controls, not just restyling them. A new
 component beyond audiocn's player and `TrackList` that tempts anyone toward
 Base UI is a reason to revisit this ADR, not to follow it.

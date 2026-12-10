@@ -188,7 +188,7 @@ const listName = (id: string) => (id === LOCAL_LIST ? "nav.onDevice" : "music.sa
  */
 export const PlayingView = ({ list, order, ...props }: Props) => {
   const t = useTranslations();
-  const { videoId, video, local, controller } = props;
+  const { videoId, video, local } = props;
   return (
     <>
       <Glow videoId={videoId} />
@@ -197,12 +197,7 @@ export const PlayingView = ({ list, order, ...props }: Props) => {
         <section className="mt-6">
           <AppCard>
             <h3 className="mb-2 font-medium">{list.title ?? t(listName(list.id))}</h3>
-            <PlaylistVideos
-              list={list}
-              order={order}
-              current={videoId}
-              playing={controller.playing}
-            />
+            <PlaylistVideos videos={list.videos} listId={list.id} order={order} />
           </AppCard>
         </section>
       )}

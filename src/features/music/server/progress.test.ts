@@ -6,7 +6,7 @@ const mocks = await vi.hoisted(async () => (await import("@/lib/db/test-db")).cr
 
 vi.mock("@/lib/db/drizzle", () => ({ db: mocks.chain }));
 
-const { deleteProgress, listProgress, saveProgress, withProgress } = await import("./progress");
+const { deleteProgress, listProgress, saveProgress } = await import("./progress");
 
 const SNAPSHOT = {
   title: "Never Gonna Give You Up",
@@ -17,16 +17,6 @@ const methods = () => mocks.calls.map((call) => call.method);
 // The filter a query ran with, as SQL and its values, so tests can see whose rows it touches
 const whereOf = (call = mocks.calls.find((c) => c.method === "where")) =>
   new PgDialect().sqlToQuery(call?.args[0] as SQL);
-const video = (videoId: string) => ({
-  type: "video" as const,
-  videoId,
-  title: "x",
-  author: "y",
-  lengthSeconds: 1,
-  published: 0,
-  thumbnail: "t",
-});
-
 beforeEach(() => {
   mocks.reset();
 });
@@ -125,31 +115,5 @@ describe("deleteProgress", () => {
 
     expect(methods()).toEqual(["delete", "where"]);
     expect(whereOf().params).toEqual(["u1", "dQw4w9WgXcQ"]);
-  });
-});
-
-describe("withProgress", () => {
-  it("adds the seen share to videos the user started", async () => {
-    mocks.results.push([{ videoId: "aaaaaaaaaaa", position: 50, duration: 200 }]);
-    const channel = {
-      type: "channel" as const,
-      channelId: "UC",
-      name: "n",
-      subCount: 1,
-      thumbnail: null,
-    };
-
-    const items = [video("aaaaaaaaaaa"), video("bbbbbbbbbbb"), channel];
-
-    expect(await withProgress("u1", { items, next: 2 })).toEqual({
-      items: [{ ...video("aaaaaaaaaaa"), progress: 0.25 }, video("bbbbbbbbbbb"), channel],
-      next: 2,
-    });
-    expect(whereOf().params).toEqual(["u1", "aaaaaaaaaaa", "bbbbbbbbbbb"]);
-  });
-
-  it("asks nothing without videos", async () => {
-    expect(await withProgress("u1", { items: [], next: null })).toEqual({ items: [], next: null });
-    expect(mocks.calls).toEqual([]);
   });
 });

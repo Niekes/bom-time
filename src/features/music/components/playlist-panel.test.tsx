@@ -8,7 +8,7 @@ import type { Playlist } from "@/features/music/types/playlist";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const { play } = vi.hoisted(() => ({ play: vi.fn<(videoId: string, list: string) => void>() }));
-vi.mock("@/features/music/components/playing", () => ({ usePlaying: () => ({ play }) }));
+vi.mock("@/features/music/hooks/use-playing", () => ({ usePlaying: () => ({ play }) }));
 vi.mock("@/features/music/components/save-playlist-button", () => ({
   SavePlaylistButton: ({ playlist }: { playlist: { title: string } }) => (
     <div data-testid="save">{playlist.title}</div>
@@ -65,20 +65,25 @@ describe("PlaylistPanel", () => {
     expect(screen.getByTestId("keep").textContent).toBe("Artist aaaaaaaaaaa, Artist bbbbbbbbbbb");
   });
 
-  it("plays a random video first, as Shuffle is on", () => {
+  it("plays a random video first, as Shuffle is on, its button saying so", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.99);
     show(["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Abspielen" }));
+    const button = screen.getByRole("button", { name: "Abspielen" });
+    expect(button.querySelector(".lucide-shuffle")).toBeTruthy();
+    fireEvent.click(button);
 
     expect(play).toHaveBeenCalledWith("ccccccccccc", ID);
   });
 
-  it("plays the first video once the user turned Shuffle off", () => {
+  it("plays the first video once the user turned Shuffle off, with a plain play icon", () => {
     setShuffled(ID, false);
     show(["aaaaaaaaaaa", "bbbbbbbbbbb"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Abspielen" }));
+    const button = screen.getByRole("button", { name: "Abspielen" });
+    expect(button.querySelector(".lucide-shuffle")).toBeNull();
+    expect(button.querySelector(".lucide-play")).toBeTruthy();
+    fireEvent.click(button);
 
     expect(play).toHaveBeenCalledWith("aaaaaaaaaaa", ID);
     setShuffled(ID, true);
