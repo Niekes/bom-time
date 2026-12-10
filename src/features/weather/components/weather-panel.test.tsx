@@ -28,7 +28,8 @@ vi.mock("ahooks", async (importOriginal) => {
 const fetchMock = vi.fn<typeof fetch>();
 const locate = vi.fn<Geolocation["getCurrentPosition"]>();
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 
 const weather = (over: Partial<Weather> = {}): Weather => ({
   place: "Hamburg",
@@ -59,6 +60,11 @@ const save = (reading: SavedReading) => {
 // A fresh Response each call: a body is read only once
 const answer = (body: unknown, status = 200) => {
   fetchMock.mockImplementation(() => Promise.resolve(Response.json(body, { status })));
+};
+
+// The server failing with the given error, for the cases that list several
+const answers = (error: string, status: number) => () => {
+  answer({ error }, status);
 };
 
 beforeEach(() => {
@@ -100,10 +106,9 @@ describe("WeatherPanel reading anew", () => {
     expect(screen.getByText("Schnee")).toBeTruthy();
     // Rounded before it leaves the phone
     expect(fetchMock).toHaveBeenCalledWith("/api/weather?lat=53.55&lon=9.99", undefined);
+    // No place on the phone, only the reading, timed by the phone's own clock
     expect(stored.get("bom-time:weather")).toEqual({
-      weather: read,
-      lat: 53.55,
-      lon: 9.99,
+      weather: { ...read, readAt: "2026-12-07T15:00:00.000Z" },
     });
   });
 });
@@ -129,23 +134,14 @@ describe("WeatherPanel drawing and reading again", () => {
     }
   });
 
-  it("reads anew once the saved reading is six hours old, or 25 km away", async () => {
+  it("reads anew once the saved reading is ten minutes old", async () => {
     at(53.55, 9.99);
     answer(weather({ place: "Neu" }));
-    save({
-      weather: weather({ readAt: new Date(Date.now() - 6 * HOUR).toISOString() }),
-      lat: 53.55,
-      lon: 9.99,
-    });
+    save({ weather: weather({ readAt: new Date(Date.now() - 10 * MINUTE).toISOString() }) });
     render(<WeatherPanel hasKey />, { wrapper });
-    expect(await screen.findByText("Neu")).toBeTruthy();
-    cleanup();
 
-    // Hamburg to Lübeck, about 57 km
-    save({ weather: weather(), lat: 53.87, lon: 10.69 });
-    render(<WeatherPanel hasKey />, { wrapper });
     expect(await screen.findByText("Neu")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -154,14 +150,14 @@ describe("WeatherPanel showing the saved reading", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-08T09:00:00Z"));
     at(53.55, 9.99);
-    answer({ error: "limit" }, 429);
+    answer({ error: "unavailable" }, 502);
     const forecast = ["07", "08", "09", "10", "11"].map((day) => ({
       date: `2026-12-${day}`,
       sky: "clear" as const,
       high: 5,
       low: 1,
     }));
-    save({ weather: weather({ readAt: "2026-12-07T15:00:00Z", forecast }), lat: 53.55, lon: 9.99 });
+    save({ weather: weather({ readAt: "2026-12-08T04:00:00Z", forecast }) });
     render(<WeatherPanel hasKey />, { wrapper });
 
     const days = await screen.findByRole("list", { name: "Die nächsten fünf Tage" });
@@ -170,36 +166,64 @@ describe("WeatherPanel showing the saved reading", () => {
     cleanup();
 
     vi.setSystemTime(new Date("2026-12-20T09:00:00Z"));
+    save({ weather: weather({ readAt: "2026-12-20T09:00:00Z", forecast }) });
     render(<WeatherPanel hasKey />, { wrapper });
     expect(await screen.findByText("8 °C")).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("asks no one while the saved reading is young and near", async () => {
-    at(53.6, 10.05);
-    save({ weather: weather({ place: "Gespeichert" }), lat: 53.55, lon: 9.99 });
+  it("asks no one, not even for the location, while the saved reading is under ten minutes old", async () => {
+    at(53.55, 9.99);
+    const young = new Date(Date.now() - 9 * MINUTE).toISOString();
+    save({ weather: weather({ place: "Gespeichert", readAt: young }) });
     render(<WeatherPanel hasKey />, { wrapper });
 
     expect(await screen.findByText("Gespeichert")).toBeTruthy();
+    expect(locate).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("WeatherPanel when no new reading can be had", () => {
+  it.each([
+    ["the location is not shared", deny],
+    ["the service does not answer", answers("unavailable", 502)],
+    ["today's calls are used up", answers("limit", 429)],
+  ])("shows a reading under six hours old when %s", async (_, fail) => {
+    at(0, 0);
+    fail();
+    const recent = new Date(Date.now() - 5 * HOUR).toISOString();
+    save({ weather: weather({ place: "Gespeichert", readAt: recent }) });
+    render(<WeatherPanel hasKey />, { wrapper });
+
+    expect(await screen.findByText("Gespeichert")).toBeTruthy();
+  });
+
+  it("says so when the location is not shared and no reading under six hours is saved", async () => {
+    deny();
+    save({ weather: weather({ readAt: new Date(Date.now() - 6 * HOUR).toISOString() }) });
+    render(<WeatherPanel hasKey />, { wrapper });
+
+    expect(await screen.findByText(/Standorts/)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("shows a young reading when the location is not shared", async () => {
-    deny();
-    save({ weather: weather({ place: "Gespeichert" }), lat: 53.55, lon: 9.99 });
+  it("says when today's calls are used up and no reading under six hours is saved", async () => {
+    at(0, 0);
+    answer({ error: "limit" }, 429);
+    save({ weather: weather({ readAt: new Date(Date.now() - 20 * HOUR).toISOString() }) });
     render(<WeatherPanel hasKey />, { wrapper });
 
-    expect(await screen.findByText("Gespeichert")).toBeTruthy();
+    expect(await screen.findByText(/keine Abfrage mehr/)).toBeTruthy();
   });
 
-  it("shows even an old reading once today's calls are used up", async () => {
-    at(53.55, 9.99);
-    answer({ error: "limit" }, 429);
-    const old = new Date(Date.now() - 20 * HOUR).toISOString();
-    save({ weather: weather({ place: "Alt", readAt: old }), lat: 53.55, lon: 9.99 });
+  it("only says unavailable when the service does not answer and nothing is saved", async () => {
+    at(0, 0);
+    answer({ error: "unavailable" }, 502);
     render(<WeatherPanel hasKey />, { wrapper });
 
-    expect(await screen.findByText("Alt")).toBeTruthy();
+    expect(await screen.findByText(/nicht verfügbar/)).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
 
@@ -213,34 +237,16 @@ describe("WeatherPanel without a Weather", () => {
     expect(locate).not.toHaveBeenCalled();
   });
 
-  it("says so when the location is not shared and no young reading is saved", async () => {
-    deny();
-    save({ weather: weather({ readAt: "2026-01-01T00:00:00Z" }), lat: 0, lon: 0 });
-    render(<WeatherPanel hasKey />, { wrapper });
-
-    expect(await screen.findByText(/Standorts/)).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("says when today's calls are used up and nothing is saved", async () => {
+  it.each([
+    ["the key was removed elsewhere", answers("noKey", 409), "Im Profil eintragen"],
+    ["OpenWeather refuses the key", answers("badKey", 422), "Schlüssel prüfen"],
+  ])("points to Profile when %s, even over a recent reading", async (_, fail, link) => {
     at(0, 0);
-    answer({ error: "limit" }, 429);
+    fail();
+    save({ weather: weather({ readAt: new Date(Date.now() - HOUR).toISOString() }) });
     render(<WeatherPanel hasKey />, { wrapper });
 
-    expect(await screen.findByText(/keine Abfrage mehr/)).toBeTruthy();
-  });
-
-  it("points to Profile when OpenWeather refuses the key, and only says unavailable otherwise", async () => {
-    at(0, 0);
-    answer({ error: "badKey" }, 422);
-    render(<WeatherPanel hasKey />, { wrapper });
-    expect(await screen.findByRole("link", { name: "Schlüssel prüfen" })).toBeTruthy();
-    cleanup();
-
-    answer({ error: "unavailable" }, 502);
-    render(<WeatherPanel hasKey />, { wrapper });
-    expect(await screen.findByText(/nicht verfügbar/)).toBeTruthy();
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(await screen.findByRole("link", { name: link })).toBeTruthy();
   });
 
   it("shows nothing Offline", () => {

@@ -239,16 +239,17 @@ _Avoid_: dashboard, start page, overview
 **Weather**:
 The conditions where the phone is: place, temperature and **Sky**, in the user's
 **Language**. When it was last read is shown on **Profile**, not on **Home**.
-It is read with that **User**'s own **Weather Key**, at most three times a day,
-so it can be a few hours old; a new one is read once the last is six hours old
-or the phone is 25 km away. The phone keeps the last one; it is shown only
-while not **Offline**.
+It is read with that **User**'s own **Weather Key** whenever **Home** is shown,
+or the app comes back to it, and the last one is ten minutes old. When no new one can be read, the last one
+still shows while it is under six hours old, unless the **Weather Key** is
+missing or refused. The phone keeps the last one, but not where it was; it is
+shown only while not **Offline**.
 _Avoid_: weather widget, live weather
 
 **Forecast**:
 The expected **Sky** and the highest and lowest temperature for each of five days,
 today and the next four, at the place of the **Weather**. Read together with it,
-on the same three-a-day budget.
+and as often.
 _Avoid_: outlook, prediction, weather (for the days ahead)
 
 **Sky**:

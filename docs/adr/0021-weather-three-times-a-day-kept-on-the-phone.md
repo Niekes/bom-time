@@ -1,6 +1,6 @@
 # 0021 — Weather and Forecast read three times a day, kept on the phone
 
-- Status: accepted
+- Status: accepted, partly superseded by [0029](0029-weather-every-ten-minutes.md) (how often, the 25 km rule, the kept coordinates, what shows when no reading can be had)
 - Date: 2026-12-07
 - Partly supersedes: 0020 (the 10-minute reuse; "nothing about location is stored" now covers the server only)
 

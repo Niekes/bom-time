@@ -17,7 +17,7 @@ beforeEach(() => {
   mocks.reset();
 });
 
-// The statement's behaviour (three a day, a new day starts at one, no race) was checked once
+// The statement's behaviour (a cap a day, a new day starts at one, no race) was checked once
 // against Postgres; these pin what reaches it
 describe("takeCall", () => {
   it("counts a call while today's calls last", async () => {
@@ -30,7 +30,7 @@ describe("takeCall", () => {
       day: "2026-12-07",
       count: 1,
     });
-    expect(new PgDialect().sqlToQuery(conflict().setWhere).params).toEqual(["2026-12-07", 3]);
+    expect(new PgDialect().sqlToQuery(conflict().setWhere).params).toEqual(["2026-12-07", 150]);
   });
 
   it("refuses once today's calls are used up", async () => {

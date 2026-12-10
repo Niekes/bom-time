@@ -18,5 +18,14 @@ export const AppPlayingIcon = ({ playing }: { playing: boolean }) => {
     if (moving) icon.current?.startAnimation();
     else icon.current?.stopAnimation();
   }, [moving]);
-  return <AudioLinesIcon ref={icon} size={20} aria-hidden="true" data-moving={moving} />;
+  // White and larger: it sits on the darkened cover, where the row's own colours barely show
+  return (
+    <AudioLinesIcon
+      ref={icon}
+      size={28}
+      className="text-white"
+      aria-hidden="true"
+      data-moving={moving}
+    />
+  );
 };
