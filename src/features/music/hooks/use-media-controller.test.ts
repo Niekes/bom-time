@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useMediaController } from "@/features/music/hooks/use-media-controller";
 
@@ -13,6 +13,19 @@ const video = ({ duration = 200, paused = true } = {}) => {
   element.play = play;
   element.pause = pause;
   return Object.assign(element, { mocks: { play, pause } });
+};
+
+/** Animation frames held back until the test runs them, and a video that has loaded. */
+const withFrames = ({ paused = false } = {}) => {
+  const frames: FrameRequestCallback[] = [];
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    frames.push(callback);
+    return frames.length;
+  });
+  const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
+  const element = video({ paused });
+  Object.defineProperty(element, "readyState", { value: 4 });
+  return { frames, cancel, element };
 };
 
 describe("useMediaController", () => {
@@ -164,6 +177,10 @@ describe("useMediaController: while a video loads", () => {
 });
 
 describe("useMediaController: status and time", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("tells loading, ended and failed apart from playing", () => {
     const status = (props: Record<string, unknown>) => {
       const element = video({ paused: false });
@@ -180,14 +197,7 @@ describe("useMediaController: status and time", () => {
   });
 
   it("reports the time on every frame while playing", () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-      frames.push(callback);
-      return frames.length;
-    });
-    const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
-    const element = video({ paused: false });
-    Object.defineProperty(element, "readyState", { value: 4 });
+    const { frames, cancel, element } = withFrames();
     const { result, unmount } = renderHook(() => useMediaController(element));
     const seen = vi.fn<(time: number) => void>();
     result.current.time.subscribe(seen);
@@ -198,6 +208,38 @@ describe("useMediaController: status and time", () => {
 
     expect(seen).toHaveBeenCalledWith(7);
     expect(cancel).toHaveBeenCalledWith(2);
+  });
+});
+
+describe("useMediaController: while the Playing View is closed", () => {
+  afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("reports no frames while the Playing View is closed, and starts once it opens", () => {
+    const { frames, element } = withFrames();
+    const { rerender } = renderHook(({ open }) => useMediaController(element, false, open), {
+      initialProps: { open: false },
+    });
+    expect(frames).toHaveLength(0);
+
+    rerender({ open: true });
+
+    expect(frames).toHaveLength(1);
+  });
+
+  it("shows where the video is once the Playing View opens, though paused meanwhile", () => {
+    const { element } = withFrames({ paused: true });
+    const { result, rerender } = renderHook(
+      ({ open }) => useMediaController(element, false, open),
+      { initialProps: { open: false } },
+    );
+    const seen = vi.fn<(time: number) => void>();
+    result.current.time.subscribe(seen);
+    element.currentTime = 42;
+
+    rerender({ open: true });
+
+    expect(seen).toHaveBeenCalledWith(42);
   });
 });
