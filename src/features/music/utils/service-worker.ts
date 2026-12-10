@@ -25,7 +25,7 @@ export type WorkerScope = {
  *   on taking over drops the last build's (the thumbnails stay with their Local Copies).
  * - It caches the offline page and every file it can load: Next's hashed files, as the HTML
  *   ("/_next/static/…") and the scripts ("static/chunks/…") name them, followed through each
- *   script and style, so a player loaded later (shaka) is there too.
+ *   script and style, so a script loaded later is there too.
  * - A download link (/api/…) is a page load too; the browser streams it, not the worker.
  * - It matches with ignoreVary: the browser asks with other headers than the worker cached with.
  *

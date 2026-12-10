@@ -23,7 +23,7 @@ export const useSetSavedVideo = () => {
     mutationFn: ({ saved, ...video }: SavedVideo & { saved: boolean }) =>
       writeSaved(
         `${ROUTES.musicSavedVideosApi}/${video.videoId}`,
-        // Only the snapshot: parsing drops the rest of a whole Video (description, captions)
+        // Only the snapshot: parsing drops the rest of a whole Video (its description)
         saved ? savedVideoInput.parse(video) : null,
       ),
     onSuccess: () => {

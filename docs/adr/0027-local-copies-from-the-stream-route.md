@@ -1,6 +1,6 @@
 # 0027 — Local Copies straight from the stream route
 
-- Status: accepted
+- Status: accepted; playback pulls the same stream whole since [ADR 0028](0028-music-plays-whole-files.md)
 - Date: 2026-12-09
 - Supersedes: ADR 0009 (files built on the server)
 - Amends: ADR 0011 (where a Local Copy's bytes come from), ADR 0019 (the server

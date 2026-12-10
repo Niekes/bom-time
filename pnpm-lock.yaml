@@ -296,9 +296,6 @@ importers:
       shadcn:
         specifier: ^4.23.1
         version: 4.23.1(supports-color@7.2.0)
-      shaka-player:
-        specifier: ^5.3.7
-        version: 5.3.7
       undici:
         specifier: ^8.14.1
         version: 8.14.1
@@ -5258,10 +5255,6 @@ packages:
     engines: {node: '>=20.18.1'}
     hasBin: true
 
-  shaka-player@5.3.7:
-    resolution: {integrity: sha512-qqaCELOvpNv0eV9WFBiMhUIy3lHfUbmvSBxf/ke4PuwGRSak5AviinRYkGKrTf1OtArl4Cou+uczrngg+JJ/6g==}
-    engines: {node: '>=18'}
-
   sharp@0.35.5:
     resolution: {integrity: sha512-Ywn4OnzGukp7CDMrp08RQ50YKmuwG47brZgIVPTvBaaAfQlRlygrRqSrxdCiL9M+LlzLBiJ68IR1QqvzHyjC7g==}
     engines: {node: '>=20.9.0'}
@@ -10165,8 +10158,6 @@ snapshots:
     transitivePeerDependencies:
       - babel-plugin-macros
       - supports-color
-
-  shaka-player@5.3.7: {}
 
   sharp@0.35.5(@types/node@26.6.11):
     dependencies:

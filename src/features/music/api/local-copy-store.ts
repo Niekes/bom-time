@@ -35,8 +35,6 @@ type Entry = LocalCopyMeta & { size: number | null; etag?: string | null };
  */
 export type TransferResult = "done" | "no-space" | "failed" | "unavailable";
 
-// Each chunk is committed on its own: a lost connection costs at most one chunk
-const CHUNK = 8_000_000;
 // A piece that brings nothing for this long has stalled; the wake lock would keep the screen on for it
 const STALL_MS = 60_000;
 const ENTRY = ".json";
@@ -156,7 +154,6 @@ export const localPlaying = async (
       lengthSeconds: copy.lengthSeconds,
       published: 0,
       viewCount: 0,
-      captions: [],
     },
     segments: copy.segments ?? [],
     list,
@@ -308,10 +305,10 @@ export const transfer = async (
     const response = await fetchStreamPart(
       source.url,
       stored,
-      CHUNK,
       AbortSignal.any([signal, AbortSignal.timeout(STALL_MS)]),
     );
     if (response.status !== 206) return "failed";
+    // Each piece is committed on its own: a lost connection costs at most one piece
     await writeAt(name + DATA, stored, await response.blob());
     const next = (await data.getFile()).size;
     // A piece without bytes would ask for the same one forever

@@ -16,7 +16,7 @@ const useMetadata = (
     const element = video.current;
     if (!element || !("mediaSession" in navigator)) return;
     const session = navigator.mediaSession;
-    // iOS drops the metadata when shaka (re)loads the stream, so every start of playback sets it again
+    // iOS drops the metadata when a new sound loads, so every start of playback sets it again
     const show = () => {
       session.metadata = new MediaMetadata({
         title,

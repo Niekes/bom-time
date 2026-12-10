@@ -19,8 +19,8 @@
 
 @theme inline {
   /* Geist is self-hosted by next/font (src/app/layout.tsx). Tailwind's default stack names Roboto,
-     which shaka-player declares as a web font on fonts.gstatic.com, so a glyph the fallbacks lack
-     (an emoji) made the browser ask Google. Android's system-ui is Roboto anyway. */
+     left out: a player that declared it as a web font on fonts.gstatic.com made the browser ask
+     Google for a glyph the fallbacks lack (an emoji). Android's system-ui is Roboto anyway. */
   --font-sans:
     var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans",
     Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
@@ -151,9 +151,4 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-}
-
-/* shaka-player's controls default to Roboto from fonts.gstatic.com */
-.shaka-video-container {
-  --shaka-font-family: var(--font-sans);
 }

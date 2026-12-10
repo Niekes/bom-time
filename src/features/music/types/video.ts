@@ -11,8 +11,4 @@ export type Video = {
   /** Unix seconds */
   published: number;
   viewCount: number;
-  captions: Caption[];
 };
-
-/** A subtitle track of a video; its WebVTT comes through the stream proxy by label. */
-export type Caption = { label: string; languageCode: string };

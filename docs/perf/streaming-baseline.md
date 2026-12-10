@@ -4,6 +4,24 @@
 is heard. Targets, p50 over 10 videos: 3 s for a first play (cold), 1.5 s for a repeat
 (warm), 1 s for **Autoplay** to the next video.
 
+## Since ADR 0028: whole files
+
+Streaming broke off after the first segment (#96), so every video now plays from its whole
+sound in memory ([ADR 0028](../adr/0028-music-plays-whole-files.md)); shaka, the manifest and
+F2's `player.preload()` are gone, and the sections below are history. A first play now waits
+for the whole file, about 1 MB a minute of sound. New targets, p50 on prod:
+
+- **Autoplay**: no network wait between the end of one video and the next one's sound (the
+  **Pre-load** holds its whole file).
+- First tap on a 4-minute song (cold): ≤ 4 s. A repeat (warm): ≤ 2 s.
+- A one-hour mix: measured once; if it waits much more than 10 s, long videos play natively
+  from the stream address instead (ADR 0028, deferred option).
+
+`bench-start-time.mjs` now times `appSound` (the sound the app names) and `appWhole` (the
+whole file through the stream route, in 8 MB pieces as the player pulls it, with every
+piece's status); for the mix run it with a query like `"1 hour mix" 3`. A browser waterfall
+shows the Autoplay gap.
+
 ## Baseline (prod, 2026-12-08)
 
 Measured inside the app container with `scripts/bench-start-time.mjs` (10 fresh videos for
