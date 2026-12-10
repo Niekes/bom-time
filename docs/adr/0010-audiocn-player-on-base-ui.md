@@ -29,6 +29,8 @@ component here uses Radix (`radix-ui`).
   `TrackList` too (amended, from the owner), so a list of playlists looks like
   the list of videos inside one: a note on a muted tile where a video has its
   thumbnail, the video count in place of the length, no actions in the row.
+  Since 2026-12-10 the list in the **Playing View** has no card either
+  (amended, from the owner), so it looks like the list on a **Playlist**'s page.
 - audiocn's player plays an `<audio>` it creates itself, but Playing plays
   a `<video>` through shaka-player. `useMediaController` adapts that element to
   audiocn's controller, and the player always takes it from outside.

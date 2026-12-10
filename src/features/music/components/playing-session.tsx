@@ -122,7 +122,7 @@ export const PlayingSession = ({ videoId, data, actions, onSound }: Props) => {
   const { details, list, queue, onSkip } = useSessionQueue(videoId, data, play);
   const [element, setElement] = useState<HTMLVideoElement | null>(null);
   const [loading, setLoading] = useState(false);
-  const controller = useMediaController(element, loading);
+  const controller = useMediaController(element, loading, open);
   useEffect(() => {
     onSound(controller.playing);
   }, [onSound, controller.playing]);
