@@ -74,7 +74,6 @@ export const pt: Messages = {
     noResults: "Nenhum resultado para esta pesquisa.",
     searchFilter: "Filtro da pesquisa",
     suggestions: "Sugestões de pesquisa",
-    recentlyPlayed: "Tocadas recentemente",
     allResults: "Tudo",
     playlistsOnly: "Playlists",
     findPlaylists: "Playlists com este vídeo",
@@ -82,7 +81,6 @@ export const pt: Messages = {
     loading: "Carregando …",
     videos: "Vídeos",
     noVideos: "Este canal ainda não tem vídeos.",
-    watched: "{share, number, percent} assistido",
     history: "Histórico",
     historyFailed: "Não foi possível carregar o histórico.",
     historyEmpty: "Os vídeos que você assistir aparecem aqui.",
@@ -125,9 +123,10 @@ export const pt: Messages = {
     previous: "Vídeo anterior",
     keepPlaylist: "Todos no aparelho",
     keepingPlaylist: "Guardando no aparelho … {kept} de {total}",
+    keepingCount: "{kept} de {total}",
     keepUnavailable:
       "{count, plural, one {# vídeo não está disponível e fica de fora.} other {# vídeos não estão disponíveis e ficam de fora.}}",
-    playlistKept: "Tudo está no aparelho",
+    playlistKept: "No aparelho",
     noSpace: "Não há espaço suficiente no aparelho.",
     keepFailed: "Não deu para guardar no aparelho. Toque de novo.",
     stopKeeping: "Não manter mais no aparelho",
@@ -141,12 +140,10 @@ export const pt: Messages = {
     storage: "{used} usados, {free} livres",
     keptKind: "{kind, select, video {Vídeo} other {Áudio}} · {size}",
     keptPartly: "{kind, select, video {Vídeo} other {Áudio}} · {share, number, percent}",
-    removeFromDevice:
-      "Apagar o {kind, select, video {vídeo} other {áudio}} de “{title}” do aparelho",
+    removeFromDevice: "Apagar “{title}” do aparelho",
     delete: "Excluir",
     removeFromDeviceTitle: "Apagar “{title}” do aparelho?",
-    removeFromDeviceText:
-      "{kind, select, video {O vídeo} other {O áudio}} passa a tocar só por streaming.",
+    removeFromDeviceText: "Aí ele toca só por streaming.",
     kinds: {
       sponsor: "Patrocínio",
       selfpromo: "Autopromoção",

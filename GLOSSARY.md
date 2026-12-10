@@ -137,7 +137,7 @@ _Avoid_: mini player, player
 **Playing View**:
 The large view of what is **Playing**, opened from the **Mini Bar**: the cover, the controls, the
 list it plays from and what can be done with the video.
-_Avoid_: full player, now playing, player, sheet (that is how it is drawn, not what it is)
+_Avoid_: full player, now playing, player, track detail view, sheet (that is how it is drawn, not what it is)
 
 **Cover**:
 The picture of what is **Playing**, shown in the **Playing View**, the
@@ -228,8 +228,8 @@ network. It begins and ends on its own, never switched on by hand.
 _Avoid_: offline mode, flight mode, airplane mode
 
 **Home**:
-The page the app opens on: the **Weather**, then the videos a user played
-last. The **Favourites** live in the **Library**, not here. In the tab bar it is
+The page the app opens on: the **Weather**. The **Favourites** and the history
+live in the **Library**, not here. In the tab bar it is
 labelled "Start" ("Início").
 _Avoid_: dashboard, start page, overview
 

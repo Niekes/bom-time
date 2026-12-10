@@ -24,7 +24,6 @@ const PendingCover = () => {
 };
 
 export const VideoCard = ({ video, detail, list }: VideoCardProps) => {
-  const t = useTranslations();
   const format = useFormatter();
   return (
     <Link href={watchPath(video.videoId, list)} className="group grid gap-2">
@@ -42,15 +41,6 @@ export const VideoCard = ({ video, detail, list }: VideoCardProps) => {
         <span className="absolute right-1 bottom-2 rounded bg-black/80 px-1 text-xs text-white">
           {formatDuration(video.lengthSeconds)}
         </span>
-        {video.progress !== undefined && (
-          <span className="absolute inset-x-0 bottom-0 h-1 bg-white/40">
-            <span
-              className="block h-full bg-red-600"
-              style={{ width: `${String(video.progress * 100)}%` }}
-            />
-            <span className="sr-only">{t("music.watched", { share: video.progress })}</span>
-          </span>
-        )}
       </div>
       <span className="line-clamp-2 font-medium group-hover:underline">{video.title}</span>
       <span className="text-sm text-muted-foreground">

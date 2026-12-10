@@ -9,7 +9,7 @@ import { useState } from "react";
 import { AppList, AppListButton } from "@/components/app-list";
 import { AppSection } from "@/components/app-section";
 import { ROUTES } from "@/const/routes";
-import { usePlaying } from "@/features/music/components/playing";
+import { usePlaying } from "@/features/music/hooks/use-playing";
 import { READING_KEY } from "@/features/weather/utils/reading";
 import { authClient } from "@/lib/auth-client";
 

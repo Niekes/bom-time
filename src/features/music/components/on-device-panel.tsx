@@ -1,17 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AppButton } from "@/components/app-button";
 import { AppConfirm } from "@/components/app-confirm";
-import { ROUTES } from "@/const/routes";
 import { type LocalCopy, localVideos } from "@/features/music/api/local-copy-store";
-import { VideoCard } from "@/features/music/components/search-results";
-import { VideoGridSkeleton } from "@/features/music/components/skeletons";
+import { PlaylistVideos } from "@/features/music/components/playlist-videos";
+import { ListSkeleton } from "@/features/music/components/skeletons";
 import { holds, useKeptLists } from "@/features/music/hooks/kept-lists";
 import { removeLocalCopy, useLocalCopies } from "@/features/music/hooks/use-local-copies";
+import type { PlaylistVideo } from "@/features/music/types/playlist";
 import { formatBytes } from "@/features/music/utils/bytes";
 import { queryKeys } from "@/lib/query-keys";
 import { toastWhen } from "@/lib/toast";
@@ -36,98 +37,123 @@ const StorageLine = ({ count }: { count: number }) => {
   );
 };
 
-/**
- * One Local Copy of a video: its kind and size (or how far it is), and a delete button unless a
- * Kept List holds it (only stopping that list deletes it, ADR 0026).
- */
-const CopyLine = ({ copy }: { copy: LocalCopy }) => {
+/** A video on the phone, with its Local Copies: one per kind. */
+type OnDevice = PlaylistVideo & { copies: LocalCopy[] };
+
+/** Each copy's kind and size, or how far it is, on one line. */
+const CopyLine = ({ copies }: { copies: LocalCopy[] }) => {
   const t = useTranslations();
   const format = useFormatter();
-  const [asking, setAsking] = useState(false);
-  const held = holds(useKeptLists(), copy.videoId);
   return (
-    // A <div>: the dialog inside may not sit in a <p>
-    <div className="flex items-center gap-3 text-sm">
-      <span>
-        {copy.stored === copy.size
-          ? t("music.keptKind", { kind: copy.kind, size: formatBytes(format, copy.stored) })
-          : t("music.keptPartly", {
-              kind: copy.kind,
-              share: copy.size ? copy.stored / copy.size : 0,
-            })}
-      </span>
-      {!held && (
-        <AppButton
-          type="button"
-          aria-label={t("music.removeFromDevice", { title: copy.title, kind: copy.kind })}
-          onClick={() => {
-            setAsking(true);
+    <span className="block">
+      {copies
+        .map((copy) =>
+          copy.stored === copy.size
+            ? t("music.keptKind", { kind: copy.kind, size: formatBytes(format, copy.stored) })
+            : t("music.keptPartly", {
+                kind: copy.kind,
+                share: copy.size ? copy.stored / copy.size : 0,
+              }),
+        )
+        .join(" · ")}
+    </span>
+  );
+};
+
+/** Deletes every copy of the video from the phone, after asking. */
+const DeleteButton = ({ video }: { video: OnDevice }) => {
+  const t = useTranslations();
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <AppButton
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={t("music.removeFromDevice", { title: video.title })}
+        onClick={() => {
+          setAsking(true);
+        }}
+        className="text-muted-foreground"
+      >
+        <Trash2 aria-hidden="true" />
+      </AppButton>
+      {asking && (
+        <AppConfirm
+          open
+          onClose={() => {
+            setAsking(false);
           }}
-          variant="ghost"
-          className="text-muted-foreground underline"
-        >
-          {t("music.remove")}
-        </AppButton>
+          onConfirm={() => {
+            toastWhen(
+              Promise.all(video.copies.map((copy) => removeLocalCopy(copy))),
+              t("toast.removedFromDevice"),
+              t("toast.failed"),
+            );
+          }}
+          title={t("music.removeFromDeviceTitle", { title: video.title })}
+          text={t("music.removeFromDeviceText")}
+          confirmLabel={t("music.delete")}
+          cancelLabel={t("nav.cancel")}
+        />
       )}
-      <AppConfirm
-        open={asking}
-        onClose={() => {
-          setAsking(false);
-        }}
-        onConfirm={() => {
-          toastWhen(removeLocalCopy(copy), t("toast.removedFromDevice"), t("toast.failed"));
-        }}
-        title={t("music.removeFromDeviceTitle", { title: copy.title })}
-        text={t("music.removeFromDeviceText", { kind: copy.kind })}
-        confirmLabel={t("music.delete")}
-        cancelLabel={t("nav.cancel")}
-      />
-    </div>
+    </>
   );
 };
 
 /**
- * The Local Copies on this phone, one card per video, each copy with its size (or how far it
- * is) and a delete button. A finished one plays from `list` if given (Offline: LOCAL_LIST,
- * Autoplay through them all), else alone.
+ * Videos on the phone as rows: channel and copies under the title, and a delete button unless a
+ * Kept List holds the video (only stopping that list deletes it, ADR 0026).
+ */
+const CopyRows = ({ videos, listId }: { videos: OnDevice[]; listId?: string | undefined }) => {
+  const keptLists = useKeptLists();
+  return (
+    <PlaylistVideos
+      videos={videos}
+      {...(listId ? { listId } : {})}
+      detail={(video) => (
+        <>
+          {video.author}
+          <CopyLine copies={video.copies} />
+        </>
+      )}
+      action={(video) => !holds(keptLists, video.videoId) && <DeleteButton video={video} />}
+    />
+  );
+};
+
+/** One row per video, from its copies; the first copy names it. */
+const byVideo = (copies: LocalCopy[], videoIds: string[]) =>
+  videoIds.map((videoId): OnDevice => {
+    const kinds = copies.filter((copy) => copy.videoId === videoId);
+    const { title, author, lengthSeconds } = kinds[0] as LocalCopy;
+    return { videoId, title, author, lengthSeconds, copies: kinds };
+  });
+
+/**
+ * The Local Copies on this phone. The finished ones come first, in Autoplay's order, each playing
+ * from `list` if given (Offline: LOCAL_LIST, Autoplay through them all); those still coming play
+ * alone.
  */
 export const OnDevicePanel = ({ list }: { list?: string }) => {
   const t = useTranslations();
   const { copies } = useLocalCopies();
 
-  if (!copies) return <VideoGridSkeleton />;
-  // The finished ones in the order Autoplay goes through them, then those still coming
-  const playable = new Set(localVideos(copies).map((copy) => copy.videoId));
-  const videos = [...new Set([...playable, ...copies.map((copy) => copy.videoId)])];
+  if (!copies) return <ListSkeleton />;
+  const ready = [...new Set(localVideos(copies).map((copy) => copy.videoId))];
+  const coming = [...new Set(copies.map((copy) => copy.videoId))].filter(
+    (videoId) => !ready.includes(videoId),
+  );
   return (
     <>
       <StorageLine count={copies.length} />
       {copies.length === 0 ? (
         <p>{t("music.onDeviceEmpty")}</p>
       ) : (
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {videos.map((videoId) => {
-            const kinds = copies.filter((copy) => copy.videoId === videoId);
-            const [first] = kinds as [LocalCopy, ...LocalCopy[]];
-            return (
-              <li key={videoId} className="grid content-start gap-2">
-                <VideoCard
-                  video={{
-                    ...first,
-                    type: "video",
-                    published: 0,
-                    thumbnail: `${ROUTES.musicStream}/vi/${videoId}/mqdefault.jpg`,
-                  }}
-                  detail={first.author}
-                  list={playable.has(videoId) ? list : undefined}
-                />
-                {kinds.map((copy) => (
-                  <CopyLine key={copy.kind} copy={copy} />
-                ))}
-              </li>
-            );
-          })}
-        </ul>
+        <div className="grid gap-2">
+          {ready.length > 0 && <CopyRows videos={byVideo(copies, ready)} listId={list} />}
+          {coming.length > 0 && <CopyRows videos={byVideo(copies, coming)} />}
+        </div>
       )}
     </>
   );

@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/track-list";
 
 /**
- * audiocn's track list (ADR 0010). Its equaliser is labelled in English: wrap it in
- * aria-hidden, the current row's aria-current already says which one plays.
+ * audiocn's track list (ADR 0010). Its own equaliser (a row's `playing`) is labelled in English,
+ * so rows mark the Playing video with AppPlayingIcon instead; aria-current says which one plays.
  */
 export const AppTrackList = TrackList;
 

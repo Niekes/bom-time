@@ -1,6 +1,6 @@
 # 0019 — Favourites, a flat Library, and Local Copies only of whole lists
 
-- Status: accepted; Kept Lists follow YouTube since [ADR 0026](0026-kept-lists-follow-youtube.md); the server builds no file since [ADR 0027](0027-local-copies-from-the-stream-route.md)
+- Status: accepted; Kept Lists follow YouTube since [ADR 0026](0026-kept-lists-follow-youtube.md); the server builds no file since [ADR 0027](0027-local-copies-from-the-stream-route.md); the heart is only on the Playing View since 2026-12-10 (from the owner), the favourites list has none
 - Date: 2026-12-07
 
 ## Context

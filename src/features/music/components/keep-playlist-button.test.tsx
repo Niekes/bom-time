@@ -48,6 +48,12 @@ const kept = (videoId: string) => ({
   stored: 5,
   size: 5,
 });
+// The status pill: the count while copying, or that all is on the phone
+const badge = () => {
+  const found = document.querySelector(".k-badge");
+  if (!found) throw new Error("no badge");
+  return found;
+};
 const show = (videos = VIDEOS) =>
   render(
     <>
@@ -103,7 +109,7 @@ describe("KeepPlaylistButton", () => {
     });
   });
 
-  it("counts the videos a Kept List has while it runs, and says when all are there", () => {
+  it("counts the videos a Kept List has on a badge while it runs, and badges it once all are there", () => {
     local.state = {
       copies: [kept("dQw4w9WgXcQ")],
       running: new Set(["oHg5SJYRHA0-audio"]),
@@ -111,14 +117,14 @@ describe("KeepPlaylistButton", () => {
     };
     lists.kept = true;
     const { rerender } = show();
-    const button = screen.getByRole<HTMLButtonElement>("button", {
-      name: "Wird aufs Gerät geladen … 1 von 2",
-    });
-    expect(button.disabled).toBe(true);
+    expect(screen.getByText("1 von 2").closest(".k-badge")).toBe(badge());
+    // Screen readers hear what the count is of
+    expect(screen.getByText("Wird aufs Gerät geladen … 1 von 2").closest(".k-badge")).toBe(badge());
+    expect(screen.queryByRole("button", { name: "Alle aufs Gerät" })).toBeNull();
 
     local.state = { ...local.state, copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")] };
     rerender(<KeepPlaylistButton listId="PL1" videos={VIDEOS} />);
-    expect(screen.getByText("Alles ist auf dem Gerät", { selector: "p" })).toBeTruthy();
+    expect(badge().textContent).toBe("Auf dem Gerät");
   });
 });
 
@@ -225,7 +231,7 @@ describe("KeepPlaylistButton: done and stopped", () => {
     lists.kept = true;
     show();
 
-    expect(screen.getByText("Alles ist auf dem Gerät", { selector: "p" })).toBeTruthy();
+    expect(badge().textContent).toBe("Auf dem Gerät");
     expect(screen.getByText("1 Video ist nicht verfügbar und bleibt weg.")).toBeTruthy();
   });
 

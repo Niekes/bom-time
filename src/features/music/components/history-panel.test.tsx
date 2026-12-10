@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 describe("HistoryPanel", () => {
-  it("lists the videos newest first, with how far the user got", async () => {
+  it("lists the videos newest first, each playing alone from the start, with when it was watched", async () => {
     fetchMock.mockReturnValueOnce(
       answer([entry("dQw4w9WgXcQ", "Never Gonna Give You Up"), entry("aaaaaaaaaaa", "Older")]),
     );
@@ -55,8 +55,12 @@ describe("HistoryPanel", () => {
       "/music/watch/aaaaaaaaaaa",
     ]);
     expect(fetchMock).toHaveBeenCalledWith("/api/music/progress", undefined);
-    expect(screen.getAllByText("25 % angesehen")).toHaveLength(2);
+    // No bar of how far: every video starts at 0:00
+    expect(screen.queryByText(/% angesehen/)).toBeNull();
     expect(screen.getAllByText(/^Rick Astley · angesehen/)).toHaveLength(2);
+    expect(screen.getAllByRole("listitem")[0]?.textContent).toMatch(
+      /^Never Gonna Give You Up.*3:32$/,
+    );
   });
 
   it("removes an entry after asking, says so, and shows the list without it", async () => {

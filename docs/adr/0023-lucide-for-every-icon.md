@@ -1,6 +1,6 @@
 # 0023 — Lucide for every icon
 
-- Status: accepted
+- Status: accepted; the mark of the **Playing** video is lucide-animated's audio lines since 2026-12-10, vendored in `src/components/ui/` ([ADR 0010](0010-audiocn-player-on-base-ui.md))
 - Date: 2026-12-08
 
 ## Context

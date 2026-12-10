@@ -23,6 +23,8 @@ type Props = {
   /** This video's details, or until they arrive the last video's from the same list */
   data: PlayingData | null;
   actions: Playing;
+  /** Told whether the sound plays, so lists can show it (usePlayingVideo) */
+  onSound: (sounding: boolean) => void;
 };
 
 const idOf = (data: PlayingData) => (data.ok ? data.video.videoId : data.videoId);
@@ -114,13 +116,16 @@ const barText = (details: PlayingData | null) => {
  * One video as Playing: its player in the full view, the mini bar, and the list it plays
  * from with Autoplay, previous and next, and Shuffle.
  */
-export const PlayingSession = ({ videoId, data, actions }: Props) => {
+export const PlayingSession = ({ videoId, data, actions, onSound }: Props) => {
   const t = useTranslations();
   const { play, open, setOpen } = actions;
   const { details, list, queue, onSkip } = useSessionQueue(videoId, data, play);
   const [element, setElement] = useState<HTMLVideoElement | null>(null);
   const [loading, setLoading] = useState(false);
   const controller = useMediaController(element, loading);
+  useEffect(() => {
+    onSound(controller.playing);
+  }, [onSound, controller.playing]);
   const bar = barText(details);
   return (
     <>

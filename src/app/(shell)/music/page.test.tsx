@@ -12,9 +12,6 @@ const { mockGetUser, mockHasKey } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
 vi.mock("@/features/weather/server/weather", () => ({ hasWeatherKey: mockHasKey }));
-vi.mock("@/features/music/components/recently-played", () => ({
-  RecentlyPlayed: () => <div data-testid="recent" />,
-}));
 vi.mock("@/features/weather/components/weather-panel", () => ({
   WeatherPanel: ({ hasKey }: { hasKey: boolean }) => (
     <div data-testid="weather">{String(hasKey)}</div>
@@ -30,14 +27,14 @@ beforeEach(() => {
 });
 
 describe("MusicPage", () => {
-  it("shows the Weather, then what the user played last, under the Start title, without the Favourites", async () => {
+  it("shows only the Weather under the Start title: the Favourites and history live in the Library", async () => {
     const { container } = render(await MusicPage(), { wrapper: IntlWrapper });
 
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Start"]);
     const order = [...container.querySelectorAll("[data-testid]")].map((el) =>
       el.getAttribute("data-testid"),
     );
-    expect(order).toEqual(["weather", "recent"]);
+    expect(order).toEqual(["weather"]);
     expect(screen.getByTestId("weather").textContent).toBe("true");
     expect(mockHasKey).toHaveBeenCalledWith("u1");
   });

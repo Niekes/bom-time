@@ -45,6 +45,9 @@ vi.mock("@/features/music/components/music-player", async () => {
     },
   };
 });
+// What usePlayingVideo tells the lists: the video of the session rendered
+const { now } = vi.hoisted(() => ({ now: { videoId: null as string | null, sounding: false } }));
+vi.mock("@/features/music/hooks/use-playing-video", () => ({ usePlayingVideo: () => now }));
 vi.mock("@/features/music/components/save-video-button", () => ({
   SaveVideoButton: () => <button type="button">Herz</button>,
 }));
@@ -87,17 +90,21 @@ const WL: PlaybackList = {
 const play = vi.fn<(videoId: string, list: string | null) => void>();
 const setOpen = vi.fn<(open: boolean) => void>();
 const stop = vi.fn<() => void>();
-const session = (data: PlayingData, open = false) =>
-  render(
+const onSound = vi.fn<(sounding: boolean) => void>();
+const session = (data: PlayingData, open = false) => {
+  now.videoId = data.ok ? data.video.videoId : data.videoId;
+  return render(
     <PlayingSession
-      videoId={data.ok ? data.video.videoId : data.videoId}
+      videoId={now.videoId}
       data={data}
+      onSound={onSound}
       actions={{ play, stop, open, setOpen }}
     />,
     {
       wrapper: IntlWrapper,
     },
   );
+};
 
 afterEach(() => {
   cleanup();
@@ -170,6 +177,7 @@ describe("PlayingSession: videos that cannot play", () => {
       <PlayingSession
         videoId="b"
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
+        onSound={onSound}
         actions={{ play, stop, open: false, setOpen }}
       />,
     );
@@ -184,6 +192,7 @@ describe("PlayingSession: videos that cannot play", () => {
       <PlayingSession
         videoId="b"
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
+        onSound={onSound}
         actions={{ play, stop, open: false, setOpen }}
       />,
     );
@@ -211,7 +220,12 @@ describe("PlayingSession: videos that cannot play", () => {
 
 const loading = (videoId: string, data: PlayingData | null) =>
   render(
-    <PlayingSession videoId={videoId} data={data} actions={{ play, stop, open: false, setOpen }} />,
+    <PlayingSession
+      videoId={videoId}
+      data={data}
+      onSound={onSound}
+      actions={{ play, stop, open: false, setOpen }}
+    />,
     { wrapper: IntlWrapper },
   );
 
@@ -239,6 +253,7 @@ describe("PlayingSession: before the details arrive", () => {
       <PlayingSession
         videoId="a"
         data={{ ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: playlist("PL-0") }}
+        onSound={onSound}
         actions={{ play, stop, open: true, setOpen }}
       />,
     );
@@ -328,6 +343,7 @@ describe("PlayingSession: playing", () => {
       <PlayingSession
         videoId="b"
         data={{ ok: true, video: VIDEO, segments: [], list: null }}
+        onSound={onSound}
         actions={{ play, stop, open: false, setOpen }}
       />,
     );

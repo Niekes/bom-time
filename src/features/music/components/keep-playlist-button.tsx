@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
+import { AppBadge } from "@/components/app-badge";
 import { AppButton } from "@/components/app-button";
 import { AppConfirm } from "@/components/app-confirm";
 import {
@@ -117,33 +118,38 @@ const KeepControls = ({ listId, metas, copies, local }: ControlsProps) => {
   const kept = useIsKept(listId);
   const status = statusOf(metas, copies, local, kept === true);
   const total = metas.length;
-  const { whole } = status;
+  const { whole, busy } = status;
+  // All there: a stopped list wholly on the phone (another Kept List holds its videos) is kept by a tap
+  const done = whole && kept !== false;
   // A list already wholly on the phone (kept before Kept Lists) becomes one (ADR 0026)
   useEffect(() => {
     if (whole && kept === false) void adoptList(listId, metas);
   }, [whole, kept, listId, metas]);
   return (
     <>
-      {/* A stopped list wholly on the phone (another Kept List holds its videos) is kept by a tap */}
-      {whole && kept !== false ? (
-        <p className="text-sm text-muted-foreground">{t("music.playlistKept")}</p>
-      ) : (
+      {done && <AppBadge>{t("music.playlistKept")}</AppBadge>}
+      {!done && busy && (
+        <AppBadge muted>
+          <span aria-hidden="true">{t("music.keepingCount", { kept: status.kept, total })}</span>
+          <span className="sr-only">
+            {t("music.keepingPlaylist", { kept: status.kept, total })}
+          </span>
+        </AppBadge>
+      )}
+      {!done && !busy && (
         <AppButton
           type="button"
-          disabled={status.busy}
           onClick={() => {
             // A failure also says why below the button (KeepNotes)
             void keepList(listId, metas)
               .then(() => whenKept(metas))
-              .then((done) => {
-                showToast(t(done ? "toast.kept" : "toast.failed"));
+              .then((copied) => {
+                showToast(t(copied ? "toast.kept" : "toast.failed"));
               });
           }}
           variant="outline"
         >
-          {status.busy
-            ? t("music.keepingPlaylist", { kept: status.kept, total })
-            : t("music.keepPlaylist")}
+          {t("music.keepPlaylist")}
         </AppButton>
       )}
       {kept === true && <StopKeepingButton listId={listId} />}
