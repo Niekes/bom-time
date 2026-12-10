@@ -13,6 +13,7 @@ import { useSkipSegments } from "@/features/music/hooks/use-skip-segments";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
 import { videoThumbnail } from "@/features/music/utils/paths";
+import { withoutStatedLength } from "@/features/music/utils/stated-length";
 
 /** Up Next's whole sound on its way into memory (glossary: Pre-load), and how to stop it. */
 type SoundAhead = { videoId: string; sound: Promise<Blob | null>; stop: AbortController };
@@ -81,12 +82,15 @@ const fileOf = async (videoId: string, signal: AbortSignal) => {
   markPlaying(copy ? videoId : null);
   if (copy) {
     ahead?.stop.abort();
-    return { file: new Blob([copy.file], { type: copy.type }), local: true };
+    return {
+      file: await withoutStatedLength(new Blob([copy.file], { type: copy.type })),
+      local: true,
+    };
   }
   const sound = await (ahead
     ? ahead.sound.catch(() => fetchWholeSound(videoId, signal))
     : fetchWholeSound(videoId, signal));
-  return sound && { file: sound, local: false };
+  return sound && { file: await withoutStatedLength(sound), local: false };
 };
 
 // shortcut: loading and copying a Kept List share the home upload, playing gets no priority; pause

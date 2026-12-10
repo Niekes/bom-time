@@ -60,3 +60,9 @@ feel: every song plays to its end, and the next one starts at once.
 - Skipping often costs up to one file of data per skip.
 - Copying a **Kept List** and playing share the home upload; playing gets no
   priority until that shows.
+- Apple's player reads twice the length from the header of YouTube's sound
+  streams, which are fragmented MP4, and plays silence for the second half
+  (#121; on macOS 213 s → 426 s, 360 s → 719 s). Under shaka the length came
+  from the manifest. Before a file plays, the app clears the three lengths in it (`mvhd`,
+  `tkhd`, `mdhd`), and the player adds up the fragments instead. This applies
+  to a Local Copy as well, at play time, so no copy is made again.
