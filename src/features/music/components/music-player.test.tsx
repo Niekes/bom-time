@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { MusicPlayer } from "@/features/music/components/music-player";
 import type { Video } from "@/features/music/types/video";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
+import { bytesOf, SONG_LENGTH, soundFile } from "@/features/music/utils/test-sound-file";
 
 // Each video's whole sound, as the stream route would send it (ADR 0028); a test may hold one back
 const { fetchWholeSound } = vi.hoisted(() => ({
@@ -775,6 +776,33 @@ describe("MusicPlayer: Local Copy", () => {
     expect(screen.queryByText("Spielt vom Gerät")).toBeNull();
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:copy");
     expect(marked.videoId).toBeNull();
+  });
+});
+
+// What the <video> was handed last
+const played = () => createObjectURL.mock.lastCall?.[0] ?? new Blob();
+const cleared = () => bytesOf(soundFile({ length: 0 }));
+
+describe("MusicPlayer: the stated length", () => {
+  it("plays the sound with the length it states cleared, from its whole sound and from its Local Copy", async () => {
+    fetchWholeSound.mockResolvedValueOnce(soundFile({ length: SONG_LENGTH }));
+    const { rerender } = render(<MusicPlayer videoId={ID} video={meta()} segments={[]} />, {
+      wrapper: IntlWrapper,
+    });
+
+    await waitFor(() => {
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+    });
+    expect(await bytesOf(played())).toEqual(await cleared());
+
+    const copy = new File([soundFile({ length: SONG_LENGTH })], "copy");
+    playableCopy.mockResolvedValueOnce({ file: copy, type: "audio/mp4" });
+    rerender(<MusicPlayer videoId={NEXT.videoId} video={NEXT} segments={[]} />);
+
+    await waitFor(() => {
+      expect(createObjectURL).toHaveBeenCalledTimes(2);
+    });
+    expect(await bytesOf(played())).toEqual(await cleared());
   });
 });
 
