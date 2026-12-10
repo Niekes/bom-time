@@ -77,7 +77,8 @@
 - **Tests**: colocate `*.test.ts(x)` next to the code. Component tests start
   with `// @vitest-environment jsdom`. See [quality.md](quality.md).
 - **Icons** ([ADR 0023](adr/0023-lucide-for-every-icon.md)): import them from
-  `lucide-react`; lint fails on a raw `<svg>`.
+  `lucide-react`; lint fails on a raw `<svg>`. The one exception is the mark of
+  the **Playing** video, lucide-animated's audio lines: use `AppPlayingIcon`.
 - **Pointer cursor**: set once in `src/app/globals.css` for real buttons. Make
   clickable things real `<a>`/`<button>`; lint bans `onClick` on
   non-interactive elements.

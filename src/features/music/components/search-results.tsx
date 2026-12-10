@@ -11,8 +11,6 @@ import { watchPath } from "@/features/music/utils/paths";
 
 type VideoCardProps = {
   video: SearchVideo;
-  /** The line under the title; channel and upload date by default */
-  detail?: string;
   /** The list the video plays from, with Autoplay */
   list?: string | undefined;
 };
@@ -23,7 +21,7 @@ const PendingCover = () => {
   return pending ? <span className="absolute inset-0 animate-pulse bg-background/60" /> : null;
 };
 
-export const VideoCard = ({ video, detail, list }: VideoCardProps) => {
+export const VideoCard = ({ video, list }: VideoCardProps) => {
   const format = useFormatter();
   return (
     <Link href={watchPath(video.videoId, list)} className="group grid gap-2">
@@ -44,8 +42,7 @@ export const VideoCard = ({ video, detail, list }: VideoCardProps) => {
       </div>
       <span className="line-clamp-2 font-medium group-hover:underline">{video.title}</span>
       <span className="text-sm text-muted-foreground">
-        {detail ??
-          [video.author, format.relativeTime(new Date(video.published * 1000))].join(" · ")}
+        {[video.author, format.relativeTime(new Date(video.published * 1000))].join(" · ")}
       </span>
     </Link>
   );

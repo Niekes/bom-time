@@ -14,13 +14,13 @@ stubDialog();
 
 const local = vi.hoisted(() => ({
   state: { copies: null, running: new Set(), problems: new Map() } as LocalCopies,
-  removeLocalCopy: vi.fn<(copy: unknown) => Promise<void>>(() => Promise.resolve()),
+  removeCopiesOf: vi.fn<(videoId: string) => Promise<void>>(() => Promise.resolve()),
   useResumeLocalCopies: vi.fn<() => void>(),
   useWakeLockWhileCopying: vi.fn<() => void>(),
 }));
 vi.mock("@/features/music/hooks/use-local-copies", () => ({
   useLocalCopies: () => local.state,
-  removeLocalCopy: local.removeLocalCopy,
+  removeCopiesOf: local.removeCopiesOf,
   useResumeLocalCopies: local.useResumeLocalCopies,
   useWakeLockWhileCopying: local.useWakeLockWhileCopying,
 }));
@@ -81,10 +81,10 @@ describe("OnDevicePanel", () => {
     fireEvent.click(
       screen.getAllByRole("button", { name: "„Song“ vom Gerät löschen" })[0] as HTMLElement,
     );
-    expect(local.removeLocalCopy).not.toHaveBeenCalled();
+    expect(local.removeCopiesOf).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
-    expect(local.removeLocalCopy).toHaveBeenCalledWith(FINISHED);
-    expect(local.removeLocalCopy).toHaveBeenCalledWith(audio);
+    // Every kind of the video's copies, as stopping a Kept List deletes them
+    expect(local.removeCopiesOf).toHaveBeenCalledExactlyOnceWith("dQw4w9WgXcQ");
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toBe("Vom Gerät gelöscht");
     });
@@ -118,7 +118,7 @@ describe("OnDevicePanel", () => {
 describe("OnDevicePanel, when deleting fails", () => {
   it("says so when a copy cannot be deleted", async () => {
     estimate.mockReturnValue(new Promise(() => {}));
-    local.removeLocalCopy.mockRejectedValueOnce(new Error("no storage"));
+    local.removeCopiesOf.mockRejectedValueOnce(new Error("no storage"));
     show([FINISHED]);
 
     fireEvent.click(screen.getByRole("button", { name: "„Song“ vom Gerät löschen" }));

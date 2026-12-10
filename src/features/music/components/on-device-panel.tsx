@@ -11,7 +11,7 @@ import { type LocalCopy, localVideos } from "@/features/music/api/local-copy-sto
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { ListSkeleton } from "@/features/music/components/skeletons";
 import { holds, useKeptLists } from "@/features/music/hooks/kept-lists";
-import { removeLocalCopy, useLocalCopies } from "@/features/music/hooks/use-local-copies";
+import { removeCopiesOf, useLocalCopies } from "@/features/music/hooks/use-local-copies";
 import type { PlaylistVideo } from "@/features/music/types/playlist";
 import { formatBytes } from "@/features/music/utils/bytes";
 import { queryKeys } from "@/lib/query-keys";
@@ -45,7 +45,8 @@ const CopyLine = ({ copies }: { copies: LocalCopy[] }) => {
   const t = useTranslations();
   const format = useFormatter();
   return (
-    <span className="block">
+    // Its own line, wrapping, though the description it sits in is cut to one
+    <span className="block whitespace-normal">
       {copies
         .map((copy) =>
           copy.stored === copy.size
@@ -86,7 +87,7 @@ const DeleteButton = ({ video }: { video: OnDevice }) => {
           }}
           onConfirm={() => {
             toastWhen(
-              Promise.all(video.copies.map((copy) => removeLocalCopy(copy))),
+              removeCopiesOf(video.videoId),
               t("toast.removedFromDevice"),
               t("toast.failed"),
             );
@@ -123,8 +124,8 @@ const CopyRows = ({ videos, listId }: { videos: OnDevice[]; listId?: string | un
 };
 
 /** One row per video, from its copies; the first copy names it. */
-const byVideo = (copies: LocalCopy[], videoIds: string[]) =>
-  videoIds.map((videoId): OnDevice => {
+const byVideo = (copies: LocalCopy[], videoIds: Set<string>) =>
+  [...videoIds].map((videoId): OnDevice => {
     const kinds = copies.filter((copy) => copy.videoId === videoId);
     const { title, author, lengthSeconds } = kinds[0] as LocalCopy;
     return { videoId, title, author, lengthSeconds, copies: kinds };
@@ -140,10 +141,8 @@ export const OnDevicePanel = ({ list }: { list?: string }) => {
   const { copies } = useLocalCopies();
 
   if (!copies) return <ListSkeleton />;
-  const ready = [...new Set(localVideos(copies).map((copy) => copy.videoId))];
-  const coming = [...new Set(copies.map((copy) => copy.videoId))].filter(
-    (videoId) => !ready.includes(videoId),
-  );
+  const ready = new Set(localVideos(copies).map((copy) => copy.videoId));
+  const coming = new Set(copies.map((copy) => copy.videoId).filter((id) => !ready.has(id)));
   return (
     <>
       <StorageLine count={copies.length} />
@@ -151,8 +150,8 @@ export const OnDevicePanel = ({ list }: { list?: string }) => {
         <p>{t("music.onDeviceEmpty")}</p>
       ) : (
         <div className="grid gap-2">
-          {ready.length > 0 && <CopyRows videos={byVideo(copies, ready)} listId={list} />}
-          {coming.length > 0 && <CopyRows videos={byVideo(copies, coming)} />}
+          {ready.size > 0 && <CopyRows videos={byVideo(copies, ready)} listId={list} />}
+          {coming.size > 0 && <CopyRows videos={byVideo(copies, coming)} />}
         </div>
       )}
     </>
