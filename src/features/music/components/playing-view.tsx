@@ -13,7 +13,6 @@ import {
   AppAudioPlayerTime,
 } from "@/components/app-audio-player";
 import { AppButton } from "@/components/app-button";
-import { AppCard } from "@/components/app-card";
 import { AppSkeleton } from "@/components/app-skeleton";
 import { ROUTES } from "@/const/routes";
 import { Cover } from "@/features/music/components/cover";
@@ -183,8 +182,8 @@ const listName = (id: string) => (id === LOCAL_LIST ? "nav.onDevice" : "music.sa
 
 /**
  * The Playing View (ADR 0010): a glow of the Cover behind the large round Cover, title and channel,
- * audiocn's seek bar, times and controls without its card; then the list it plays from in a card,
- * in the order it plays, and the description. What needs the video's details shows once they are in.
+ * audiocn's seek bar, times and controls without its card; then the list it plays from as a plain
+ * track list, as on the Playlist page, in the order it plays, and the description. What needs the video's details shows once they are in.
  */
 export const PlayingView = ({ list, order, ...props }: Props) => {
   const t = useTranslations();
@@ -195,10 +194,8 @@ export const PlayingView = ({ list, order, ...props }: Props) => {
       <Player {...props} />
       {list && (
         <section className="mt-6">
-          <AppCard>
-            <h3 className="mb-2 font-medium">{list.title ?? t(listName(list.id))}</h3>
-            <PlaylistVideos videos={list.videos} listId={list.id} order={order} />
-          </AppCard>
+          <h3 className="mb-2 font-medium">{list.title ?? t(listName(list.id))}</h3>
+          <PlaylistVideos videos={list.videos} listId={list.id} order={order} />
         </section>
       )}
       {video && !local && <VideoActions video={video} />}
