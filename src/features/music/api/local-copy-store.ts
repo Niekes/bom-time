@@ -150,7 +150,6 @@ export const localPlaying = async (
       author: copy.author,
       authorId: copy.authorId ?? "",
       authorThumbnail: null,
-      description: "",
       lengthSeconds: copy.lengthSeconds,
       published: 0,
       viewCount: 0,

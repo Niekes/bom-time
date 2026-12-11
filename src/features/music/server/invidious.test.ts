@@ -11,7 +11,6 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 const VIDEO = {
   videoId: "dQw4w9WgXcQ",
   title: "Never Gonna Give You Up",
-  description: "The official video",
   author: "Rick Astley",
   authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
   lengthSeconds: 212,
@@ -32,6 +31,7 @@ describe("getVideo", () => {
     fetchMock.mockResolvedValue(
       json({
         ...VIDEO,
+        description: "The official video",
         authorThumbnails: [
           { url: "https://yt3.ggpht.com/abc=s48-c-k", width: 48 },
           { url: "https://yt3.ggpht.com/abc=s176-c-k", width: 176 },
@@ -48,6 +48,8 @@ describe("getVideo", () => {
       expect.stringMatching(/^http:\/\/invidious:3000\/api\/v1\/videos\/dQw4w9WgXcQ\?fields=/),
       { next: { revalidate: 3600 } },
     );
+    // Music shows no video description, so it does not ask for one
+    expect(fetchMock.mock.calls[0]?.[0]).not.toContain("description");
   });
 
   it("does not ask Invidious about an id that cannot be a video", async () => {

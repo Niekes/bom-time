@@ -54,7 +54,6 @@ const ID = "dQw4w9WgXcQ";
 const meta = (): Video => ({
   videoId: ID,
   title: "Never Gonna Give You Up",
-  description: "",
   author: "Rick Astley",
   authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
   authorThumbnail: null,

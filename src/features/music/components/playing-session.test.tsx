@@ -55,7 +55,6 @@ vi.mock("@/features/music/components/save-video-button", () => ({
 const VIDEO = {
   videoId: "b",
   title: "Never Gonna Give You Up",
-  description: "",
   author: "Rick Astley",
   authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
   authorThumbnail: null,
@@ -90,8 +89,9 @@ const play = vi.fn<(videoId: string, list: string | null) => void>();
 const setOpen = vi.fn<(open: boolean) => void>();
 const stop = vi.fn<() => void>();
 const onSound = vi.fn<(sounding: boolean) => void>();
-const session = (data: PlayingData, open = false) => {
-  now.videoId = data.ok ? data.video.videoId : data.videoId;
+// Plays the data's video, or `videoId` while that one's details load (data the video before's)
+const session = (data: PlayingData, open = false, videoId?: string) => {
+  now.videoId = videoId ?? (data.ok ? data.video.videoId : data.videoId);
   return render(
     <PlayingSession
       videoId={now.videoId}
@@ -126,15 +126,6 @@ describe("PlayingSession", () => {
     expect(setOpen).toHaveBeenCalledWith(true);
   });
 
-  it("starts a Playlist Search with the video's title", () => {
-    session({ ok: true, video: VIDEO, segments: [], list: null });
-
-    const link = screen.getByRole("link", { name: "Playlists mit diesem Video", hidden: true });
-    expect(link.getAttribute("href")).toBe(
-      "/music/search?search=Never+Gonna+Give+You+Up&type=playlist",
-    );
-  });
-
   it("plays a video alone: no next, and nothing after it ends", () => {
     session({ ok: true, video: VIDEO, segments: [], list: null });
 
@@ -166,6 +157,50 @@ describe("PlayingSession", () => {
 
     expect(player.onSkip?.(1)).toBe(false);
     expect(play).not.toHaveBeenCalled();
+  });
+});
+
+// Whether the first element comes before the second in the page
+const isBefore = (first: Element, second: Element) =>
+  Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+// What stands between the player and the list named so; null when nothing does
+const between = (name: string) => {
+  const list = screen.getByRole("heading", { name, hidden: true }).closest("section");
+  const before = list?.previousElementSibling ?? null;
+  return before?.getAttribute("data-slot") === "audio-player" ? null : before;
+};
+
+describe("PlayingSession: Playlist Search", () => {
+  it("starts one with the video's title", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: null });
+
+    const link = screen.getByRole("link", { name: "Playlists mit diesem Video", hidden: true });
+    expect(link.getAttribute("href")).toBe(
+      "/music/search?search=Never+Gonna+Give+You+Up&type=playlist",
+    );
+  });
+
+  it("stands above the list the video plays from", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: WL });
+
+    const link = screen.getByRole("link", { name: "Playlists mit diesem Video", hidden: true });
+    const first = screen.getAllByRole("listitem", { hidden: true })[0] as Element;
+    expect(isBefore(link, first)).toBe(true);
+  });
+
+  it("holds its place above the list while the next video's details load", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: WL }, true, "c");
+
+    expect(screen.queryByRole("link", { name: /Playlists/, hidden: true })).toBeNull();
+    expect(between("Favoriten")?.firstElementChild?.getAttribute("data-slot")).toBe("skeleton");
+  });
+
+  it("is not there, nor its place, for a Local Copy, also while the next one loads", () => {
+    const local = { ...WL, id: "LOCAL" };
+    session({ ok: true, local: true, video: VIDEO, segments: [], list: local }, true, "c");
+
+    expect(screen.queryByRole("link", { name: /Playlists/, hidden: true })).toBeNull();
+    expect(between("Auf dem Gerät")).toBeNull();
   });
 });
 
