@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { VoiceCommand } from "@/app/(shell)/voice-command";
+import { PlayingProvider } from "@/features/music/components/playing";
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 import { stubDialog } from "@/lib/test-dialog";
 import { showToast } from "@/lib/toast";
@@ -15,8 +16,8 @@ const { speech, play, push, state } = vi.hoisted(() => {
   const callbacks = new Map<string, ((...args: unknown[]) => void)[]>();
   return {
     // The Library as loaded, or not yet, and what is Playing
-    state: { loaded: true, playing: null as string | null },
-    play: vi.fn<(...args: unknown[]) => void>(),
+    state: { loaded: true },
+    play: vi.fn<(...args: unknown[]) => Promise<never>>(() => new Promise<never>(() => undefined)),
     push: vi.fn<(href: string) => void>(),
     speech: {
       callbacks,
@@ -52,10 +53,12 @@ vi.mock("annyang", () => ({
 }));
 vi.mock("@/lib/toast", () => ({ showToast: vi.fn<(text: string) => void>() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/features/music/hooks/use-playing", () => ({ usePlaying: () => ({ play }) }));
-vi.mock("@/features/music/hooks/use-playing-video", () => ({
-  usePlayingVideo: () => ({ videoId: state.playing }),
+// The real Playing, without its player: a Song played asks for what it needs to play
+vi.mock("@/features/music/api/saved-progress", () => ({ fetchPlaying: play }));
+vi.mock("@/features/music/api/local-copy-store", () => ({
+  localPlaying: () => Promise.resolve(null),
 }));
+vi.mock("@/features/music/components/playing-session", () => ({ PlayingSession: () => null }));
 vi.mock("@/features/music/api/use-saved-videos", () => ({
   useSavedVideos: () => ({
     data: state.loaded ? [{ videoId: "v1", title: "Menos é Mais", author: "Grupo" }] : undefined,
@@ -76,7 +79,9 @@ vi.stubGlobal("fetch", fetchMock);
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>
-    <IntlWrapper>{children}</IntlWrapper>
+    <IntlWrapper>
+      <PlayingProvider>{children}</PlayingProvider>
+    </IntlWrapper>
   </QueryClientProvider>
 );
 const say = (sentence: string) => {
@@ -96,7 +101,6 @@ const renderLoaded = async () => {
 
 beforeEach(() => {
   state.loaded = true;
-  state.playing = null;
   fetchMock.mockImplementation(() =>
     Promise.resolve(Response.json([{ slug: "granola", title: "Granola" }])),
   );
@@ -151,16 +155,12 @@ describe("VoiceCommand's mic", () => {
     expect(showToast).toHaveBeenCalledWith("Das Mikrofon geht gerade nicht.");
   });
 
-  it("finds nothing before the Library has loaded, and sits above the Mini Bar while something plays", () => {
+  it("finds nothing before the Library has loaded", () => {
     state.loaded = false;
-    state.playing = "v1";
     const { unmount } = render(<VoiceCommand />, { wrapper });
     say("spiel Menos é Mais");
 
     expect(play).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Sprachbefehl" }).parentElement?.className).toContain(
-      "4.5rem",
-    );
     unmount();
     expect(speech.callbacks.get("result")).toEqual([]);
   });
@@ -170,6 +170,10 @@ describe("VoiceCommand's mic", () => {
     say("spiel Menos é Mais");
 
     expect(play).toHaveBeenCalledWith("v1", null);
+    // Now above the Mini Bar
+    expect(screen.getByRole("button", { name: "Sprachbefehl" }).parentElement?.className).toContain(
+      "4.5rem",
+    );
   });
 });
 
