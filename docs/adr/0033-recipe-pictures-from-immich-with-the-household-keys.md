@@ -19,8 +19,12 @@ address, with both users' keys ([0030](0030-photo-of-the-day-from-both-users-imm
   picture wins.
 - Only the asset ids stored on a recipe are fetched: the route takes a
   recipe's slug, never an asset id.
-- The browser never talks to Immich and never sees a key; it caches the
-  picture privately for a day. Without Immich, with no key that gets it, or
+- The browser never talks to Immich and never sees a key. The picture's
+  address carries the asset id after the slug, so the browser keeps it
+  privately for a year: another picture gets another address. The route
+  ignores that id and still fetches only the one stored on the recipe. A
+  picture edited in Immich keeps its id, so phones may show the old one until
+  their cache lets it go. Without Immich, with no key that gets it, or
   without an id, the recipe shows a placeholder instead of failing.
 
 ## Considered Options

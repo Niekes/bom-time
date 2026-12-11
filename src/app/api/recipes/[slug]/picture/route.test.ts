@@ -28,7 +28,7 @@ describe("GET /api/recipes/[slug]/picture", () => {
 
     expect(await response.text()).toBe("jpeg");
     expect(response.headers.get("content-type")).toBe("image/jpeg");
-    expect(response.headers.get("cache-control")).toBe("private, max-age=86400");
+    expect(response.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
     expect(mockPicture).toHaveBeenLastCalledWith("granola", "preview");
     await get("granola", "?size=original");
     expect(mockPicture).toHaveBeenLastCalledWith("granola", "thumbnail");

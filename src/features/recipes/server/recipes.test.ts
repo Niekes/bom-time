@@ -26,8 +26,8 @@ describe("listRecipes", () => {
     ]);
 
     expect(await listRecipes("pt-BR")).toEqual([
-      { slug: "bolo", title: "Bolo de cenoura", picture: false },
-      { slug: "granola", title: "Granola", picture: true },
+      { slug: "bolo", title: "Bolo de cenoura", pictureAssetId: null },
+      { slug: "granola", title: "Granola", pictureAssetId: "a" },
     ]);
   });
 });
@@ -42,7 +42,7 @@ describe("getRecipe", () => {
     expect(await getRecipe("granola", "pt-BR")).toEqual({
       ...version("Granola"),
       fallback: true,
-      picture: false,
+      pictureAssetId: null,
     });
     expect(await getRecipe("unknown", "de")).toBeNull();
   });

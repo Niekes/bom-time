@@ -13,8 +13,10 @@ export const GET = withUser(
     return new Response(picture.body, {
       headers: {
         "Content-Type": picture.type,
-        // A day: the slug's URL stays when its picture is swapped
-        "Cache-Control": "private, max-age=86400",
+        // A year: the page asks with the asset id in the address, so another picture is another address.
+        // shortcut: a picture edited in Immich keeps its id and stays stale for up to a year; put
+        // Immich's checksum in the address if that bites
+        "Cache-Control": "private, max-age=31536000, immutable",
       },
     });
   }),

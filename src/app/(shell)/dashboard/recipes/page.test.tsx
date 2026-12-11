@@ -19,8 +19,8 @@ const { default: RecipesPage } = await import("@/app/(shell)/dashboard/recipes/p
 describe("RecipesPage", () => {
   it("lists the Recipes in the reader's Language, each opening its recipe", async () => {
     mockList.mockResolvedValue([
-      { slug: "granola", title: "Granola", picture: true },
-      { slug: "bolo", title: "Bolo de cenoura", picture: false },
+      { slug: "granola", title: "Granola", pictureAssetId: "a1" },
+      { slug: "bolo", title: "Bolo de cenoura", pictureAssetId: null },
     ]);
     render(await RecipesPage(), { wrapper: IntlWrapper });
 
@@ -32,7 +32,7 @@ describe("RecipesPage", () => {
       "/dashboard/recipes/bolo",
     ]);
     expect(links[0]?.querySelector("img")?.getAttribute("src")).toMatch(
-      /\/api\/recipes\/granola\/picture\?size=thumbnail$/,
+      /\/api\/recipes\/granola\/picture\?size=thumbnail&v=a1$/,
     );
     expect(links[1]?.querySelector("img")).toBeNull();
   });

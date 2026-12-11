@@ -8,9 +8,10 @@ import { useState } from "react";
 import { ROUTES } from "@/const/routes";
 import type { PictureSize } from "@/features/recipes/api/recipe-input";
 
-// The app's own route already sends Immich's sized picture: nothing for Next to optimise
-const pictureUrl = (slug: string, size: string) =>
-  `${ROUTES.recipesApi}/${slug}/picture?size=${size}`;
+// The app's own route already sends Immich's sized picture: nothing for Next to optimise. The asset
+// id only tells pictures apart, so the browser may keep each for good; the route ignores it
+const pictureUrl = (slug: string, size: string, asset: string) =>
+  `${ROUTES.recipesApi}/${slug}/picture?size=${size}&v=${asset}`;
 
 /**
  * A Recipe's picture from Immich through the app (docs/adr/0033), or a chef's hat without one or
@@ -18,17 +19,17 @@ const pictureUrl = (slug: string, size: string) =>
  */
 export const RecipePicture = ({
   slug,
-  picture,
+  pictureAssetId,
   size,
   className,
 }: {
   slug: string;
-  picture: boolean;
+  pictureAssetId: string | null;
   size: PictureSize;
   className?: string;
 }) => {
   const [failed, setFailed] = useState(false);
-  if (!picture || failed) {
+  if (!pictureAssetId || failed) {
     return (
       <div
         aria-hidden
@@ -40,7 +41,7 @@ export const RecipePicture = ({
   }
   return (
     <Image
-      src={pictureUrl(slug, size)}
+      src={pictureUrl(slug, size, pictureAssetId)}
       alt=""
       unoptimized
       className={cn("object-cover", className)}
