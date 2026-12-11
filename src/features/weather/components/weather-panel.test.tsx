@@ -229,14 +229,15 @@ describe("WeatherPanel when no new reading can be had", () => {
 });
 
 describe("WeatherPanel's Tile", () => {
-  it("fills its whole Tile with the placeholder while the first reading loads", () => {
+  it("is not 4:3, and keeps the room of a Weather for its placeholder while it loads", () => {
     at(0, 0);
     fetchMock.mockReturnValue(new Promise(() => {}));
     render(<WeatherPanel />, { wrapper });
 
     const tile = screen.getByRole("region", { name: "Wetter" }).querySelector(".k-card");
     expect(tile?.getAttribute("aria-busy")).toBe("true");
-    expect(tile?.className).toContain("aspect-4/3");
+    expect(tile?.className).not.toContain("aspect-4/3");
+    expect(tile?.className).toContain("min-h-60");
   });
 
   it("shows nothing Offline", () => {

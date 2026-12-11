@@ -261,9 +261,10 @@ dust) count as fog.
 _Avoid_: description, condition
 
 **Tile**:
-One block on **Home**, such as the **Weather** or the **Photo of the Day**. Every
-tile has the same shape, a little wider than tall (4:3), whether it shows its
-content, is still loading or shows a notice.
+One block on **Home**, such as the **Weather** or the **Photo of the Day**, under
+its name. Tiles have no shape in common: the **Weather**'s is as tall as what it
+shows, the **Photo of the Day**'s a little wider than tall (4:3), whether it
+shows its photo, is still loading or shows a notice.
 _Avoid_: widget, card, panel
 
 **Favourite Photo**:
