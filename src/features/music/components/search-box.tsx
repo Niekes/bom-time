@@ -41,7 +41,9 @@ const SearchField = ({ query, type }: { query: string; type: Type }) => {
   const suggesting = focused && text.length >= MIN_SUGGESTED_LENGTH && text !== query;
   const suggestions = useSuggestions(text, suggesting);
   return (
+    // Clear of the Library's chips above it
     <div
+      className="mt-3"
       onFocus={() => {
         setFocused(true);
       }}
