@@ -131,7 +131,7 @@ describe("PlayingSession", () => {
 
     expect(player.onSkip).toBeUndefined();
     expect(player.nextVideoId).toBeNull();
-    const next = screen.getAllByRole<HTMLButtonElement>("button", { name: "Nächstes Video" });
+    const next = screen.getAllByRole<HTMLButtonElement>("button", { name: "Nächster Song" });
     expect(next.every((button) => button.disabled)).toBe(true);
   });
 
@@ -141,7 +141,7 @@ describe("PlayingSession", () => {
     expect(player.nextVideoId).toBe("c");
 
     // Closed, the full view is hidden: the only next button left is the mini bar's
-    fireEvent.click(screen.getByRole("button", { name: "Nächstes Video" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nächster Song" }));
     expect(play).toHaveBeenLastCalledWith("c", "WL");
     expect(player.onSkip?.(-1)).toBe(true);
     expect(play).toHaveBeenLastCalledWith("a", "WL");
@@ -174,7 +174,7 @@ describe("PlayingSession: Playlist Search", () => {
   it("starts one with the video's title", () => {
     session({ ok: true, video: VIDEO, segments: [], list: null });
 
-    const link = screen.getByRole("link", { name: "Playlists mit diesem Video", hidden: true });
+    const link = screen.getByRole("link", { name: "Playlists mit diesem Song", hidden: true });
     expect(link.getAttribute("href")).toBe(
       "/music/search?search=Never+Gonna+Give+You+Up&type=playlist",
     );
@@ -183,7 +183,7 @@ describe("PlayingSession: Playlist Search", () => {
   it("stands above the list the video plays from", () => {
     session({ ok: true, video: VIDEO, segments: [], list: WL });
 
-    const link = screen.getByRole("link", { name: "Playlists mit diesem Video", hidden: true });
+    const link = screen.getByRole("link", { name: "Playlists mit diesem Song", hidden: true });
     const first = screen.getAllByRole("listitem", { hidden: true })[0] as Element;
     expect(isBefore(link, first)).toBe(true);
   });
@@ -343,9 +343,9 @@ describe("PlayingSession: Shuffle", () => {
     );
     // The full view's buttons; in a browser the open sheet makes the mini bar inert
     const sheet = within(screen.getByRole("dialog"));
-    fireEvent.click(sheet.getByRole("button", { name: "Vorheriges Video" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Vorheriger Song" }));
     expect(play).toHaveBeenLastCalledWith("a", "PL-2");
-    fireEvent.click(sheet.getByRole("button", { name: "Nächstes Video" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Nächster Song" }));
     expect(play).toHaveBeenLastCalledWith("d", "PL-2");
   });
 });

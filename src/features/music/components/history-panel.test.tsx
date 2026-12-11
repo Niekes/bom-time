@@ -56,8 +56,8 @@ describe("HistoryPanel", () => {
     ]);
     expect(fetchMock).toHaveBeenCalledWith("/api/music/progress", undefined);
     // No bar of how far: every video starts at 0:00
-    expect(screen.queryByText(/% angesehen/)).toBeNull();
-    expect(screen.getAllByText(/^Rick Astley · angesehen/)).toHaveLength(2);
+    expect(screen.queryByText(/% gehört/)).toBeNull();
+    expect(screen.getAllByText(/^Rick Astley · gehört/)).toHaveLength(2);
     expect(screen.getAllByRole("listitem")[0]?.textContent).toMatch(
       /^Never Gonna Give You Up.*3:32$/,
     );
@@ -77,7 +77,7 @@ describe("HistoryPanel", () => {
     );
     await confirm("Entfernen");
 
-    expect(await screen.findByText("Hier erscheinen die Videos, die du ansiehst.")).toBeTruthy();
+    expect(await screen.findByText("Hier erscheinen die Songs, die du hörst.")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith("/api/music/progress/dQw4w9WgXcQ", {
       method: "DELETE",
     });

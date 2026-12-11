@@ -128,12 +128,13 @@ describe("ListActions", () => {
     lists.kept = true;
     const { rerender } = show();
     expect(isAboveDeviceButton("Wird aufs Gerät geladen … 1 von 2")).toBe(true);
+    expect(screen.getByText(/^Wird aufs Gerät/).className).toMatch(/motion-safe:animate-pulse/);
     expect(screen.queryByRole("button", { name: "Alle aufs Gerät" })).toBeNull();
 
     local.state = { ...local.state, copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")] };
     rerender(<ListActions listId="PL1" videos={VIDEOS} />);
     // The device button's icon says it is kept
-    expect(screen.queryByText("Auf dem Gerät")).toBeNull();
+    expect(screen.queryByText(/von 2/)).toBeNull();
   });
 
   it("says how far a Kept List got once its copying stopped short, and copies again on a tap", () => {
@@ -143,6 +144,7 @@ describe("ListActions", () => {
     show();
 
     expect(isAboveDeviceButton("1 von 2 auf dem Gerät")).toBe(true);
+    expect(screen.getByText("1 von 2 auf dem Gerät").className).not.toMatch(/animate-pulse/);
     fireEvent.click(screen.getByRole("button", { name: "Noch einmal" }));
     expect(lists.keepList).toHaveBeenCalledOnce();
   });
@@ -254,7 +256,7 @@ describe("ListActions: done and stopped", () => {
 
     expect(screen.queryByText(/von 2/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Noch einmal" })).toBeNull();
-    expect(screen.getByText("1 Video ist nicht verfügbar und bleibt weg.")).toBeTruthy();
+    expect(screen.getByText("1 Song ist nicht verfügbar und bleibt weg.")).toBeTruthy();
   });
 
   it("says when a transfer failed, once nothing runs, and copies again on a tap without asking", () => {

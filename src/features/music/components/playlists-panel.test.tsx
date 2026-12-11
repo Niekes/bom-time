@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 describe("PlaylistsPanel", () => {
-  it("lists the Saved Playlists in the order saved, each opening its page with its channel and video count, one that no longer loads saying so, and none removable here", async () => {
+  it("lists the Saved Playlists in the order saved, each opening its page with its channel and Song count, one that no longer loads saying so, and none removable here", async () => {
     answer([NEWEST, OLDER]);
 
     showList();
@@ -51,9 +51,9 @@ describe("PlaylistsPanel", () => {
       `/music/playlist/${NEWEST.playlistId}`,
       `/music/playlist/${OLDER.playlistId}`,
     ]);
-    expect(links[0]?.textContent).toBe("NewestTop Charts42 Videos");
+    expect(links[0]?.textContent).toBe("NewestTop Charts42 Songs");
     expect(links[1]?.textContent).toMatch(/^Older.*auf YouTube gelöscht oder privat/);
-    expect(links[1]?.textContent).not.toMatch(/Videos/);
+    expect(links[1]?.textContent).not.toMatch(/Songs/);
     expect(screen.queryByRole("button")).toBeNull();
   });
 

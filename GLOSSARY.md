@@ -49,13 +49,18 @@ run a different Build until an **Update** brings them together.
 _Avoid_: version (in conversation; fine as the UI label), release, deployment
 
 **Music**:
-The part of Bom Time for listening to YouTube videos without YouTube's ads,
-with skip segments jumped over. It plays only the sound, never the picture; it
-plays any video, not only music.
+The part of Bom Time for listening to **Songs** without YouTube's ads,
+with skip segments jumped over. It plays only the sound, never the picture.
 _Avoid_: YouTube (for our app), player (for the whole area), songs app
 
+**Song**:
+One thing **Music** plays: a YouTube video heard as sound only, whatever it
+holds; a talk played in **Music** is a **Song** too. Seeing a video's picture is
+not part of **Music**.
+_Avoid_: video (inside Music; fine in code), track
+
 **Channel**:
-A YouTube channel that publishes videos. Users open its newest videos but
+A YouTube channel that publishes videos. Users play its newest as **Songs** but
 never follow it: there are no subscriptions and no feed.
 _Avoid_: creator, uploader, subscription, abo
 
@@ -66,13 +71,13 @@ _Avoid_: background mode, podcast mode
 
 **Now Playing**:
 The phone's own display of what is playing, on the lock screen, in the control
-center and in the Dynamic Island: the video's title, its **Channel** and its
+center and in the Dynamic Island: the **Song**'s title, its **Channel** and its
 thumbnail, with play, pause, previous and next, and seeking along its bar.
 _Avoid_: lock-screen player, start screen (for this display; the home screen is where the app is installed)
 
 **Speaker**:
 Something else in the home, such as a HomePod or an Apple TV, that plays the
-**Playing** video's sound in place of the phone. The user picks it in the
+**Playing** **Song** in place of the phone. The user picks it in the
 phone's control center, not in Bom Time.
 _Avoid_: device (too general), cast, output, AirPlay (Apple's name for the technology)
 
@@ -82,10 +87,10 @@ until the first page is there.
 _Avoid_: splash, launch screen
 
 **Favourite**:
-A single video a user marks with the heart while it is **Playing**, and
+A single **Song** a user marks with the heart while it is **Playing**, and
 unmarks the same way. A user's favourites, newest first, are played like a
 **Playlist** and kept as **Local Copies** the same way.
-_Avoid_: saved videos and watch later (its old names), songs, liked songs, bookmarks
+_Avoid_: saved videos and watch later (its old names), liked songs, bookmarks
 
 **Playlist**:
 A list of videos someone made on YouTube. Bom Time plays it but never
@@ -97,7 +102,7 @@ A **Playlist** a user keeps in their own collection to come back to. Each
 user has their own; saving copies nothing, so the videos stay whatever the
 playlist holds on YouTube. It is saved and un-saved on the **Playlist** itself,
 even one that no longer loads; the **Library** only lists it.
-_Avoid_: favourite (that is a single video), bookmark, library (that is the whole collection)
+_Avoid_: favourite (that is a single **Song**), bookmark, library (that is the whole collection)
 
 **Album**:
 A record's tracks as YouTube lists them. To Bom Time it is a **Playlist** like
@@ -107,7 +112,7 @@ _Avoid_: record, LP, release
 **Playlist Search**:
 A search that returns only **Playlists**. YouTube matches them by name and
 description, not by the videos they hold, so most will contain what was
-searched for, but not all. It can be started from the **Playing** video, using
+searched for, but not all. It can be started from the **Playing** **Song**, using
 its title as the search.
 _Avoid_: playlist filter, find in playlists
 
@@ -124,9 +129,9 @@ labelled "Musik" ("Música"), but in conversation it is the **Library**.
 _Avoid_: collection, my music, favourites
 
 **Playing**:
-The one video a user is currently playing from **Music**. It keeps playing on
+The one **Song** a user is currently playing from **Music**. It keeps playing on
 every page of the app and only stops when the user stops it, picks another
-video or signs out.
+**Song** or signs out.
 _Avoid_: now playing (that is the phone's own display), current track, player, queue
 
 **Mini Bar**:
@@ -136,7 +141,7 @@ _Avoid_: mini player, player
 
 **Playing View**:
 The large view of what is **Playing**, opened from the **Mini Bar**: the cover, the controls, the
-list it plays from and what can be done with the video.
+list it plays from and what can be done with the **Song**.
 _Avoid_: full player, now playing, player, track detail view, sheet (that is how it is drawn, not what it is)
 
 **Cover**:
@@ -146,71 +151,71 @@ shape the Playing View and the Mini Bar give it. Lists show the thumbnail uncrop
 _Avoid_: album cover (an **Album** is a **Playlist**), artwork, art
 
 **Autoplay**:
-Going on to the next video by itself when one ends, but only while playing
+Going on to the next **Song** by itself when one ends, but only while playing
 from a list the user can see: a **Playlist**, the **Favourites** or a
-**Channel**'s newest videos. It follows the order the list shows and stops
-at its end; a single video, a search result or one from history just stops.
+**Channel**'s newest **Songs**. It follows the order the list shows and stops
+at its end; a single **Song**, a search result or one from history just stops.
 **Offline**, it goes through the phone's **Local Copies**
 in the order they are listed. It keeps going in **Audio-only mode** with the phone locked.
 _Avoid_: continuous play, recommendations
 
 **Start Time**:
-How long it takes from a video becoming **Playing**, by a tap or by **Autoplay**
-going on to the next one, until its sound is heard. A video is heard only once
+How long it takes from a **Song** becoming **Playing**, by a tap or by **Autoplay**
+going on to the next one, until its sound is heard. A **Song** is heard only once
 its whole sound is on the phone, so a long one waits longer. The first play of a
-video waits longer than playing it again soon after; a **Local Copy** or a
+**Song** waits longer than playing it again soon after; a **Local Copy** or a
 **Pre-load** waits for no network.
 _Avoid_: loading time, buffering, latency (each names only part of the wait)
 
 **Up Next**:
-The videos **Autoplay** will play after the **Playing** one: the rest of the list
+The **Songs** **Autoplay** will play after the **Playing** one: the rest of the list
 the **Playing View** shows, in the order they will play. Only shown, never edited.
 _Avoid_: queue, playlist
 
 **Pre-load**:
-Getting the first **Up Next** video's whole sound onto the phone while the
+Getting the first **Up Next** **Song**'s whole sound onto the phone while the
 **Playing** one plays, so it starts at once and cannot break off. The phone does
-not keep it, unlike a **Local Copy**: a video that leaves **Up Next** without
+not keep it, unlike a **Local Copy**: a **Song** that leaves **Up Next** without
 being played loses it, and so does closing the app.
 _Avoid_: pre-buffer, prefetch, buffering, cache, download
 
 **Shuffle**:
 Playing a **Playlist** or the **Favourites** in random order. On unless the user turns it off.
-The **Playing View** lists the videos in that order; picking one there plays it without
+The **Playing View** lists the **Songs** in that order; picking one there plays it without
 changing the order, while switching **Shuffle** makes a new one.
 _Avoid_: random mode
 
 **Progress**:
-How far a user got in a video and when they last watched it. It only records:
-every video starts from the beginning, however it was picked, online or
+How far a user got in a **Song** and when they last heard it. It only records:
+every **Song** starts from the beginning, however it was picked, online or
 **Offline**. A user's progress entries, newest first, are their history.
 **Offline**, the phone remembers it and hands it on once the network is back,
 unless a newer one is already there.
 _Avoid_: watch history and playback position (as separate things)
 
 **Skip Segment**:
-A part of a video that the SponsorBlock community marked as a sponsor,
+A part of a **Song** that the SponsorBlock community marked as a sponsor,
 self-promotion, interaction reminder, intro or outro, and that is skipped
 automatically. Each user chooses which of these kinds are skipped. A **Local
 Copy** keeps its segments, so they are skipped **Offline** too.
 _Avoid_: ad (that is YouTube's own advertising), sponsor (for all kinds)
 
 **Local Copy**:
-A video's sound kept inside Bom Time on one phone, so it plays from the phone
+A **Song** kept inside Bom Time on one phone, so it plays from the phone
 instead of streaming. Only a whole **Playlist** or the **Favourites** are kept,
-never a single video. A video in the list twice is kept once; one YouTube no
+never a single **Song**. A **Song** in the list twice is kept once; one YouTube no
 longer serves is counted as unavailable, and the list is kept once every other
-video is. It belongs to that phone, not to the **User**, and stays until the
-**User** deletes it or its video leaves every **Kept List** that holds it. It
+**Song** is. It belongs to that phone, not to the **User**, and stays until the
+**User** deletes it or it leaves every **Kept List** that holds it. It
 never leaves Bom Time: there is no file to save outside the app.
 _Avoid_: download (in conversation; fine as the UI label), offline mode, cache, save
 
 **Kept List**:
 A **Playlist** or the **Favourites** that one phone keeps as **Local Copies**,
-following the list as it is now: a video that joins it is copied, one that
+following the list as it is now: a **Song** that joins it is copied, one that
 leaves it is deleted unless another **Kept List** still holds it. The phone
 catches up each time the app opens or comes back to the front with a network,
-and at once when the user marks or unmarks a **Favourite**. A list whose videos
+and at once when the user marks or unmarks a **Favourite**. A list whose **Songs**
 are all on the phone already becomes a **Kept List** when it is next opened.
 Only a list the phone could read changes its copies: one it cannot read keeps
 them as they are. The **User** deletes its copies only with the whole list,
@@ -220,8 +225,8 @@ It belongs to the phone, not to the **User**, and stays until the **User** stops
 keeping it, un-saves the **Saved Playlist** on that phone, or deletes everything
 from the phone; each deletes its copies that no other **Kept List** holds. Only
 a **Kept List** shows that its copies are on their way, or why some stopped
-short; a list that merely shares videos with one shows neither. Lists kept one
-after another are copied in that order, and a video they share is copied once.
+short; a list that merely shares **Songs** with one shows neither. Lists kept one
+after another are copied in that order, and a **Song** they share is copied once.
 _Avoid_: synced playlist, offline playlist, download
 
 **Offline**:
@@ -271,7 +276,7 @@ _Avoid_: widget, card, panel
 A photo one of the two **Users** marked as a favourite in Immich, the photo
 library at home. Only photos count: no videos, and none archived, deleted or
 locked away.
-_Avoid_: favourite (alone, that is a video in **Music**), starred photo
+_Avoid_: favourite (alone, that is a **Song** in **Music**), starred photo
 
 **Photo of the Day**:
 One **Favourite Photo**, picked at random from both **Users**' together, each

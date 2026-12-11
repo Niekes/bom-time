@@ -151,7 +151,7 @@ describe("SearchPanel: playlists", () => {
     expect(await screen.findByText("Playlist PL2xePK_DcKeKgkWmn6Z")).toBeTruthy();
     expect(href(/Playlist PLxePK/)).toBe("/music/playlist/PLxePK_DcKeKgkWmn6ZHauu6jAArZ52kZV");
     expect(screen.getAllByText("Playlist · Someone")).toHaveLength(2);
-    expect(screen.getAllByText("32 Videos")).toHaveLength(2);
+    expect(screen.getAllByText("32 Songs")).toHaveLength(2);
     expect(document.querySelectorAll("img")).toHaveLength(1);
   });
 });
