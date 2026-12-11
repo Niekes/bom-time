@@ -5,6 +5,7 @@ export const pt: Messages = {
   locales: { de: "Deutsch", "pt-BR": "Português" },
   signIn: {
     title: "Entrar",
+    motto: "Bom Time – para sempre",
     submit: "Entrar com passkey",
     failed: "Não foi possível entrar. Tente de novo.",
     toSignUp: "Primeira vez aqui? Cadastre-se",

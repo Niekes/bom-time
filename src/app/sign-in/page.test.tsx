@@ -59,6 +59,16 @@ describe("SignInPage", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("shows the logo over the motto, naming the page for screen readers only", () => {
+    const { container } = renderPage();
+
+    expect(screen.getByRole("heading", { name: "Anmelden" }).className).toMatch(/\bsr-only\b/);
+    expect(screen.getByText("Bom Time – para sempre")).toBeTruthy();
+    const logo = container.querySelector("img");
+    expect(logo?.getAttribute("alt")).toBe("");
+    expect(logo?.getAttribute("loading")).not.toBe("lazy");
+  });
+
   it("links to sign-up only while it is open", () => {
     const { unmount } = renderPage();
     expect(screen.queryByRole("link")).toBeNull();
