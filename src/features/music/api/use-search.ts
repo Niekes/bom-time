@@ -3,12 +3,13 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { ROUTES } from "@/const/routes";
+import type { SearchFilter } from "@/features/music/api/search-input";
 import type { SearchPage } from "@/features/music/types/search";
 import { fetchJson } from "@/lib/fetch-json";
 import { queryKeys } from "@/lib/query-keys";
 
-/** YouTube search results, a page at a time ("load more"); playlists only in a Playlist Search. */
-export const useSearch = (query: string, type?: "playlist") =>
+/** YouTube search results, a page at a time ("load more"); only the filter's kind when one is set. */
+export const useSearch = (query: string, type?: SearchFilter) =>
   useInfiniteQuery({
     queryKey: queryKeys.music.search(query, type).queryKey,
     queryFn: ({ pageParam }) =>

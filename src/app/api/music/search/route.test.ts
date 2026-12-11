@@ -79,7 +79,7 @@ describe("GET /api/music/search", () => {
     const res = await search("q=am%C3%A1lia%20rodrigues");
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://invidious:3000/api/v1/search?q=am%C3%A1lia+rodrigues&page=1&type=all",
+      "http://invidious:3000/api/v1/search?q=am%C3%A1lia+rodrigues&page=1&sort=view_count&type=all",
     );
     expect(await res.json()).toEqual({
       items: [
@@ -121,13 +121,22 @@ describe("GET /api/music/search: Playlist Search", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://invidious:3000/api/v1/search?q=fado&page=1&type=playlist",
+      "http://invidious:3000/api/v1/search?q=fado&page=1&sort=view_count&type=playlist",
     );
     expect(result.items.map((item) => item.type)).toEqual(["playlist"]);
   });
 
+  it("asks for long Songs as videos over 20 minutes", async () => {
+    upstream({ playlist: [], channel: [CHANNEL] });
+    await page("q=fado&type=long");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://invidious:3000/api/v1/search?q=fado&page=1&sort=view_count&type=video&duration=long",
+    );
+  });
+
   it("rejects any other type", async () => {
-    expect((await search("q=fado&type=channel")).status).toBe(400);
+    expect((await search("q=fado&type=movie")).status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

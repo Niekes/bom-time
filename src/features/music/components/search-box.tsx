@@ -9,15 +9,23 @@ import { AppChipLink } from "@/components/app-chip-link";
 import { AppLinkList } from "@/components/app-link-list";
 import { AppSearchbar } from "@/components/app-searchbar";
 import { ROUTES } from "@/const/routes";
-import { MAX_QUERY_LENGTH, MIN_SUGGESTED_LENGTH } from "@/features/music/api/search-input";
+import {
+  MAX_QUERY_LENGTH,
+  MIN_SUGGESTED_LENGTH,
+  type SearchFilter,
+  searchFilterOf,
+} from "@/features/music/api/search-input";
 import { useSuggestions } from "@/features/music/api/use-search";
 
 const FILTERS = [
   { type: undefined, label: "music.allResults" },
+  { type: "video", label: "music.songsOnly" },
+  { type: "long", label: "music.longOnly" },
+  { type: "channel", label: "music.channelsOnly" },
   { type: "playlist", label: "music.playlistsOnly" },
 ] as const;
 
-type Type = "playlist" | undefined;
+type Type = SearchFilter | undefined;
 
 // As many as fit between the pinned bar and the tab bar on a small iPhone, so none needs scrolling
 const SUGGESTIONS_SHOWN = 8;
@@ -84,15 +92,15 @@ const SearchField = ({ query, type }: { query: string; type: Type }) => {
 };
 
 /**
- * The YouTube Search's box, pinned below the Library's chips, with All or Playlist Search as filter
- * chips kept in the URL; a pasted YouTube link opens that video (see the search page).
+ * The YouTube Search's box, pinned below the Library's chips, with All, Songs, Long, Channels or Playlist
+ * Search as filter chips kept in the URL; a pasted YouTube link opens that video (see the search page).
  */
 export const SearchBox = () => {
   const t = useTranslations();
   const params = useSearchParams();
   // Trimmed like the search page does
   const query = (params.get("search") ?? "").trim();
-  const current = params.get("type") === "playlist" ? "playlist" : undefined;
+  const current = searchFilterOf(params.get("type"));
   return (
     <search>
       <SearchField key={`${current ?? "all"}:${query}`} query={query} type={current} />

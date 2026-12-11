@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import type { SearchFilter } from "@/features/music/api/search-input";
 import { useSearch } from "@/features/music/api/use-search";
 import { LoadMore } from "@/features/music/components/load-more";
 import { ChannelCard, PlaylistCard, VideoCard } from "@/features/music/components/search-results";
@@ -22,8 +23,14 @@ const Card = ({ item }: { item: SearchItem }) => {
   );
 };
 
-/** The results for one query: videos, channels and playlists (or playlists only), with "load more". */
-export const SearchPanel = ({ query, type }: { query: string; type?: "playlist" | undefined }) => {
+/** The results for one query: videos, channels and playlists (or only the filter's kind), with "load more". */
+export const SearchPanel = ({
+  query,
+  type,
+}: {
+  query: string;
+  type?: SearchFilter | undefined;
+}) => {
   const t = useTranslations();
   const search = useSearch(query, type);
 

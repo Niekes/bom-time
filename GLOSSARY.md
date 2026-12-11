@@ -124,7 +124,9 @@ _Avoid_: overlay, popup, dialog
 
 **YouTube Search**:
 A search on YouTube for **Songs** and **Playlists** that are not in the
-**Library** yet. YouTube decides what matches and in which order.
+**Library** yet. YouTube decides what matches; the most viewed come first.
+It can be narrowed to **Songs**, long **Songs** (over 20 minutes, such as
+whole albums or sets), **Channels** or **Playlists** (a **Playlist Search**).
 _Avoid_: music search, find
 
 **Playlist Search**:

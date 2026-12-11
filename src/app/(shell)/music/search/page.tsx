@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { LibraryChips } from "@/app/(shell)/music/library/library-chips";
 import { AppPage } from "@/components/app-page";
 import { ROUTES } from "@/const/routes";
+import { searchFilterOf } from "@/features/music/api/search-input";
 import { SearchBox } from "@/features/music/components/search-box";
 import { SearchPanel } from "@/features/music/components/search-panel";
 import { youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
@@ -16,7 +17,7 @@ const SearchPage = async ({ searchParams }: Props) => {
   // The field is named by Konsta's Searchbar (docs/adr/0014)
   const { search, type: rawType } = await searchParams;
   const query = typeof search === "string" ? search.trim() : "";
-  const type = rawType === "playlist" ? rawType : undefined;
+  const type = searchFilterOf(rawType);
   // A pasted YouTube link opens the video (with its playlist following) or the playlist
   const videoId = youtubeVideoId(query);
   const playlistId = youtubePlaylistId(query);

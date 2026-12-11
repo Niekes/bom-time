@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { playlistIdParam } from "@/features/music/api/saved-playlist-input";
-import { MAX_SEARCH_PAGE } from "@/features/music/api/search-input";
+import { MAX_SEARCH_PAGE, type SearchFilter } from "@/features/music/api/search-input";
 import { avatarOf, invidious } from "@/features/music/server/invidious";
 import type { SearchItem, SearchPage } from "@/features/music/types/search";
 import { VIDEO_ID, youtubePlaylistId, youtubeVideoId } from "@/features/music/utils/links";
@@ -86,6 +86,15 @@ const invidiousJson = async (path: string, params: Record<string, string>, reval
   return res?.ok ? ((await res.json().catch(() => null)) as unknown) : null;
 };
 
+// What Invidious asks YouTube for each filter: long ones are videos over 20 minutes
+const FILTER_PARAMS: Record<SearchFilter | "all", Record<string, string>> = {
+  all: { type: "all" },
+  video: { type: "video" },
+  long: { type: "video", duration: "long" },
+  channel: { type: "channel" },
+  playlist: { type: "playlist" },
+};
+
 // The raw results, or null when Invidious fails; cached for ten minutes
 const results = async (params: Record<string, string>) => {
   const body = await invidiousJson("api/v1/search", params, 600);
@@ -95,16 +104,22 @@ const results = async (params: Record<string, string>) => {
 /**
  * One page of YouTube search results through Invidious. YouTube's mixed results rarely hold
  * channels, so the first page opens with the best channel matches from a channel search;
- * a Playlist Search asks for playlists alone.
+ * a filter asks for its kind alone. Most viewed come first.
  */
 export const searchYouTube = async (
   query: string,
   page: number,
-  type: "all" | "playlist" = "all",
+  filter?: SearchFilter,
 ): Promise<{ ok: true; page: SearchPage } | { ok: false }> => {
   const [mixed, channels] = await Promise.all([
-    results({ q: query, page: String(page), type }),
-    page === 1 && type === "all" ? results({ q: query, type: "channel" }) : [],
+    // Most viewed first, without saying so: the best-known version before covers
+    results({
+      q: query,
+      page: String(page),
+      sort: "view_count",
+      ...FILTER_PARAMS[filter ?? "all"],
+    }),
+    page === 1 && !filter ? results({ q: query, type: "channel" }) : [],
   ]);
   if (!mixed) return { ok: false };
   const items = [

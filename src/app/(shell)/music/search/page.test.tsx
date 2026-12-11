@@ -57,7 +57,7 @@ describe("SearchPage", () => {
     expect(screen.getByTestId("results").textContent).toBe("fado playlist");
     cleanup();
 
-    await page("fado", "channel");
+    await page("fado", "movie");
     expect(screen.getByTestId("results").textContent).toBe("fado");
   });
 
