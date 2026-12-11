@@ -90,15 +90,6 @@ const say = (sentence: string) => {
   });
 };
 
-// The Recipes load from the server: wait for them before speaking
-const renderLoaded = async () => {
-  render(<VoiceCommand />, { wrapper });
-  await waitFor(() => {
-    expect(fetchMock).toHaveBeenCalled();
-  });
-  await act(() => Promise.resolve());
-};
-
 beforeEach(() => {
   state.loaded = true;
   fetchMock.mockImplementation(() =>
@@ -121,10 +112,13 @@ describe("VoiceCommand", () => {
   });
 
   it("opens a sure match despite a typo", async () => {
-    await renderLoaded();
-    say("öffne das Gronola Rezept");
+    render(<VoiceCommand />, { wrapper });
 
-    expect(push).toHaveBeenCalledWith("/dashboard/recipes/granola");
+    // Spoken again until the Recipes have loaded from the server
+    await waitFor(() => {
+      say("öffne das Gronola Rezept");
+      expect(push).toHaveBeenCalledWith("/dashboard/recipes/granola");
+    });
   });
 
   it("opens a Saved Playlist and a page", () => {
