@@ -14,9 +14,9 @@ import { MAX_QUERY_LENGTH } from "@/features/music/api/search-input";
 
 /**
  * The Search (glossary): a glass button at the top right of every page, opening a sheet with the
- * search field in its header and the hits below. Pages put nothing at the top right, and a main page's
- * title and pinned row keep clear of it (the Library's chips only scroll under it); the Playing
- * sheet covers it.
+ * search field in its header and the hits below. Pages put nothing at the top right, and a main
+ * page's title and pinned row keep clear of it (the Library's chips only scroll under it); the
+ * Playing sheet covers it.
  */
 export const Search = () => {
   const t = useTranslations();

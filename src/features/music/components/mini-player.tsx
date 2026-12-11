@@ -32,7 +32,7 @@ const BarTitle = ({ videoId, title, author }: Pick<Props, "videoId" | "title" | 
       <span className="grid min-w-0 gap-1">
         <AppSkeleton className="h-4 w-32" />
         <AppSkeleton className="h-3 w-20" />
-        <span className="sr-only">{t("music.loading")}</span>
+        <span className="sr-only">{t("loading")}</span>
       </span>
     </>
   ) : (
