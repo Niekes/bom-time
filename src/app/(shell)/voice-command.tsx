@@ -62,7 +62,7 @@ const MicButton = ({ listening, raised }: { listening: boolean; raised: boolean 
     <AppGlass
       raised
       className={cn(
-        "fixed right-4 z-20 rounded-full",
+        "fixed left-1/2 z-20 -translate-x-1/2 rounded-full",
         raised
           ? "bottom-[calc(var(--tabbar-space)+4.5rem)]"
           : "bottom-[calc(var(--tabbar-space)+0.5rem)]",
@@ -120,7 +120,7 @@ const VoiceChoice = ({
 };
 
 /**
- * The Voice Command (glossary; docs/adr/0035): a glass mic at the bottom right, above the Mini Bar
+ * The Voice Command (glossary; docs/adr/0035): a glass mic at the bottom centre, above the Mini Bar
  * while something plays. A tap listens in the user's Language until they stop talking; one sure
  * match plays (a Song) or opens, several ask with a Choice, none says so. Hidden Offline and
  * where the browser has no speech recognition.
