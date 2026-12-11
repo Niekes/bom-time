@@ -2,13 +2,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { VideoDescription } from "@/features/music/components/video-description";
+import { LinkedText } from "@/features/music/components/linked-text";
 
-describe("VideoDescription", () => {
+describe("LinkedText", () => {
   it("opens YouTube video links in Music and other links in a new tab", () => {
-    render(
-      <VideoDescription text={"Shop https://shop.example/x\nNext https://youtu.be/dQw4w9WgXcQ"} />,
-    );
+    render(<LinkedText text={"Shop https://shop.example/x\nNext https://youtu.be/dQw4w9WgXcQ"} />);
 
     const shop = screen.getByRole("link", { name: "https://shop.example/x" });
     expect(shop.getAttribute("href")).toBe("https://shop.example/x");

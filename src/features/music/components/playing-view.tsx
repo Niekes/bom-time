@@ -19,7 +19,6 @@ import { Cover } from "@/features/music/components/cover";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { PlayButton } from "@/features/music/components/play-button";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
-import { VideoDescription } from "@/features/music/components/video-description";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
@@ -156,24 +155,17 @@ const Player = ({
   </AppAudioPlayer>
 );
 
-/** Playlists with this video and the description: both need the server. */
-const VideoActions = ({ video }: { video: Video }) => {
+/** A Playlist Search for the video's title, across the width: it needs the server. */
+const PlaylistSearchLink = ({ video }: { video: Video }) => {
   const t = useTranslations();
   return (
-    <>
-      <div className="mt-6 flex flex-wrap gap-2">
-        <AppButton variant="outline" asChild>
-          <Link
-            href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
-          >
-            {t("music.findPlaylists")}
-          </Link>
-        </AppButton>
-      </div>
-      <div className="mt-4">
-        <VideoDescription text={video.description} />
-      </div>
-    </>
+    <AppButton variant="outline" className="w-full" asChild>
+      <Link
+        href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
+      >
+        {t("music.findPlaylists")}
+      </Link>
+    </AppButton>
   );
 };
 
@@ -182,9 +174,9 @@ const listName = (id: string) => (id === LOCAL_LIST ? "nav.onDevice" : "music.sa
 
 /**
  * The Playing View (ADR 0010): a glow of the Cover behind the large round Cover, title and channel,
- * audiocn's seek bar, times and controls without its card; then the list it plays from as a plain
- * track list, as on the Playlist page, in the order it plays, and the description. What needs
- * the video's details shows once they are in.
+ * audiocn's seek bar, times and controls without its card; a Playlist Search for it; then the
+ * list it plays from as a plain track list, as on the Playlist page, in the order it plays. What
+ * needs the video's details shows once they are in, its place held so the list does not jump.
  */
 export const PlayingView = ({ list, order, ...props }: Props) => {
   const t = useTranslations();
@@ -193,13 +185,17 @@ export const PlayingView = ({ list, order, ...props }: Props) => {
     <>
       <Glow videoId={videoId} />
       <Player {...props} />
+      {!local && (
+        <div className="mt-6">
+          {video ? <PlaylistSearchLink video={video} /> : <AppSkeleton className="h-11" />}
+        </div>
+      )}
       {list && (
         <section className="mt-6">
           <h3 className="mb-2 font-medium">{list.title ?? t(listName(list.id))}</h3>
           <PlaylistVideos videos={list.videos} listId={list.id} order={order} />
         </section>
       )}
-      {video && !local && <VideoActions video={video} />}
     </>
   );
 };

@@ -29,7 +29,7 @@ const SNAPSHOT = {
   lengthSeconds: 212,
 };
 // A whole Video carries more than the snapshot; only the snapshot is sent
-const VIDEO = { videoId: ID, ...SNAPSHOT, description: "long text" };
+const VIDEO = { videoId: ID, ...SNAPSHOT, viewCount: 1843938111 };
 const answer = (body: unknown) => Promise.resolve(Response.json(body));
 // The button waits, disabled, until the list is loaded
 const NAME = "„Never Gonna Give You Up“ als Favorit markieren";

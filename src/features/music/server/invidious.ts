@@ -39,7 +39,6 @@ export const avatarOf = (thumbnails: z.infer<typeof thumbnailsSchema>) => {
 const videoSchema = z.object({
   videoId: z.string(),
   title: z.string(),
-  description: z.string(),
   author: z.string(),
   authorId: z.string(),
   authorThumbnails: thumbnailsSchema.transform(avatarOf),
