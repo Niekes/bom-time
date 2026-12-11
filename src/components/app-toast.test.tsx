@@ -71,3 +71,18 @@ describe("AppToast", () => {
     expect(html).not.toContain("Gespeichert");
   });
 });
+
+describe("AppToast placement", () => {
+  it("takes taps only on the pill, kept clear of the navbar's buttons at either side", () => {
+    render(<AppToast />);
+    act(() => {
+      showToast("Gespeichert");
+    });
+
+    const strip = screen.getByRole("status").className;
+    expect(strip).toMatch(/(^| )pointer-events-none( |$)/);
+    expect(strip).toContain("*:pointer-events-auto");
+    expect(strip).toContain("left-safe-16!");
+    expect(strip).toContain("right-safe-16!");
+  });
+});
