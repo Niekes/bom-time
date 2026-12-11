@@ -240,11 +240,10 @@ _Avoid_: dashboard, start page, overview
 **Weather**:
 The conditions where the phone is: place, temperature and **Sky**, in the user's
 **Language**. When it was last read is shown on **Profile**, not on **Home**.
-It is read with that **User**'s own **Weather Key** whenever **Home** is shown,
-or the app comes back to it, and the last one is ten minutes old. When no new one can be read, the last one
-still shows while it is under six hours old, unless the **Weather Key** is
-missing or refused. The phone keeps the last one, but not where it was; it is
-shown only while not **Offline**.
+It is read whenever **Home** is shown, or the app comes back to it, and the
+last one is ten minutes old. When no new one can be read, the last one still
+shows while it is under six hours old. The phone keeps the last one, but not
+where it was; it is shown only while not **Offline**.
 _Avoid_: weather widget, live weather
 
 **Forecast**:
@@ -260,12 +259,6 @@ the weather service's, so it follows a change of **Language** at once. The
 **Weather** and the **Forecast** name the same skies; rarer ones (haze, smoke,
 dust) count as fog.
 _Avoid_: description, condition
-
-**Weather Key**:
-A **User**'s own key for the weather service, entered once in the profile.
-Each user brings their own; without one, **Home** shows no **Weather**, only a
-pointer to the profile. Once saved it is never shown again, only replaced or removed.
-_Avoid_: API key and token (in conversation; fine in code)
 
 **Tile**:
 One block on **Home**, such as the **Weather** or the **Photo of the Day**. Every

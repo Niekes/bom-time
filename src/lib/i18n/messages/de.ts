@@ -163,11 +163,8 @@ export const de = {
   },
   weather: {
     title: "Wetter",
-    noKey: "Für das Wetter brauchst du einen eigenen OpenWeather-Schlüssel.",
-    addKey: "Im Profil eintragen",
     locationDenied: "Ohne Freigabe deines Standorts gibt es kein Wetter.",
-    unavailable: "Wetter gerade nicht verfügbar.",
-    checkKey: "Schlüssel prüfen",
+    unavailable: "Das Wetter ist gerade nicht verfügbar.",
     temperature: "{temperature} °C",
     lastRead: "Zuletzt aktualisiert",
     forecast: "Die nächsten fünf Tage",
@@ -183,18 +180,6 @@ export const de = {
       snow: "Schnee",
       thunderstorm: "Gewitter",
     },
-    key: "OpenWeather-Schlüssel",
-    keyHint: "Deinen Schlüssel findest du unter home.openweathermap.org.",
-    keySaved: "Schlüssel gespeichert",
-    save: "Speichern",
-    replace: "Ersetzen",
-    remove: "Entfernen",
-    removeKeyTitle: "OpenWeather-Schlüssel entfernen?",
-    removeKeyText: "Ohne Schlüssel gibt es kein Wetter, bis du wieder einen einträgst.",
-    keyRejected:
-      "OpenWeather kennt diesen Schlüssel nicht. Neue Schlüssel werden erst nach einiger Zeit aktiv; prüfe ihn und versuche es noch einmal.",
-    keyFailed:
-      "Der Schlüssel konnte gerade nicht gespeichert werden. Versuche es später noch einmal.",
   },
   // Toasts after something the user did: short, without titles
   toast: {
@@ -208,8 +193,6 @@ export const de = {
     kept: "Alles ist auf dem Gerät",
     passkeyAdded: "Passkey hinzugefügt",
     passkeyDeleted: "Passkey gelöscht",
-    keySaved: "Schlüssel gespeichert",
-    keyRemoved: "Schlüssel entfernt",
   },
   errors: {
     title: "Etwas ist schiefgelaufen",

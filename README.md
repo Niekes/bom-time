@@ -157,6 +157,7 @@ Set these in Dokploy's environment:
 | `SIGNUP_ENABLED`                                                   | `true` for the first deploy only (see above)                                                                    |
 | `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional)                   | see `.env.example`                                                                                              |
 | `IMMICH_URL`, `IMMICH_API_KEYS` (optional)                         | Immich's address and both users' keys, comma-separated, each with only `asset.read` and `asset.view` (ADR 0030) |
+| `WEATHER_API_KEY` (optional)                                       | OpenWeather's key for both users' Weather (ADR 0031); without it Home has no Weather                            |
 | `COMPANION_PROXY` (optional)                                       | a proxy URL for YouTube requests, if YouTube blocks the IP; the app's stream requests use it too                |
 | `COMPOSE_PROFILES`, `TS_AUTHKEY`, `TAILSCALE_EXIT_NODE` (optional) | see "When YouTube blocks the server" below                                                                      |
 

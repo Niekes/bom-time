@@ -141,6 +141,13 @@
       "when": 1796750215108,
       "tag": "0019_furry_spot",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797000514640,
+      "tag": "0020_drop_weather_key",
+      "breakpoints": true
     }
   ]
 }

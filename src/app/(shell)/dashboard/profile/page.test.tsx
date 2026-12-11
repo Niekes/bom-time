@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 import { germanTranslations } from "@/lib/i18n/test-translations";
 
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
-const { mockGetUser } = vi.hoisted(() => ({ mockGetUser: vi.fn<() => Promise<unknown>>() }));
+const { mockGetUser, mockWeatherConfigured } = vi.hoisted(() => ({
+  mockGetUser: vi.fn<() => Promise<unknown>>(),
+  mockWeatherConfigured: vi.fn<() => boolean>(),
+}));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
 vi.mock("@/features/profile/components/skip-categories-list", () => ({
   SkipCategoriesList: ({ initial }: { initial: string[] }) => (
@@ -18,13 +21,9 @@ vi.mock("@/features/profile/components/profile-panel", () => ({
   ProfilePanel: ({ theme }: { theme: string }) => <fieldset data-testid="theme">{theme}</fieldset>,
 }));
 
-vi.mock("@/features/weather/server/weather", () => ({
-  hasWeatherKey: (userId: string) => Promise.resolve(userId === "u1"),
-}));
-vi.mock("@/features/weather/components/weather-key-section", () => ({
-  WeatherKeySection: ({ saved }: { saved: boolean }) => (
-    <p data-testid="weather">{String(saved)}</p>
-  ),
+vi.mock("@/features/weather/server/weather", () => ({ weatherConfigured: mockWeatherConfigured }));
+vi.mock("@/features/weather/components/weather-section", () => ({
+  WeatherSection: () => <p data-testid="weather" />,
 }));
 
 vi.mock("@/features/profile/components/passkey-list", () => ({
@@ -41,6 +40,10 @@ vi.mock("@/features/profile/components/build-info", () => ({
 
 const { default: ProfilePage } = await import("@/app/(shell)/dashboard/profile/page");
 
+beforeEach(() => {
+  mockWeatherConfigured.mockReturnValue(true);
+});
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });
@@ -55,7 +58,7 @@ describe("ProfilePage", () => {
     expect(screen.getByRole("region", { name: "passkeys" })).toBeTruthy();
     expect(screen.getByTestId("theme").textContent).toBe("dark");
     expect(screen.getByTestId("skip").textContent).toBe("intro");
-    expect(screen.getByTestId("weather").textContent).toBe("true");
+    expect(screen.getByTestId("weather")).toBeTruthy();
     expect(screen.getByRole("button", { name: "sign-out" })).toBeTruthy();
   });
 
@@ -73,5 +76,13 @@ describe("ProfilePage", () => {
 
     expect(screen.getByTestId("theme").textContent).toBe("system");
     expect(screen.getByTestId("skip").textContent).toBe("");
+  });
+
+  it("has no Weather section while the server has no Weather key", async () => {
+    mockGetUser.mockResolvedValue({ id: "u1" });
+    mockWeatherConfigured.mockReturnValue(false);
+    render(await ProfilePage(), { wrapper: IntlWrapper });
+
+    expect(screen.queryByTestId("weather")).toBeNull();
   });
 });

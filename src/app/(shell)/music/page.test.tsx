@@ -6,14 +6,12 @@ import { IntlWrapper } from "@/features/music/utils/test-intl";
 import { germanTranslations } from "@/lib/i18n/test-translations";
 
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
-const { mockGetUser, mockHasKey, mockPhotoConfigured, mockGetPhoto } = vi.hoisted(() => ({
-  mockGetUser: vi.fn<() => Promise<unknown>>(),
-  mockHasKey: vi.fn<(userId: string) => Promise<boolean>>(),
+const { mockWeatherConfigured, mockPhotoConfigured, mockGetPhoto } = vi.hoisted(() => ({
+  mockWeatherConfigured: vi.fn<() => boolean>(),
   mockPhotoConfigured: vi.fn<() => boolean>(),
   mockGetPhoto: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
-vi.mock("@/features/weather/server/weather", () => ({ hasWeatherKey: mockHasKey }));
+vi.mock("@/features/weather/server/weather", () => ({ weatherConfigured: mockWeatherConfigured }));
 vi.mock("@/features/photo/server/photo", () => ({
   photoConfigured: mockPhotoConfigured,
   getPhotoOfTheDay: mockGetPhoto,
@@ -26,17 +24,14 @@ vi.mock("@/features/photo/components/photo-panel", () => ({
   ),
 }));
 vi.mock("@/features/weather/components/weather-panel", () => ({
-  WeatherPanel: ({ hasKey }: { hasKey: boolean }) => (
-    <div data-testid="weather">{String(hasKey)}</div>
-  ),
+  WeatherPanel: () => <div data-testid="weather" />,
 }));
 
 const { default: MusicPage } = await import("@/app/(shell)/music/page");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetUser.mockResolvedValue({ id: "u1" });
-  mockHasKey.mockResolvedValue(true);
+  mockWeatherConfigured.mockReturnValue(true);
   mockPhotoConfigured.mockReturnValue(true);
   mockGetPhoto.mockReturnValue(pending);
 });
@@ -52,8 +47,6 @@ describe("MusicPage", () => {
     expect(order).toEqual(["weather", "photo"]);
     expect(screen.getByTestId("photo").textContent).toBe("true");
     expect(mockGetPhoto).toHaveBeenCalledWith();
-    expect(screen.getByTestId("weather").textContent).toBe("true");
-    expect(mockHasKey).toHaveBeenCalledWith("u1");
   });
 
   it("has no Photo of the Day while Immich is not set up", async () => {
@@ -65,11 +58,11 @@ describe("MusicPage", () => {
     expect(mockGetPhoto).not.toHaveBeenCalled();
   });
 
-  it("tells the Weather there is no key without a session", async () => {
-    mockGetUser.mockResolvedValue(null);
+  it("has no Weather while the server has no Weather key", async () => {
+    mockWeatherConfigured.mockReturnValue(false);
     render(await MusicPage(), { wrapper: IntlWrapper });
 
-    expect(screen.getByTestId("weather").textContent).toBe("false");
-    expect(mockHasKey).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("weather")).toBeNull();
+    expect(screen.getByTestId("photo")).toBeTruthy();
   });
 });

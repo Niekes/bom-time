@@ -15,12 +15,10 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
-import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { createElement } from "react";
 
 import { AppTile, AppTileNotice } from "@/components/app-tile";
-import { ROUTES } from "@/const/routes";
 import { useWeather } from "@/features/weather/api/use-weather";
 import type { ForecastDay, SavedReading, Sky, Weather } from "@/features/weather/types/weather";
 import { READING_KEY } from "@/features/weather/utils/reading";
@@ -61,12 +59,6 @@ const SkyIcon = ({ sky, isDay, ...props }: { sky: Sky; isDay?: boolean } & Lucid
 // GeolocationPositionError's PERMISSION_DENIED; jsdom has no such class to check against
 const locationDenied = (error: unknown) =>
   typeof error === "object" && error !== null && "code" in error && error.code === 1;
-
-const ProfileLink = ({ children }: { children: string }) => (
-  <Link href={ROUTES.profile} className="text-primary underline underline-offset-4">
-    {children}
-  </Link>
-);
 
 // The phone's own date, YYYY-MM-DD, to compare with the Forecast's days
 const todayHere = () => new Intl.DateTimeFormat("en-CA").format(new Date());
@@ -133,37 +125,24 @@ const Reading = ({ weather }: { weather: Weather }) => {
   );
 };
 
-const Notice = ({ hasKey, weather }: { hasKey: boolean; weather: UseQueryResult<Weather> }) => {
+const Notice = ({ weather }: { weather: UseQueryResult<Weather> }) => {
   const t = useTranslations();
-  // The key can be removed on another device while this page still thinks it is there
-  if (!hasKey || weather.error?.message === "noKey") {
-    return (
-      <p>
-        {t("weather.noKey")} <ProfileLink>{t("weather.addKey")}</ProfileLink>
-      </p>
-    );
-  }
   if (locationDenied(weather.error)) return <p>{t("weather.locationDenied")}</p>;
   if (weather.error?.message === "limit") return <p>{t("weather.limit")}</p>;
-  return (
-    <p>
-      {t("weather.unavailable")}{" "}
-      {weather.error?.message === "badKey" && <ProfileLink>{t("weather.checkKey")}</ProfileLink>}
-    </p>
-  );
+  return <p>{t("weather.unavailable")}</p>;
 };
 
-/** Home's Weather and Forecast; a pointer to Profile without a Weather Key, nothing Offline. */
-export const WeatherPanel = ({ hasKey }: { hasKey: boolean }) => {
+/** Home's Weather and Forecast, where the server has the Weather key; nothing Offline. */
+export const WeatherPanel = () => {
   const t = useTranslations();
   const [saved, keep] = useLocalStorageState<SavedReading>(READING_KEY);
-  const weather = useWeather(hasKey, saved, keep);
-  const reading = hasKey && weather.isSuccess ? weather.data : null;
+  const weather = useWeather(saved, keep);
+  const reading = weather.isSuccess ? weather.data : null;
   const look = reading && lookOf(skyOf(reading.condition), reading.isDay);
   return (
     <AppTile
       title={t("weather.title")}
-      loading={hasKey && weather.isPending}
+      loading={weather.isPending}
       className={
         look ? cn("border-transparent! bg-linear-to-br text-white", look.background) : undefined
       }
@@ -172,7 +151,7 @@ export const WeatherPanel = ({ hasKey }: { hasKey: boolean }) => {
         <Reading weather={reading} />
       ) : (
         <AppTileNotice>
-          <Notice hasKey={hasKey} weather={weather} />
+          <Notice weather={weather} />
         </AppTileNotice>
       )}
     </AppTile>

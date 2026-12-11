@@ -15,6 +15,9 @@ const envSchema = z.object({
   // Without both, Home has no Photo of the Day; production's compose passes them empty when unset.
   IMMICH_URL: z.url().or(z.literal("")).optional(),
   IMMICH_API_KEYS: z.string().optional(),
+  // OpenWeather's key for both users' Weather (ADR 0031). Without it, Home has no Weather;
+  // production's compose passes it empty when unset.
+  WEATHER_API_KEY: z.string().optional(),
   // Sign-up is closed unless this is "true" (ADR 0007)
   SIGNUP_ENABLED: z.stringbool().default(false),
 });
