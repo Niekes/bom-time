@@ -129,7 +129,6 @@ export const pt: Messages = {
     keptCount: "{kept} de {total} no aparelho",
     keepUnavailable:
       "{count, plural, one {# vídeo não está disponível e fica de fora.} other {# vídeos não estão disponíveis e ficam de fora.}}",
-    playlistKept: "No aparelho",
     noSpace: "Não há espaço suficiente no aparelho.",
     keepFailed: "Não deu para guardar no aparelho.",
     keepAgain: "Tentar de novo",

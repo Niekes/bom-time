@@ -20,11 +20,11 @@ export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
   const { playlistId, title, author, videoCount, videos } = playlist;
   return (
     <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground">
         {[author, t("music.playlistVideos", { count: videoCount })].join(" · ")}
       </p>
       {cappedAt !== null && (
-        <p className="text-sm">{t("music.playlistCapped", { max: cappedAt })}</p>
+        <p className="text-center text-sm">{t("music.playlistCapped", { max: cappedAt })}</p>
       )}
       <ListActions listId={playlistId} videos={videos}>
         <PlayAllButton list={{ id: playlistId, title, videos, shuffles: true }} />

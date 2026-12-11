@@ -129,7 +129,6 @@ export const de = {
     keptCount: "{kept} von {total} auf dem Gerät",
     keepUnavailable:
       "{count, plural, one {# Video ist nicht verfügbar und bleibt weg.} other {# Videos sind nicht verfügbar und bleiben weg.}}",
-    playlistKept: "Auf dem Gerät",
     noSpace: "Auf dem Gerät ist nicht genug Platz.",
     keepFailed: "Das Laden aufs Gerät hat nicht geklappt.",
     keepAgain: "Noch einmal",
