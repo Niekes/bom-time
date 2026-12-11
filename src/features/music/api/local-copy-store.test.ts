@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import {
   allFit,
   completeLocalCopies,
+  deleteAllLocalCopies,
   deleteLocalCopy,
   listLocalCopies,
   localPlaying,
@@ -92,6 +93,13 @@ const dir = {
   // A plain iterator: for await takes it as well
   keys: () => files.keys(),
 };
+// The storage's root, which holds the Local Copies' folder: removing it removes every file in it
+const removeFromRoot = vi.fn<(name: string, options?: { recursive?: boolean }) => Promise<void>>(
+  () => {
+    files.clear();
+    return Promise.resolve();
+  },
+);
 const estimate = vi.fn<() => Promise<StorageEstimate>>();
 const persist = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
 const network = { onLine: true };
@@ -100,7 +108,11 @@ const navigatorStub = {
     return network.onLine;
   },
   storage: {
-    getDirectory: () => Promise.resolve({ getDirectoryHandle: () => Promise.resolve(dir) }),
+    getDirectory: () =>
+      Promise.resolve({
+        getDirectoryHandle: () => Promise.resolve(dir),
+        removeEntry: removeFromRoot,
+      }),
     estimate,
     persist,
   },
@@ -417,6 +429,40 @@ describe("localPlaying", () => {
       video: { authorId: "" },
       segments: [],
     });
+  });
+});
+
+describe("deleteAllLocalCopies", () => {
+  it("removes the whole folder at once, a copy no list shows too, and every thumbnail", async () => {
+    files.set("a-audio.json", new Blob(["{}"]));
+    files.set("a-audio.data", new Blob(["ab"]));
+    // Left behind by a delete that failed: no entry, so no list shows it
+    files.set("b-audio.data", new Blob(["hidden"]));
+    const deleteCache = vi.fn<(name: string) => Promise<boolean>>(() => Promise.resolve(true));
+    vi.stubGlobal("caches", { delete: deleteCache });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+      vi.stubGlobal("navigator", navigatorStub);
+      vi.stubGlobal("fetch", fetchStub);
+    });
+
+    await deleteAllLocalCopies();
+
+    expect(removeFromRoot).toHaveBeenCalledWith("local-copies", { recursive: true });
+    expect(files.size).toBe(0);
+    expect(deleteCache).toHaveBeenCalledWith("thumbnails");
+
+    // Thumbnails are a nicety: a cache that refuses leaves the copies deleted all the same
+    deleteCache.mockRejectedValueOnce(new Error("refused"));
+    await expect(deleteAllLocalCopies()).resolves.toBeUndefined();
+  });
+
+  it("is done when there is no folder, and fails when the phone refuses to delete it", async () => {
+    removeFromRoot.mockRejectedValueOnce(new DOMException("", "NotFoundError"));
+    await expect(deleteAllLocalCopies()).resolves.toBeUndefined();
+
+    removeFromRoot.mockRejectedValueOnce(new DOMException("", "NoModificationAllowedError"));
+    await expect(deleteAllLocalCopies()).rejects.toThrow(DOMException);
   });
 });
 

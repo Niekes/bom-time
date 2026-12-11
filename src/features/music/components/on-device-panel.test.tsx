@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer";
@@ -26,10 +26,14 @@ vi.mock("@/features/music/hooks/use-local-copies", () => ({
 }));
 
 // The Kept Lists on the phone, with the real check of which videos they hold
-const kept = vi.hoisted(() => ({ lists: [] as { videoIds: string[] }[] }));
+const kept = vi.hoisted(() => ({
+  lists: [] as { videoIds: string[] }[],
+  deleteEverything: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+}));
 vi.mock("@/features/music/hooks/kept-lists", async (original) => ({
   ...(await original<typeof import("@/features/music/hooks/kept-lists")>()),
   useKeptLists: () => kept.lists,
+  deleteEverything: kept.deleteEverything,
 }));
 
 const estimate = vi.fn<() => Promise<StorageEstimate>>();
@@ -50,9 +54,9 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     </IntlWrapper>
   </QueryClientProvider>
 );
-const show = (copies: LocalCopies["copies"], list?: string) => {
+const show = (copies: LocalCopies["copies"], props: ComponentProps<typeof OnDevicePanel> = {}) => {
   local.state = { ...local.state, copies };
-  return render(<OnDevicePanel {...(list ? { list } : {})} />, { wrapper });
+  return render(<OnDevicePanel {...props} />, { wrapper });
 };
 
 afterEach(() => {
@@ -67,7 +71,9 @@ describe("OnDevicePanel", () => {
   it("lists one row per video with its copies' size or how far they are, and deletes them after asking", async () => {
     estimate.mockResolvedValue({ usage: 1_500_000_000, quota: 60_000_000_000 });
     const audio = { ...COPY, kind: "audio" as const, stored: 21_000_000, size: 84_000_000 };
-    show([FINISHED, audio, { ...COPY, videoId: "other", stored: 0, size: null }], "LOCAL");
+    show([FINISHED, audio, { ...COPY, videoId: "other", stored: 0, size: null }], {
+      list: "LOCAL",
+    });
 
     expect(await screen.findByText("1,5 GB belegt, 58,5 GB frei")).toBeTruthy();
     // Spaces as read: the numbers' own are no-break spaces
@@ -129,6 +135,49 @@ describe("OnDevicePanel, when deleting fails", () => {
         "Das hat nicht geklappt. Bitte versuche es noch einmal.",
       );
     });
+  });
+});
+
+describe("OnDevicePanel, deleting everything", () => {
+  const EVERYTHING = "Alles vom Handy löschen";
+
+  it("offers it below the storage line, though nothing is listed, and deletes after asking", async () => {
+    estimate.mockResolvedValue({ usage: 1_500_000_000, quota: 60_000_000_000 });
+    // A delete that failed leaves files no list shows
+    const { container } = show([], { deleteAll: true });
+
+    await screen.findByText("1,5 GB belegt, 58,5 GB frei");
+    expect(container.textContent).toMatch(/frei.*Alles vom Handy löschen.*Noch nichts/su);
+    fireEvent.click(screen.getByRole("button", { name: EVERYTHING }));
+    expect(kept.deleteEverything).not.toHaveBeenCalled();
+    estimate.mockResolvedValue({ usage: 0, quota: 60_000_000_000 });
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+
+    expect(kept.deleteEverything).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Alles vom Handy gelöscht");
+    });
+    // Read again though the list was empty before as after: the space the hidden files took is free
+    expect(await screen.findByText("0 MB belegt, 60 GB frei")).toBeTruthy();
+  });
+
+  it("says so when the phone refuses, and is not offered where it is not asked for", async () => {
+    estimate.mockReturnValue(new Promise(() => {}));
+    kept.deleteEverything.mockRejectedValueOnce(new Error("refused"));
+    show([FINISHED], { deleteAll: true });
+
+    fireEvent.click(screen.getByRole("button", { name: EVERYTHING }));
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe(
+        "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      );
+    });
+
+    // Offline: what is on the phone is all there is to play
+    cleanup();
+    show([FINISHED], { list: "LOCAL" });
+    expect(screen.queryByRole("button", { name: EVERYTHING })).toBeNull();
   });
 });
 

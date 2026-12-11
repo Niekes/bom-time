@@ -7,7 +7,11 @@ import { ROUTES } from "@/const/routes";
 import { playingCopy, readKeptLists, writeKeptLists } from "@/features/music/api/kept-list-store";
 import { fetchSaved, fetchWholePlaylist } from "@/features/music/api/saved-entries";
 import { SAVED_VIDEOS_LIMIT, SAVED_VIDEOS_LIST } from "@/features/music/api/saved-videos-input";
-import { keepAllLocally, removeCopiesOf } from "@/features/music/hooks/use-local-copies";
+import {
+  keepAllLocally,
+  removeAllLocalCopies,
+  removeCopiesOf,
+} from "@/features/music/hooks/use-local-copies";
 import type { SavedVideo } from "@/features/music/types/saved-videos";
 import { authClient } from "@/lib/auth-client";
 
@@ -196,6 +200,17 @@ export const followKeptLists = (ids?: string[]) => {
     }
   });
   return checks;
+};
+
+/**
+ * Deletes everything Bom Time keeps on the phone. Every Kept List stops first, the other user's
+ * kept Favourites too, so none copies again; then every Local Copy goes, the Playing one too. A
+ * check still running stops before it copies (follow), so this does not wait for it.
+ */
+export const deleteEverything = async () => {
+  await loaded();
+  save(lists.map(({ id, userId }) => ({ id, userId, videoIds: [], stopped: true as const })));
+  await removeAllLocalCopies();
 };
 
 const subscribe = (listener: () => void) => {

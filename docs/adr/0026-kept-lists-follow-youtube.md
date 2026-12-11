@@ -1,6 +1,6 @@
 # 0026 — Kept Lists follow YouTube
 
-- Status: accepted; whether a list fits is told from its lengths since [ADR 0027](0027-local-copies-from-the-stream-route.md)
+- Status: accepted; whether a list fits is told from its lengths since [ADR 0027](0027-local-copies-from-the-stream-route.md); every list ends at once since #118
 - Date: 2026-12-08
 - Amends: ADR 0011 ("Nothing is deleted on its own") and ADR 0019 (Local
   Copies of whole lists, kept once)
@@ -29,7 +29,8 @@ not which lists it keeps, so it cannot catch up by itself.
   private, server error) keeps them as they are until the next check. A video
   still in the list that YouTube no longer serves keeps the copy it has.
 - The **Playing** video's copy is not deleted while it plays; the next check
-  takes it.
+  takes it. Deleting everything from the phone (#118) takes it at once: the
+  user was asked first.
 - Checks are silent: no toast. The list's own page shows its status and why it
   stopped short.
 - Kept Favourites are the Favourites of the **User** who kept them, checked
@@ -39,6 +40,8 @@ not which lists it keeps, so it cannot catch up by itself.
 - A Kept List ends when the user stops keeping it on its page, or un-saves the
   **Saved Playlist** on that phone. Its copies go, except those another Kept
   List holds. Copies held by a Kept List cannot be deleted one by one.
+- Deleting everything from the phone (#118) ends every Kept List on it, the
+  other User's kept Favourites too, and deletes every copy at once.
 
 ## Considered options
 

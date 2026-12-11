@@ -214,14 +214,14 @@ and at once when the user marks or unmarks a **Favourite**. A list whose videos
 are all on the phone already becomes a **Kept List** when it is next opened.
 Only a list the phone could read changes its copies: one it cannot read keeps
 them as they are. The **User** deletes its copies only with the whole list,
-never one by one. Kept **Favourites** are those of the **User** who kept them,
-and follow only while that **User** is signed in. It belongs to the phone, not to the
-**User**, and stays until the **User** stops keeping it or un-saves the
-**Saved Playlist** on that phone; either deletes its copies that no other
-**Kept List** holds. Only a **Kept List** shows that its copies are on their way,
-or why some stopped short; a list that merely shares videos with one shows
-neither. Lists kept one after another are copied in that order, and a video they
-share is copied once.
+or with every list at once, never one by one. Kept **Favourites** are those of
+the **User** who kept them, and follow only while that **User** is signed in.
+It belongs to the phone, not to the **User**, and stays until the **User** stops
+keeping it, un-saves the **Saved Playlist** on that phone, or deletes everything
+from the phone; each deletes its copies that no other **Kept List** holds. Only
+a **Kept List** shows that its copies are on their way, or why some stopped
+short; a list that merely shares videos with one shows neither. Lists kept one
+after another are copied in that order, and a video they share is copied once.
 _Avoid_: synced playlist, offline playlist, download
 
 **Offline**:

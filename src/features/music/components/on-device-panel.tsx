@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { AppConfirm } from "@/components/app-confirm";
 import { type LocalCopy, localVideos } from "@/features/music/api/local-copy-store";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { ListSkeleton } from "@/features/music/components/skeletons";
-import { holds, useKeptLists } from "@/features/music/hooks/kept-lists";
+import { deleteEverything, holds, useKeptLists } from "@/features/music/hooks/kept-lists";
 import { removeCopiesOf, useLocalCopies } from "@/features/music/hooks/use-local-copies";
 import type { PlaylistVideo } from "@/features/music/types/playlist";
 import { formatBytes } from "@/features/music/utils/bytes";
@@ -34,6 +34,53 @@ const StorageLine = ({ count }: { count: number }) => {
         free: formatBytes(format, quota - usage),
       })}
     </p>
+  );
+};
+
+/**
+ * Deletes everything Bom Time keeps on the phone, after asking. Every Kept List stops, and every
+ * copy goes, also files a failed delete left behind that no list shows.
+ */
+const DeleteEverythingButton = () => {
+  const t = useTranslations();
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <AppButton
+        type="button"
+        variant="outline"
+        onClick={() => {
+          setAsking(true);
+        }}
+        className="mb-4 w-full"
+      >
+        {t("music.deleteEverything")}
+      </AppButton>
+      {asking && (
+        <AppConfirm
+          open
+          onClose={() => {
+            setAsking(false);
+          }}
+          onConfirm={() => {
+            toastWhen(
+              // Reads the space again even when the list was empty before: hidden files freed it.
+              // The toast does not wait for that
+              deleteEverything().finally(() => {
+                void queryClient.invalidateQueries({ queryKey: queryKeys.music.storage._def });
+              }),
+              t("toast.deletedEverything"),
+              t("toast.failed"),
+            );
+          }}
+          title={t("music.deleteEverythingTitle")}
+          text={t("music.deleteEverythingText")}
+          confirmLabel={t("music.delete")}
+          cancelLabel={t("nav.cancel")}
+        />
+      )}
+    </>
   );
 };
 
@@ -134,9 +181,10 @@ const byVideo = (copies: LocalCopy[], videoIds: Set<string>) =>
 /**
  * The Local Copies on this phone. The finished ones come first, in Autoplay's order, each playing
  * from `list` if given (Offline: LOCAL_LIST, Autoplay through them all); those still coming play
- * alone.
+ * alone. With `deleteAll`, a button deletes everything, shown even when the list is empty. Offline
+ * leaves it out: there, the copies are all there is to play.
  */
-export const OnDevicePanel = ({ list }: { list?: string }) => {
+export const OnDevicePanel = ({ list, deleteAll }: { list?: string; deleteAll?: boolean }) => {
   const t = useTranslations();
   const { copies } = useLocalCopies();
 
@@ -146,6 +194,7 @@ export const OnDevicePanel = ({ list }: { list?: string }) => {
   return (
     <>
       <StorageLine count={copies.length} />
+      {deleteAll && <DeleteEverythingButton />}
       {copies.length === 0 ? (
         <p>{t("music.onDeviceEmpty")}</p>
       ) : (

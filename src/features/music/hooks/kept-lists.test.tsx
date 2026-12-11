@@ -18,6 +18,7 @@ vi.mock("@/features/music/api/kept-list-store", () => store);
 const local = vi.hoisted(() => ({
   keepAllLocally: vi.fn<(metas: { videoId: string }[]) => Promise<void>>(() => Promise.resolve()),
   removeCopiesOf: vi.fn<(videoId: string) => Promise<void>>(() => Promise.resolve()),
+  removeAllLocalCopies: vi.fn<() => Promise<void>>(() => Promise.resolve()),
 }));
 vi.mock("@/features/music/hooks/use-local-copies", () => local);
 
@@ -281,6 +282,69 @@ describe("stopKeeping: what it leaves", () => {
 
     await kept.keepList("PL1", [meta("a")]);
     expect(live()).toEqual(["PL1"]);
+  });
+});
+
+describe("deleteEverything", () => {
+  it("stops every Kept List, the other user's Favourites too, and deletes every copy at once", async () => {
+    await kept.keepList("PL1", [meta("a")]);
+    await kept.keepList("WL", [meta("b")]);
+    session.userId = "u2";
+    await kept.keepList("WL", [meta("c")]);
+
+    await kept.deleteEverything();
+
+    expect(local.removeAllLocalCopies).toHaveBeenCalledOnce();
+    expect(local.removeCopiesOf).not.toHaveBeenCalled();
+    const stopped = (id: string, userId: string | null) => ({
+      id,
+      userId,
+      videoIds: [],
+      stopped: true,
+    });
+    const all = [stopped("PL1", null), stopped("WL", "u1"), stopped("WL", "u2")];
+    expect(kept.keptLists()).toEqual(all);
+    // Noted on the phone too: none is taken up again, now or when the app next opens
+    await vi.waitFor(() => {
+      expect(phone.stored).toEqual(all);
+    });
+    await kept.followKeptLists();
+    await kept.adoptList("PL1", [meta("a")]);
+    expect(live()).toEqual([]);
+    expect(local.keepAllLocally).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("deleteEverything, beside a check", () => {
+  it("does not wait for a check that runs, and that check copies nothing after it", async () => {
+    await kept.keepList("PL1", [meta("a")]);
+    let read = (_list: unknown) => {};
+    api.fetchWholePlaylist.mockReturnValueOnce(
+      new Promise((resolve) => {
+        read = resolve;
+      }),
+    );
+    const check = kept.followKeptLists();
+    await vi.waitFor(() => {
+      expect(api.fetchWholePlaylist).toHaveBeenCalled();
+    });
+
+    // Done though the list is still being read, which may take long without a good network
+    await kept.deleteEverything();
+    expect(local.removeAllLocalCopies).toHaveBeenCalledOnce();
+    read(playlist(["a", "b"]));
+    await check;
+
+    // Only keepList copied
+    expect(local.keepAllLocally).toHaveBeenCalledOnce();
+    expect(live()).toEqual([]);
+  });
+
+  it("fails when the phone refuses", async () => {
+    await kept.keepList("PL1", [meta("a")]);
+    local.removeAllLocalCopies.mockRejectedValueOnce(new Error("refused"));
+
+    await expect(kept.deleteEverything()).rejects.toThrow("refused");
   });
 });
 
