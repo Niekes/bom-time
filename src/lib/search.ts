@@ -1,6 +1,6 @@
 import { findRanges, score, toSegments } from "lucid-search";
 
-const MAX_HITS = 20;
+const MAX_HITS = 10;
 
 /** Below this many letters or digits a word matches only where a word starts: fuzzy, it would match almost anything. */
 const MIN_FUZZY_LENGTH = 3;
@@ -18,7 +18,7 @@ const find = (text: string, words: string[]) => {
 
 /**
  * The Search's ranking (glossary: Search): the entries whose title or subtitle matches the query,
- * accents and case ignored and typos allowed, best first and at most 20, each with the pieces to mark.
+ * accents and case ignored and typos allowed, best first and at most 10, each with the pieces to mark.
  */
 export const rankSearch = <T extends { title: string; subtitle?: string | undefined }>(
   entries: readonly T[],

@@ -6,10 +6,16 @@ import { describe, expect, it } from "vite-plus/test";
 import { AppSearchbar } from "@/components/app-searchbar";
 import { de } from "@/lib/i18n/messages/de";
 
-const renderSearchbar = () => {
+const renderSearchbar = (cancel = true) => {
   render(
     <NextIntlClientProvider locale="de" messages={de}>
-      <AppSearchbar label="Suchen" placeholder="Was?" defaultValue="fado" maxLength={5} />
+      <AppSearchbar
+        label="Suchen"
+        placeholder="Was?"
+        defaultValue="fado"
+        maxLength={5}
+        cancel={cancel}
+      />
     </NextIntlClientProvider>,
   );
   return screen.getByRole<HTMLInputElement>("textbox", { name: "Suchen" });
@@ -34,5 +40,11 @@ describe("AppSearchbar", () => {
     const [cancel] = screen.getAllByRole("button", { name: "Abbrechen" });
     if (cancel) fireEvent.click(cancel);
     expect(input.value).toBe("");
+  });
+
+  it("leaves Cancel out when asked", () => {
+    renderSearchbar(false);
+
+    expect(screen.queryByRole("button", { name: "Abbrechen" })).toBeNull();
   });
 });

@@ -1,8 +1,9 @@
 "use client";
 
+import { useEventListener } from "ahooks";
 import { Link, Sheet, Toolbar, ToolbarPane } from "konsta/react";
 import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, type RefObject, useEffect } from "react";
 
 import { AppToast } from "@/components/app-toast";
 import { useModalDialog } from "@/lib/hooks/use-modal-dialog";
@@ -15,6 +16,8 @@ type Props = {
   closeLabel: string;
   /** At the right of the header, on glass */
   right?: ReactNode;
+  /** In the header's middle in place of the label (a search field), spanning to the right */
+  middle?: ReactNode;
   children: ReactNode;
 };
 
@@ -27,11 +30,13 @@ const Header = ({
   closeLabel,
   onClose,
   right,
+  middle,
 }: {
   label: string;
   closeLabel: string;
   onClose: () => void;
   right: ReactNode;
+  middle: ReactNode;
 }) => (
   <Toolbar top className="sticky! top-0 pt-safe-2" innerClassName="w-full! items-center!">
     <ToolbarPane>
@@ -40,17 +45,40 @@ const Header = ({
         <ChevronDown className="size-6" />
       </Link>
     </ToolbarPane>
-    <p aria-hidden="true" className="truncate font-semibold">
-      {label}
-    </p>
-    {/* A pane as wide as the close one keeps the label in the middle with nothing at the right */}
-    {right ? (
-      <ToolbarPane className="w-12 justify-center">{right}</ToolbarPane>
+    {middle ? (
+      <div className="min-w-0 flex-1 self-center">{middle}</div>
     ) : (
-      <div className="w-12" />
+      <p aria-hidden="true" className="truncate font-semibold">
+        {label}
+      </p>
     )}
+    {/* A pane as wide as the close one keeps the label in the middle with nothing at the right */}
+    {right && <ToolbarPane className="w-12 justify-center">{right}</ToolbarPane>}
+    {!right && !middle && <div className="w-12" />}
   </Toolbar>
 );
+
+/**
+ * While open, the sheet spans only the visible part of the screen: iOS keeps the layout as tall
+ * with the keyboard up and slides it up instead, which took the header out of view. Konsta places
+ * the sheet's top at `top` and lifts it by its height, so `top` is the visible bottom edge.
+ */
+const useFitVisibleScreen = (open: boolean, ref: RefObject<HTMLElement | null>) => {
+  const fit = () => {
+    const viewport = window.visualViewport;
+    const sheet = ref.current;
+    if (!viewport || !sheet) return;
+    // Empty while closed: Konsta's own place, below the screen
+    sheet.style.height = open ? `${String(viewport.height)}px` : "";
+    sheet.style.top = open ? `${String(viewport.offsetTop + viewport.height)}px` : "";
+  };
+  useEventListener(["resize", "scroll"], fit, {
+    // ahooks listens on any EventTarget; its types only list Window, Document and elements
+    target: () => window.visualViewport as EventTarget as Window,
+    enable: open,
+  });
+  useEffect(fit, [open, ref]);
+};
 
 /**
  * Konsta's iOS sheet as a native modal <dialog> (docs/adr/0018): the browser traps focus, closes
@@ -58,9 +86,10 @@ const Header = ({
  * button closes it too; it fills the screen, so there is no backdrop to tap. It stays rendered
  * while closed, below the screen and inert, so what it holds (a playing <video>) carries on.
  */
-export const AppSheet = ({ open, onClose, label, closeLabel, right, children }: Props) => {
+export const AppSheet = ({ open, onClose, label, closeLabel, right, middle, children }: Props) => {
   // Every way out (Escape, the back gesture, the close button) ends in onClose
   const { ref, close } = useModalDialog(open, onClose);
+  useFitVisibleScreen(open, ref);
   return (
     <Sheet
       component="dialog"
@@ -78,7 +107,7 @@ export const AppSheet = ({ open, onClose, label, closeLabel, right, children }: 
       <div className="sticky top-0 z-50 h-0 contain-[layout]">
         <AppToast />
       </div>
-      <Header label={label} closeLabel={closeLabel} onClose={close} right={right} />
+      <Header label={label} closeLabel={closeLabel} onClose={close} right={right} middle={middle} />
       <div className="relative mx-auto max-w-3xl px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
         {children}
       </div>
