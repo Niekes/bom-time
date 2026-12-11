@@ -30,6 +30,7 @@ export const pt: Messages = {
     savedVideos: "Favoritos",
     history: "Histórico",
     onDevice: "No aparelho",
+    recipes: "Receitas",
     profile: "Perfil",
     signOut: "Sair",
     signOutFailed: "Não foi possível sair. Você continua conectado.",
@@ -199,6 +200,13 @@ export const pt: Messages = {
     passkeyDeleted: "Passkey excluída",
     keySaved: "Chave salva",
     keyRemoved: "Chave removida",
+  },
+  recipes: {
+    title: "Receitas",
+    empty: "Ainda não há receitas.",
+    ingredients: "Ingredientes",
+    preparation: "Modo de preparo",
+    fallback: "Disponível só em alemão.",
   },
   errors: {
     title: "Algo deu errado",

@@ -14,6 +14,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:setup": "drizzle-kit generate && drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx scripts/seed-recipes.ts",
     "gen": "plop",
     "arch:diagram": "tsx scripts/arch-diagram.ts",
     "size:scan": "tsx scripts/find-large-functions.ts",

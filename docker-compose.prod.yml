@@ -17,19 +17,24 @@ services:
       # The app fetches stream bytes from YouTube itself, through the companion's proxy:
       # a stream is signed for the IP that fetched it (ADR 0024)
       YOUTUBE_PROXY: ${COMPANION_PROXY:-}
+      # Recipe Pictures from Immich in the tailnet, through the home-exit sidecar (ADR 0027);
+      # unset, recipes show a placeholder
+      IMMICH_URL: ${IMMICH_URL:-}
+      IMMICH_API_KEY: ${IMMICH_API_KEY:-}
+      IMMICH_PROXY: ${COMPANION_PROXY:-}
       # The standalone server binds to $HOSTNAME, which Docker sets to the container id
       HOSTNAME: 0.0.0.0
     depends_on:
       migrate:
         condition: service_completed_successfully
 
-  # One-shot: migrations before the app starts
+  # One-shot: migrations, then the Recipes from the repo (ADR 0026), before the app starts
   migrate:
     build:
       context: .
       target: builder
     environment: *app-env
-    command: pnpm db:migrate
+    command: ["sh", "-c", "pnpm db:migrate && pnpm db:seed"]
     depends_on:
       app-db:
         condition: service_healthy

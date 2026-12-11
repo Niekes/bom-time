@@ -27,7 +27,8 @@ _Avoid_: password, credential, login
 The language a user sees the app in: German or Brazilian Portuguese. Each user
 picks their own; before sign-in the browser's language decides, and a new
 **User** starts in the language they **signed up** in. Only the app's
-own text is translated, never what users write.
+own text is translated, never what users write; the one exception is a
+**Recipe**, which has a German and a Portuguese version.
 _Avoid_: locale (in conversation; fine in code), translation
 
 **Theme**:
@@ -241,3 +242,25 @@ A **User**'s own key for the weather service, entered once in the profile.
 Each user brings their own; without one, **Home** shows no **Weather**, only a
 pointer to the profile. Once saved it is never shown again, only replaced or removed.
 _Avoid_: API key and token (in conversation; fine in code)
+
+**Recipe**:
+A dish the household cooks, with its **Ingredients**, its **Preparation** and
+at most one **Recipe Picture**. Recipes belong to both **Users** together,
+not to one of them. Each has a German and a Portuguese version and is shown in
+the reader's **Language**; a version that is missing falls back to the other.
+_Avoid_: Rezept (in code), dish, meal, cookbook (for a single recipe)
+
+**Ingredients**:
+What goes into a **Recipe**, one line per ingredient, written as the cook
+would say it, amount, alternatives and all ("125 g Honig (alternativ
+Ahornsirup)"). Never split into amount, unit and name.
+_Avoid_: Zutaten (in code), shopping list, components
+
+**Preparation**:
+How a **Recipe** is made, as running text.
+_Avoid_: Zubereitung (in code), steps, instructions, method
+
+**Recipe Picture**:
+A photo of the dish, taken from the household's Immich photo library. Bom
+Time only shows it and never copies it into the app.
+_Avoid_: image, thumbnail, cover (that is **Music**'s)
