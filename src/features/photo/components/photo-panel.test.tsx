@@ -53,6 +53,8 @@ describe("PhotoPanel with a photo", () => {
     // next/image sets the src again to catch an error before hydration, which makes it absolute
     const picture = /^[^?]*\/api\/photo-of-the-day\/image\?id=a1$/;
     expect(whole.getAttribute("src")).toMatch(picture);
+    expect(whole.getAttribute("fetchpriority")).toBe("high");
+    expect(whole.getAttribute("loading")).toBe("eager");
     expect(whole.className).toContain("object-contain");
     const tile = tileOf("Foto des Tages");
     const copy = [...tile.querySelectorAll("img")].find((img) => img !== whole);

@@ -8,6 +8,8 @@ import { SkipCategoriesList } from "@/features/profile/components/skip-categorie
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 
 const fetchMock = vi.fn<typeof fetch>();
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn<() => void>() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.stubGlobal("fetch", fetchMock);
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -39,6 +41,10 @@ describe("SkipCategoriesList", () => {
         body: JSON.stringify({ skipCategories: ["sponsor", "outro"] }),
       });
     });
+    // Profile comes from the server: a kept copy of it must not bring the old kinds back
+    await waitFor(() => {
+      expect(refresh).toHaveBeenCalledOnce();
+    });
   });
 
   it("undoes the change and says so when saving fails", async () => {
@@ -49,5 +55,6 @@ describe("SkipCategoriesList", () => {
 
     expect((await screen.findByRole("alert")).textContent).toMatch(/nicht gespeichert/);
     expect(box("Sponsor").checked).toBe(true);
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

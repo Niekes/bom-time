@@ -34,6 +34,8 @@ export const SignOutButton = () => {
     stop();
     setReading(undefined);
     router.push(ROUTES.signIn);
+    // And no page the browser kept for going back (next.config.ts staleTimes)
+    router.refresh();
   };
   return (
     <AppSection title={t("profile.account")}>

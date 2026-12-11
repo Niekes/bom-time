@@ -25,7 +25,10 @@
   try/catch.
 - **Data mutations**: API route → TanStack Query `useMutation` →
   `queryClient.invalidateQueries({ queryKey })` on success; when the change
-  shows in Server Components instead (the locale), `router.refresh()`.
+  shows in Server Components instead (the locale, the Skip categories),
+  `router.refresh()`. Always: the browser keeps server pages for five minutes
+  for going back (`staleTimes` in `next.config.ts`), and only the refresh
+  drops them.
 - **Asking and telling**: an action that removes something the user kept
   (a Favourite, a saved Playlist, a history entry, a Local Copy, a Passkey)
   asks first with `AppConfirm` (Konsta's Dialog), its
