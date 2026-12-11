@@ -163,7 +163,7 @@ export const de = {
   },
   photo: {
     title: "Foto des Tages",
-    alt: "Eines eurer Lieblingsfotos",
+    alt: "Ein Foto aus eurem Album",
     unavailable: "Das Foto des Tages ist gerade nicht verfügbar.",
   },
   weather: {

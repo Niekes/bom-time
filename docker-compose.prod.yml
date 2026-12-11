@@ -13,9 +13,10 @@ services:
       INVIDIOUS_URL: http://invidious:3000
       SPONSORBLOCK_URL: ${SPONSORBLOCK_URL:-https://sponsor.ajay.app}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
-      # Photo of the Day (ADR 0030); unset, Home shows none
+      # Photo of the Day (ADR 0030, 0032); unset, Home shows none
       IMMICH_URL: ${IMMICH_URL:-}
       IMMICH_API_KEYS: ${IMMICH_API_KEYS:-}
+      IMMICH_ALBUM_ID: ${IMMICH_ALBUM_ID:-}
       # Weather for both users (ADR 0031); unset, Home shows none
       WEATHER_API_KEY: ${WEATHER_API_KEY:-}
       SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}

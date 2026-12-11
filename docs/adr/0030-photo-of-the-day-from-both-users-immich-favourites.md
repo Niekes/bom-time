@@ -1,6 +1,6 @@
 # 0030 — Photo of the Day from both users' Immich favourites, with both keys on the server
 
-- Status: accepted
+- Status: accepted, partly superseded by [0032](0032-photo-of-the-day-from-one-immich-album.md) (favourites as the source)
 - Date: 2026-12-11
 - Changes: [0029](0029-weather-every-ten-minutes.md) (the call count's day is Lisbon's, not Berlin's)
 

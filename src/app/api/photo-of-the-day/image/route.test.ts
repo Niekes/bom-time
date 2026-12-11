@@ -44,7 +44,7 @@ describe("GET /api/photo-of-the-day/image", () => {
     expect(mockGetImage).toHaveBeenCalledWith(ID);
   });
 
-  it("says when there is no picture: no such Favourite Photo, or Immich does not send it", async () => {
+  it("says when there is no picture: no such photo in the Photo Album, or Immich does not send it", async () => {
     mockGetImage.mockResolvedValue(null);
 
     const res = await get(`id=${ID}`);

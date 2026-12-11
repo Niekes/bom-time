@@ -2,9 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const mockFetch = vi.fn<typeof fetch>();
 
+const ALBUM = "df2c7386-a5c8-41a1-8b5b-512fbf18949a";
+
 // The module as it reads Immich's address and keys from the environment; undefined unsets one
 const load = async (vars: Record<string, string | undefined> = {}) => {
-  const all = { IMMICH_URL: "https://immich.test", IMMICH_API_KEYS: "his-key, her-key", ...vars };
+  const all = {
+    IMMICH_URL: "https://immich.test",
+    IMMICH_API_KEYS: "his-key, her-key",
+    IMMICH_ALBUM_ID: ALBUM,
+    ...vars,
+  };
   for (const [name, value] of Object.entries(all)) vi.stubEnv(name, value);
   vi.resetModules();
   return import("./photo");
@@ -28,11 +35,11 @@ const page = (ids: string[], nextCursor: string | null = null) =>
 const asset = (exifInfo: object = {}) =>
   Response.json({ localDateTime: "2019-03-12T18:30:00.000Z", exifInfo });
 
-// An Immich holding these favourites per key, in this order; a key missing from it is refused
-const immichWith = (favourites: Record<string, string[]>) =>
+// An Immich whose Photo Album holds these photos for each key, in this order; a key missing from it is refused
+const immichWith = (album: Record<string, string[]>) =>
   mockFetch.mockImplementation((url, init) => {
     const key = new Headers(init?.headers).get("x-api-key") ?? "";
-    const ids = favourites[key];
+    const ids = album[key];
     if (!ids) return Promise.resolve(new Response(null, { status: 401 }));
     const { pathname } = new URL(url as string);
     return Promise.resolve(
@@ -73,7 +80,7 @@ afterEach(() => {
 });
 
 describe("getPhotoOfTheDay", () => {
-  it("asks each key for its favourite photos on the timeline, then for the pick's place and date", async () => {
+  it("asks each key for the Photo Album's photos, archived too, then for the pick's place and date", async () => {
     mockFetch
       .mockResolvedValueOnce(page(["a1"]))
       .mockResolvedValueOnce(page([]))
@@ -84,9 +91,9 @@ describe("getPhotoOfTheDay", () => {
       photo: { id: "a1", place: "Lisbon, Portugal", takenAt: "2019-03-12T18:30:00.000Z" },
     });
     const filter = {
-      isFavorite: { eq: true },
+      albumIds: { any: [ALBUM] },
       type: { eq: "IMAGE" },
-      visibility: { eq: "timeline" },
+      visibility: { in: ["timeline", "archive"] },
       trashedAt: { eq: null },
     };
     expect(asked()).toEqual([
@@ -119,7 +126,7 @@ describe("getPhotoOfTheDay: the pick", () => {
     expect(await placeOnNextVisit(DAY)).toBe(first);
   });
 
-  it("draws from both users' favourites, a new one on other days", async () => {
+  it("draws from every photo both keys see, a new one on other days", async () => {
     immichWith({ "his-key": ["a1", "a2", "a3"], "her-key": ["b1", "b2", "b3"] });
 
     const picks = new Set<string | null>();
@@ -130,7 +137,7 @@ describe("getPhotoOfTheDay: the pick", () => {
     expect([...picks].some((id) => id?.startsWith("b"))).toBe(true);
   });
 
-  it("gives way only when the day's own photo stops being a favourite, on the next visit", async () => {
+  it("gives way only when the day's own photo leaves the Photo Album, on the next visit", async () => {
     const all = ["a1", "a2", "a3", "a4"];
     immichWith({ "his-key": all, "her-key": [] });
     const picked = String(await placeOn(DAY));
@@ -151,7 +158,7 @@ describe("getPhotoOfTheDay: the pick", () => {
     expect(asked().at(-1)).toMatchObject({ path: "/api/assets/shared", key: "his-key" });
   });
 
-  it("reads every page of a key's favourites", async () => {
+  it("reads every page of the Photo Album", async () => {
     photo = await load({ IMMICH_API_KEYS: "his-key" });
     mockFetch
       .mockResolvedValueOnce(page(["a1"], "next"))
@@ -172,7 +179,7 @@ describe("getPhotoOfTheDay: when something is missing", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it("has no photo when Immich does not answer or holds no favourites", async () => {
+  it("has no photo when Immich does not answer or holds no photo in the Photo Album", async () => {
     for (const answer of [
       () => Promise.reject(new TypeError("fetch failed")),
       () => Promise.resolve(new Response("<html>")),
@@ -216,11 +223,11 @@ describe("getPhotoOfTheDay: when something is missing", () => {
 });
 
 describe("getPhotoOfTheDay: when a key or Immich fails", () => {
-  it("takes the other user's favourites when one key is refused, and logs the refusal", async () => {
+  it("takes the other key's photos when one key is refused, and logs the refusal", async () => {
     immichWith({ "her-key": ["b1"] });
 
     expect(await placeOn(DAY)).toBe("b1");
-    expect(console.error).toHaveBeenCalledWith("Immich favourites failed", 401);
+    expect(console.error).toHaveBeenCalledWith("Immich album failed", 401);
   });
 
   it("keeps the day's photo when Immich stops answering later that day", async () => {
@@ -236,7 +243,7 @@ describe("getPhotoOfTheDay: when a key or Immich fails", () => {
 });
 
 describe("getPhotoImage", () => {
-  it("streams a favourite photo in Immich's preview size, with the key that sees it", async () => {
+  it("streams a Photo Album photo in Immich's preview size, with the key that sees it", async () => {
     mockFetch
       .mockResolvedValueOnce(page([]))
       .mockResolvedValueOnce(page(["b1"]))
@@ -266,19 +273,19 @@ describe("getPhotoImage", () => {
     expect((await photo.getPhotoImage("a1"))?.headers.get("content-type")).toBe("image/jpeg");
   });
 
-  it("sends no photo that is not a favourite, and none Immich does not send", async () => {
+  it("sends no photo outside the Photo Album, and none Immich does not send", async () => {
     immichWith({ "his-key": ["a1"], "her-key": [] });
     expect(await photo.getPhotoImage("x9")).toBeNull();
     expect(asked().map(({ path }) => path)).not.toContain("/api/assets/x9/thumbnail?size=preview");
 
-    // The favourites already found are enough: the picture is all it asks Immich for
+    // The photos already found are enough: the picture is all it asks Immich for
     mockFetch.mockReset().mockResolvedValueOnce(new Response(null, { status: 404 }));
     expect(await photo.getPhotoImage("a1")).toBeNull();
   });
 });
 
-describe("getPhotoOfTheDay: the favourites it keeps", () => {
-  // From now on Immich never ends a search for favourites, but still sends a photo's details
+describe("getPhotoOfTheDay: the photos it keeps", () => {
+  // From now on Immich never ends a search of the Photo Album, but still sends a photo's details
   const searchesHang = () => {
     const answer = mockFetch.getMockImplementation();
     mockFetch.mockImplementation((url, init) =>
@@ -300,7 +307,7 @@ describe("getPhotoOfTheDay: the favourites it keeps", () => {
     expect(searches()).toBe(4);
   });
 
-  it("keeps a user's last favourites while Immich does not answer for their key", async () => {
+  it("keeps a key's last photos while Immich does not answer for it", async () => {
     immichWith({ "his-key": days, "her-key": ["b1"] });
     const first = await placeOn(DAY);
 
@@ -309,7 +316,7 @@ describe("getPhotoOfTheDay: the favourites it keeps", () => {
     expect(await placeOnNextVisit(DAY)).toBe(first);
   });
 
-  it("picks the new day's photo from the favourites it has at midnight", async () => {
+  it("picks the new day's photo from the photos it has at midnight", async () => {
     immichWith({ "his-key": days, "her-key": [] });
     const today = await placeOn(DAY);
     searchesHang();
@@ -322,7 +329,7 @@ describe("getPhotoOfTheDay: the favourites it keeps", () => {
 });
 
 describe("photoConfigured", () => {
-  it("needs Immich's address and at least one key", async () => {
+  it("needs Immich's address, at least one key and the Photo Album", async () => {
     expect(photo.photoConfigured()).toBe(true);
 
     for (const vars of [
@@ -330,6 +337,8 @@ describe("photoConfigured", () => {
       { IMMICH_API_KEYS: undefined },
       { IMMICH_URL: undefined },
       { IMMICH_URL: "" },
+      { IMMICH_ALBUM_ID: undefined },
+      { IMMICH_ALBUM_ID: "" },
     ]) {
       expect((await load(vars)).photoConfigured()).toBe(false);
     }
