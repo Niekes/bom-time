@@ -14,8 +14,9 @@ import { MAX_QUERY_LENGTH } from "@/features/music/api/search-input";
 
 /**
  * The Search (glossary): a glass button at the top right of every page, opening a sheet with the
- * search field and the hits. Pages put nothing at the top right, and a main page's title and pinned
- * row keep clear of it (the Library's chips only scroll under it); the Playing sheet covers it.
+ * search field in its header and the hits below. Pages put nothing at the top right, and a main
+ * page's title and pinned row keep clear of it (the Library's chips only scroll under it); the
+ * Playing sheet covers it.
  */
 export const Search = () => {
   const t = useTranslations();
@@ -23,7 +24,7 @@ export const Search = () => {
   const [query, setQuery] = useState("");
   // The field keeps what it holds itself: a new key gives an empty one after each pick (closing keeps it)
   const [fieldKey, setFieldKey] = useState(0);
-  const body = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   const close = () => {
     setOpen(false);
   };
@@ -45,17 +46,19 @@ export const Search = () => {
             flushSync(() => {
               setOpen(true);
             });
-            body.current?.querySelector("input")?.focus();
+            field.current?.querySelector("input")?.focus();
           }}
         >
           <SearchIcon className="size-6" />
         </AppButton>
       </AppGlass>
-      <AppSheet open={open} onClose={close} label={t("nav.search")} closeLabel={t("search.close")}>
-        <div ref={body}>
-          {/* Sticks under the sheet's header (its top gap, 0.5rem and Konsta's 48px row), so the
-              keyboard scrolling the sheet up cannot take the field out of view */}
-          <AppGlass className="sticky top-safe-14 z-10 -mx-4 px-4 py-2">
+      <AppSheet
+        open={open}
+        onClose={close}
+        label={t("nav.search")}
+        closeLabel={t("search.close")}
+        middle={
+          <div ref={field}>
             <AppSearchbar
               key={fieldKey}
               label={t("nav.search")}
@@ -63,11 +66,13 @@ export const Search = () => {
               defaultValue=""
               maxLength={MAX_QUERY_LENGTH}
               onChange={setQuery}
+              cancel={false}
             />
-          </AppGlass>
-          {/* Loads the Library and the Recipes only once opened */}
-          {open && <SearchResults query={query} onPick={pick} />}
-        </div>
+          </div>
+        }
+      >
+        {/* Loads the Library and the Recipes only once opened */}
+        {open && <SearchResults query={query} onPick={pick} />}
       </AppSheet>
     </>
   );
