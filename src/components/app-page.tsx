@@ -47,14 +47,15 @@ export const AppPage = ({
       )}
     >
       {!back && title !== null && (
-        <h1 className="mb-4 text-[34px] leading-tight font-bold text-foreground">{title}</h1>
+        <h1 className="mb-4 pr-14 text-[34px] leading-tight font-bold text-foreground">{title}</h1>
       )}
       {pinned && (
         <AppGlass
           className={cn(
             "sticky z-10 -mx-4 mb-4 px-4 py-2 lg:-mx-8 lg:px-8",
             // On a subpage it sticks under the navbar: the top gap and Konsta's 44px iOS row
-            back ? "top-[calc(var(--k-safe-area-top)+44px)]" : "top-safe",
+            // A main page's row sticks beside the Search button: keep clear of it
+            back ? "top-[calc(var(--k-safe-area-top)+44px)]" : "top-safe pr-16 lg:pr-16",
           )}
         >
           {pinned}

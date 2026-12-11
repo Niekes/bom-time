@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AppChoiceList } from "@/components/app-choice-list";
+import { PROFILE_SECTIONS } from "@/const/routes";
 import { useSetPreference } from "@/features/profile/api/use-set-preference";
 import { type Theme, THEMES } from "@/lib/theme";
 
@@ -16,6 +17,7 @@ export const ThemeList = ({ initial }: { initial: Theme }) => {
   return (
     <div className="mt-8">
       <AppChoiceList
+        id={PROFILE_SECTIONS.theme}
         legend={t("profile.theme")}
         options={THEMES.map((theme) => ({ value: theme, label: t(`profile.themes.${theme}`) }))}
         checked={[chosen]}
