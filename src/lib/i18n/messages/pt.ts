@@ -218,5 +218,12 @@ export const pt: Messages = {
     toLocalCopies: "Ir para as músicas no aparelho",
     backOnline: "De volta online",
   },
+  voice: {
+    listen: "Comando de voz",
+    stop: "Parar de ouvir",
+    none: "Nada encontrado para “{heard}”",
+    choose: "“{heard}” – qual você quer?",
+    failed: "O microfone não está funcionando agora.",
+  },
   update: { apply: "Atualizar" },
 };
