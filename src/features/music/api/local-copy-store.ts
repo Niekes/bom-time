@@ -178,6 +178,19 @@ export const deleteLocalCopy = async (copy: Pick<LocalCopyMeta, "videoId" | "kin
 };
 
 /**
+ * Deletes every Local Copy at once: the whole folder, with whatever a failed delete left behind
+ * unlisted, and every thumbnail. Their transfers must have stopped: a file being written refuses.
+ */
+export const deleteAllLocalCopies = async () => {
+  const root = await navigator.storage.getDirectory();
+  await root.removeEntry(LOCAL_COPIES_FOLDER, { recursive: true }).catch((error: unknown) => {
+    // Never made, or already gone: nothing to delete
+    if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
+  });
+  if (typeof caches !== "undefined") await caches.delete(THUMBNAILS).catch(() => false);
+};
+
+/**
  * Adds what Offline needs to a copy's entry: the channel id, the Skip Segments with the user's
  * choices now, and the thumbnails. Fails (to be tried again later) while the server is out of reach.
  */

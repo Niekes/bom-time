@@ -148,6 +148,10 @@ export const de = {
     delete: "Löschen",
     removeFromDeviceTitle: "„{title}“ vom Gerät löschen?",
     removeFromDeviceText: "Es spielt dann nur noch per Streaming.",
+    deleteEverything: "Alles vom Handy löschen",
+    deleteEverythingTitle: "Alles vom Handy löschen?",
+    deleteEverythingText:
+      "Alle Videos werden vom Handy gelöscht, und keine Liste lädt mehr etwas darauf. Sie spielen dann nur noch per Streaming.",
     kinds: {
       sponsor: "Sponsor",
       selfpromo: "Eigenwerbung",
@@ -205,6 +209,7 @@ export const de = {
     favouriteAdded: "Zu den Favoriten hinzugefügt",
     favouriteRemoved: "Aus den Favoriten entfernt",
     removedFromDevice: "Vom Gerät gelöscht",
+    deletedEverything: "Alles vom Handy gelöscht",
     kept: "Alles ist auf dem Gerät",
     passkeyAdded: "Passkey hinzugefügt",
     passkeyDeleted: "Passkey gelöscht",

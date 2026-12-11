@@ -148,6 +148,10 @@ export const pt: Messages = {
     delete: "Excluir",
     removeFromDeviceTitle: "Apagar “{title}” do aparelho?",
     removeFromDeviceText: "Aí ele toca só por streaming.",
+    deleteEverything: "Apagar tudo do aparelho",
+    deleteEverythingTitle: "Apagar tudo do aparelho?",
+    deleteEverythingText:
+      "Todos os vídeos são apagados do aparelho, e nenhuma lista guarda mais nada nele. Aí eles tocam só por streaming.",
     kinds: {
       sponsor: "Patrocínio",
       selfpromo: "Autopromoção",
@@ -203,6 +207,7 @@ export const pt: Messages = {
     favouriteAdded: "Adicionado aos favoritos",
     favouriteRemoved: "Removido dos favoritos",
     removedFromDevice: "Excluído do aparelho",
+    deletedEverything: "Tudo apagado do aparelho",
     kept: "Tudo está no aparelho",
     passkeyAdded: "Passkey adicionada",
     passkeyDeleted: "Passkey excluída",

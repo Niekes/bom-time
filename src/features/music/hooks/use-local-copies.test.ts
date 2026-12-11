@@ -9,6 +9,7 @@ const store = vi.hoisted(() => ({
   localCopyKey: ({ videoId, kind }: { videoId: string; kind: string }) => `${videoId}-${kind}`,
   listLocalCopies: vi.fn<() => Promise<LocalCopy[]>>(),
   deleteLocalCopy: vi.fn<(copy: unknown) => Promise<void>>(() => Promise.resolve()),
+  deleteAllLocalCopies: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   completeLocalCopies: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   allFit: vi.fn<(metas: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
   planLocalCopies: vi.fn<(metas: unknown[]) => Promise<void>>(() => Promise.resolve()),
@@ -412,6 +413,80 @@ describe("removeLocalCopy, while copies wait", () => {
     await act(() => removing);
 
     expect(store.transfer).toHaveBeenCalledOnce();
+  });
+});
+
+describe("removeAllLocalCopies", () => {
+  it("stops the running transfer and the waiting ones, then deletes every copy at once", async () => {
+    const land = later<undefined>();
+    store.transfer.mockImplementation(
+      (_meta, _onProgress, signal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            void land.promise.then(() => {
+              reject(new Error("aborted"));
+            });
+          });
+        }),
+    );
+    const result = await mounted([{ ...third, stored: 1, size: 1 }]);
+    await act(() => hooks.keepAllLocally([META, second]));
+
+    const removing = hooks.removeAllLocalCopies();
+    await Promise.resolve();
+    // The folder would refuse to go while a piece is still being written into it
+    expect(store.deleteAllLocalCopies).not.toHaveBeenCalled();
+    land.settle(undefined);
+    await act(() => removing);
+
+    expect(store.deleteAllLocalCopies).toHaveBeenCalledOnce();
+    expect(store.deleteLocalCopy).not.toHaveBeenCalled();
+    // The one waiting its turn never started
+    expect(store.transfer).toHaveBeenCalledOnce();
+    expect(result.current).toEqual({ copies: [], running: new Set(), problems: new Map() });
+  });
+
+  it("reads the phone again when it refuses, so the list shows what is left", async () => {
+    const left = { ...META, stored: 1, size: 1 };
+    const result = await mounted([left, { ...second, stored: 1, size: 1 }]);
+    store.deleteAllLocalCopies.mockRejectedValueOnce(new Error("refused"));
+    store.listLocalCopies.mockResolvedValueOnce([left]);
+
+    await act(() => expect(hooks.removeAllLocalCopies()).rejects.toThrow("refused"));
+
+    expect(result.current.copies).toEqual([left]);
+  });
+});
+
+describe("removeAllLocalCopies, while copies are asked for", () => {
+  it("starts no copy until every copy is deleted", async () => {
+    const deleted = later<undefined>();
+    store.deleteAllLocalCopies.mockReturnValueOnce(deleted.promise);
+    store.transfer.mockResolvedValue("done");
+    const result = await mounted();
+
+    const removing = hooks.removeAllLocalCopies();
+    // As a resume would, when the app comes back to the front meanwhile
+    await act(() => hooks.keepAllLocally([META]));
+    deleted.settle(undefined);
+    await act(() => removing);
+
+    expect(store.transfer).not.toHaveBeenCalled();
+    expect(result.current.running.size).toBe(0);
+  });
+
+  it("leaves out a copy whose space check was still running", async () => {
+    const fit = later<boolean>();
+    store.allFit.mockReturnValueOnce(fit.promise);
+    await mounted();
+    const keeping = hooks.keepAllLocally([META]);
+
+    await act(() => hooks.removeAllLocalCopies());
+    fit.settle(true);
+    await act(() => keeping);
+
+    expect(store.planLocalCopies).toHaveBeenCalledWith([]);
+    expect(store.transfer).not.toHaveBeenCalled();
   });
 });
 

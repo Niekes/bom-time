@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import {
   allFit,
   completeLocalCopies,
+  deleteAllLocalCopies,
   deleteLocalCopy,
   listLocalCopies,
   type LocalCopy,
@@ -34,6 +35,8 @@ const listeners = new Set<() => void>();
 const transfers = new Map<string, { controller: AbortController; done: Promise<void> }>();
 // Copies being deleted: a resume in the meantime would bring them back
 const removing = new Set<string>();
+// While every copy is being deleted, no copy starts: a new one would make the folder anew
+let clearing = false;
 
 const set = (next: Partial<LocalCopies>) => {
   state = { ...state, ...next };
@@ -90,7 +93,7 @@ const finish = async (meta: LocalCopyMeta, result: TransferResult, cancelled: bo
 const keepLocally = ({ videoId, kind, title, author, lengthSeconds }: LocalCopyMeta) => {
   const meta = { videoId, kind, title, author, lengthSeconds };
   const key = localCopyKey(meta);
-  if (transfers.has(key) || removing.has(key)) return false;
+  if (clearing || transfers.has(key) || removing.has(key)) return false;
   // A lost connection is expected here (a locked phone): it shows as failed and resumes later
   const controller = new AbortController();
   const done = transfer(
@@ -244,6 +247,31 @@ export const removeLocalCopy = async (copy: Key) => {
     forget(key);
   } finally {
     removing.delete(key);
+  }
+};
+
+/**
+ * Deletes every Local Copy at once, with any file a failed delete left behind. Every transfer
+ * stops first, and none starts until the delete is done. If the phone refuses, the copies are
+ * read again, so the list shows what is left.
+ */
+export const removeAllLocalCopies = async () => {
+  clearing = true;
+  // Nothing counts as running now: a copy still waiting for its space check is left out
+  queue.splice(0);
+  set({ running: new Set() });
+  const running = [...transfers.values()];
+  for (const { controller } of running) controller.abort();
+  try {
+    // A piece being written when the user taps lands first: the folder refuses to go until then
+    await Promise.allSettled(running.map(({ done }) => done));
+    await deleteAllLocalCopies().catch(async (error: unknown) => {
+      await reload();
+      throw error;
+    });
+    set({ copies: [] });
+  } finally {
+    clearing = false;
   }
 };
 
