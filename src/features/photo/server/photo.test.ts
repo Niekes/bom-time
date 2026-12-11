@@ -45,6 +45,17 @@ const placeOn = async (day?: string) => {
   return result.ok ? result.photo.place : null;
 };
 
+// Lets the search behind the last visit end; the mocked Immich answers at once
+const searchEnds = () => new Promise((resolve) => setTimeout(resolve));
+
+// A change in Immich shows on the visit after the one whose search found it
+const placeOnNextVisit = async (day: string) => {
+  await searchEnds();
+  await placeOn(day);
+  await searchEnds();
+  return placeOn(day);
+};
+
 const days = Array.from({ length: 20 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
 
 beforeEach(async () => {
@@ -105,7 +116,7 @@ describe("getPhotoOfTheDay: the pick", () => {
 
     immichWith({ "his-key": ["b2", "a3", "a1"], "her-key": ["b1", "a2"] });
 
-    expect(await placeOn(DAY)).toBe(first);
+    expect(await placeOnNextVisit(DAY)).toBe(first);
   });
 
   it("draws from both users' favourites, a new one on other days", async () => {
@@ -119,17 +130,18 @@ describe("getPhotoOfTheDay: the pick", () => {
     expect([...picks].some((id) => id?.startsWith("b"))).toBe(true);
   });
 
-  it("gives way only when the day's own photo stops being a favourite", async () => {
+  it("gives way only when the day's own photo stops being a favourite, on the next visit", async () => {
     const all = ["a1", "a2", "a3", "a4"];
     immichWith({ "his-key": all, "her-key": [] });
     const picked = String(await placeOn(DAY));
     const other = all.find((id) => id !== picked) ?? "";
 
     immichWith({ "his-key": all.filter((id) => id !== other), "her-key": [] });
-    expect(await placeOn(DAY)).toBe(picked);
+    expect(await placeOnNextVisit(DAY)).toBe(picked);
 
     immichWith({ "his-key": all.filter((id) => id !== picked), "her-key": [] });
-    expect(await placeOn(DAY)).not.toBe(picked);
+    expect(await placeOn(DAY)).toBe(picked);
+    expect(await placeOnNextVisit(DAY)).not.toBe(picked);
   });
 
   it("asks for a photo both keys see with the key that listed it first", async () => {
@@ -189,6 +201,7 @@ describe("getPhotoOfTheDay: when something is missing", () => {
         "2020-01-01T00:00:00.000Z",
       ],
     ] as const) {
+      photo = await load();
       mockFetch
         .mockReset()
         .mockResolvedValueOnce(page(["a1"]))
@@ -258,12 +271,53 @@ describe("getPhotoImage", () => {
     expect(await photo.getPhotoImage("x9")).toBeNull();
     expect(asked().map(({ path }) => path)).not.toContain("/api/assets/x9/thumbnail?size=preview");
 
-    mockFetch
-      .mockReset()
-      .mockResolvedValueOnce(page(["a1"]))
-      .mockResolvedValueOnce(page([]))
-      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+    // The favourites already found are enough: the picture is all it asks Immich for
+    mockFetch.mockReset().mockResolvedValueOnce(new Response(null, { status: 404 }));
     expect(await photo.getPhotoImage("a1")).toBeNull();
+  });
+});
+
+describe("getPhotoOfTheDay: the favourites it keeps", () => {
+  // From now on Immich never ends a search for favourites, but still sends a photo's details
+  const searchesHang = () => {
+    const answer = mockFetch.getMockImplementation();
+    mockFetch.mockImplementation((url, init) =>
+      new URL(url as string).pathname === "/api/search/metadata"
+        ? new Promise<Response>(() => {})
+        : (answer?.(url, init) ?? Promise.reject(new TypeError("fetch failed"))),
+    );
+  };
+  const searches = () => asked().filter(({ path }) => path === "/api/search/metadata").length;
+
+  it("shows the day's photo at once and searches Immich again behind it, once at a time", async () => {
+    immichWith({ "his-key": days, "her-key": [] });
+    const first = await photo.getPhotoOfTheDay(DAY);
+    searchesHang();
+
+    expect(await photo.getPhotoOfTheDay(DAY)).toEqual(first);
+    expect(await photo.getPhotoOfTheDay(DAY)).toEqual(first);
+    // Two searches for the first visit, one per key, then the two of the one search behind them
+    expect(searches()).toBe(4);
+  });
+
+  it("keeps a user's last favourites while Immich does not answer for their key", async () => {
+    immichWith({ "his-key": days, "her-key": ["b1"] });
+    const first = await placeOn(DAY);
+
+    immichWith({ "her-key": ["b1"] });
+
+    expect(await placeOnNextVisit(DAY)).toBe(first);
+  });
+
+  it("picks the new day's photo from the favourites it has at midnight", async () => {
+    immichWith({ "his-key": days, "her-key": [] });
+    const today = await placeOn(DAY);
+    searchesHang();
+
+    const tomorrow = await placeOn("2026-12-12");
+
+    expect(tomorrow).not.toBeNull();
+    expect(tomorrow).not.toBe(today);
   });
 });
 

@@ -281,8 +281,8 @@ _Avoid_: favourite (alone, that is a **Song** in **Music**), starred photo
 **Photo of the Day**:
 One **Favourite Photo**, picked at random from both **Users**' together, each
 equally likely, so whoever has more favourites shows up more often. It is the
-same for both all day and only gives way if it stops being a **Favourite Photo**;
-the day changes at midnight in Lisbon. It is shown whole, never cropped, with
+same for both all day and only gives way if it stops being a **Favourite Photo**,
+noticed the next time **Home** is shown after that; the day changes at midnight in Lisbon. It is shown whole, never cropped, with
 where and when it was taken when that is known. A photo may come again on a
 later day. It is shown only while not **Offline**.
 _Avoid_: image of the day, daily photo, wallpaper

@@ -78,11 +78,31 @@ const favouritePhotosOf = async (immichKey: ImmichKey): Promise<FavouritePhoto[]
   return found;
 };
 
-/** Both users' Favourite Photos; a photo both keys see stays with the first. */
-const allFavouritePhotos = async () => {
-  const lists = await Promise.all(immichKeys().map(favouritePhotosOf));
-  return lists.flatMap((list) => list ?? []);
-};
+// Each key's last Favourite Photos found, kept while Immich does not answer for that key
+const lastFound = new Map<string, FavouritePhoto[]>();
+// shortcut: kept in this one process's memory, so a restart searches anew; enough for one server
+let favouritePhotos: FavouritePhoto[] | null = null;
+let searching: Promise<FavouritePhoto[]> | null = null;
+
+/**
+ * Searches both users' Favourite Photos, one search at a time; a photo both keys see stays with
+ * the first. Until any key gets an answer there is no list to keep.
+ */
+const searchFavouritePhotos = () =>
+  (searching ??= Promise.all(
+    immichKeys().map(async (immichKey) => {
+      const found = await favouritePhotosOf(immichKey);
+      if (found) lastFound.set(immichKey.key, found);
+      return lastFound.get(immichKey.key) ?? [];
+    }),
+  )
+    .then((lists) => (lastFound.size ? (favouritePhotos = lists.flat()) : []))
+    .finally(() => {
+      searching = null;
+    }));
+
+/** The last Favourite Photos found, waiting only when there are none yet. */
+const lastFavouritePhotos = async () => favouritePhotos ?? (await searchFavouritePhotos());
 
 // Where a photo ranks on the day: the same for both users and across restarts, and a photo
 // leaving or joining the favourites moves the pick only if it was, or now is, the highest
@@ -91,7 +111,9 @@ const rank = (day: string, id: string) => createHash("sha256").update(`${day}/${
 /** The day's photo among both users' Favourite Photos; null if there is none. */
 const pick = async (day: string) => {
   let best: (FavouritePhoto & { rank: string }) | null = null;
-  for (const photo of await allFavouritePhotos()) {
+  const fresh = searchFavouritePhotos();
+  // The last list at once, with a new search behind it for the next visit
+  for (const photo of favouritePhotos ?? (await fresh)) {
     const ranked = { ...photo, rank: rank(day, photo.id) };
     if (!best || ranked.rank > best.rank) best = ranked;
   }
@@ -107,8 +129,8 @@ const captionOf = async ({ id, immichKey }: FavouritePhoto): Promise<PhotoOfTheD
   return { id, place: place || null, takenAt: asset.data.localDateTime ?? null };
 };
 
-// The day's last photo, for when Immich stops answering later that day: the phone that showed it
-// keeps its picture for the day, so its caption still has something to stand on
+// The day's photo with its caption, asked Immich for once per photo; it also stands when Immich
+// stops answering later that day, as the phone that showed it keeps its picture
 let remembered: { day: string; photo: PhotoOfTheDay } | null = null;
 
 /** Whether Immich and at least one key are set; without them Home has no Photo of the Day. */
@@ -117,15 +139,19 @@ export const photoConfigured = () => immichKeys().length > 0;
 /** The Photo of the Day for the Lisbon day, today's unless told (docs/adr/0030). */
 export const getPhotoOfTheDay = async (day = lisbonDay()): Promise<PhotoResult> => {
   const chosen = await pick(day);
-  const fresh = chosen ? await captionOf(chosen) : null;
-  if (fresh) remembered = { day, photo: fresh };
-  const photo = fresh ?? (remembered?.day === day ? remembered.photo : null);
-  return photo ? { ok: true, photo } : { ok: false };
+  if (!chosen) return { ok: false };
+  if (remembered?.day === day && remembered.photo.id === chosen.id) {
+    return { ok: true, photo: remembered.photo };
+  }
+  const photo = await captionOf(chosen);
+  if (!photo) return { ok: false };
+  remembered = { day, photo };
+  return { ok: true, photo };
 };
 
 /** A Favourite Photo's picture in Immich's preview size; null for any other photo or none. */
 export const getPhotoImage = async (id: string) => {
-  const photo = (await allFavouritePhotos()).find((favourite) => favourite.id === id);
+  const photo = (await lastFavouritePhotos()).find((favourite) => favourite.id === id);
   if (!photo) return null;
   const res = await immich(photo.immichKey, `assets/${id}/thumbnail?size=preview`);
   if (!res?.ok) return null;
