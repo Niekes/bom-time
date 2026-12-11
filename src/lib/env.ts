@@ -11,6 +11,10 @@ const envSchema = z.object({
   YOUTUBE_PROXY: z.url().or(z.literal("")).optional(),
   SPONSORBLOCK_URL: z.url().default("https://sponsor.ajay.app"),
   TRUSTED_PROXIES: z.string().optional(),
+  // Immich and both users' API keys, comma-separated, for the Photo of the Day (ADR 0030).
+  // Without both, Home has no Photo of the Day; production's compose passes them empty when unset.
+  IMMICH_URL: z.url().or(z.literal("")).optional(),
+  IMMICH_API_KEYS: z.string().optional(),
   // Sign-up is closed unless this is "true" (ADR 0007)
   SIGNUP_ENABLED: z.stringbool().default(false),
 });

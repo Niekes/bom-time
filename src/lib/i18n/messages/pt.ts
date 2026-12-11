@@ -156,6 +156,11 @@ export const pt: Messages = {
       outro: "Encerramento",
     },
   },
+  photo: {
+    title: "Foto do dia",
+    alt: "Uma das fotos favoritas de vocês",
+    unavailable: "A foto do dia não está disponível agora.",
+  },
   weather: {
     title: "Tempo",
     noKey: "Para ver o tempo, você precisa da sua própria chave do OpenWeather.",

@@ -231,7 +231,8 @@ network. It begins and ends on its own, never switched on by hand.
 _Avoid_: offline mode, flight mode, airplane mode
 
 **Home**:
-The page the app opens on: the **Weather**. The **Favourites** and the history
+The page the app opens on: its **Tiles**, the **Weather** and below it the
+**Photo of the Day**. The **Favourites** and the history
 live in the **Library**, not here. In the tab bar it is
 labelled "Start" ("Início").
 _Avoid_: dashboard, start page, overview
@@ -265,3 +266,24 @@ A **User**'s own key for the weather service, entered once in the profile.
 Each user brings their own; without one, **Home** shows no **Weather**, only a
 pointer to the profile. Once saved it is never shown again, only replaced or removed.
 _Avoid_: API key and token (in conversation; fine in code)
+
+**Tile**:
+One block on **Home**, such as the **Weather** or the **Photo of the Day**. Every
+tile has the same shape, a little wider than tall (4:3), whether it shows its
+content, is still loading or shows a notice.
+_Avoid_: widget, card, panel
+
+**Favourite Photo**:
+A photo one of the two **Users** marked as a favourite in Immich, the photo
+library at home. Only photos count: no videos, and none archived, deleted or
+locked away.
+_Avoid_: favourite (alone, that is a video in **Music**), starred photo
+
+**Photo of the Day**:
+One **Favourite Photo**, picked at random from both **Users**' together, each
+equally likely, so whoever has more favourites shows up more often. It is the
+same for both all day and only gives way if it stops being a **Favourite Photo**;
+the day changes at midnight in Lisbon. It is shown whole, never cropped, with
+where and when it was taken when that is known. A photo may come again on a
+later day. It is shown only while not **Offline**.
+_Avoid_: image of the day, daily photo, wallpaper

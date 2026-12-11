@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-vi.mock("@/lib/env", () => ({ env: { POSTGRES_URL: "postgres://app@localhost:5432/app" } }));
+// Set before the module loads, so the real env module reads it
+vi.stubEnv("POSTGRES_URL", "postgres://app@localhost:5432/app");
 
 // postgres.js connects lazily, so importing the client opens no connection
 const { db } = await import("./drizzle");

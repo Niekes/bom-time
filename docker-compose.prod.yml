@@ -13,6 +13,9 @@ services:
       INVIDIOUS_URL: http://invidious:3000
       SPONSORBLOCK_URL: ${SPONSORBLOCK_URL:-https://sponsor.ajay.app}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # Photo of the Day (ADR 0030); unset, Home shows none
+      IMMICH_URL: ${IMMICH_URL:-}
+      IMMICH_API_KEYS: ${IMMICH_API_KEYS:-}
       SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
       # The app fetches stream bytes from YouTube itself, through the companion's proxy:
       # a stream is signed for the IP that fetched it (ADR 0024)

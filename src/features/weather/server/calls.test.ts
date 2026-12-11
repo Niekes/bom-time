@@ -39,13 +39,17 @@ describe("takeCall", () => {
     expect(await takeCall("u1", "openmeteo")).toBe(false);
   });
 
-  it("counts by the day in Berlin, not the server's", async () => {
-    mocks.results.push([{ count: 1 }]);
+  it("counts by the day in Lisbon, not Berlin's or the server's", async () => {
+    const dayOf = async (at: string) => {
+      mocks.reset();
+      mocks.results.push([{ count: 1 }]);
+      await takeCall("u1", "openweather", new Date(at));
+      return mocks.calls.find((call) => call.method === "values")?.args[0];
+    };
 
-    await takeCall("u1", "openweather", new Date("2026-12-07T23:30:00Z"));
-
-    expect(mocks.calls.find((call) => call.method === "values")?.args[0]).toMatchObject({
-      day: "2026-12-08",
-    });
+    // Berlin is already in the next day, Lisbon is not
+    expect(await dayOf("2026-12-07T23:30:00Z")).toMatchObject({ day: "2026-12-07" });
+    // Lisbon's summer time is an hour ahead of UTC
+    expect(await dayOf("2026-07-07T23:30:00Z")).toMatchObject({ day: "2026-07-08" });
   });
 });
