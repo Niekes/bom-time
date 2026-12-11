@@ -34,7 +34,10 @@ const Picture = ({ photo, onError }: { photo: PhotoOfTheDay; onError: () => void
     fill: true,
     unoptimized: true,
     sizes: "100vw",
-  };
+    // Home's one picture leads the page: fetched at once, not when lazy loading gets to it
+    loading: "eager",
+    fetchPriority: "high",
+  } as const;
   return (
     <>
       <Image {...image} alt="" className="scale-110 object-cover blur-2xl" />

@@ -5,15 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 
-const { push, signOut, stop, setReading } = vi.hoisted(() => ({
+const { push, refresh, signOut, stop, setReading } = vi.hoisted(() => ({
   push: vi.fn<(path: string) => void>(),
+  refresh: vi.fn<() => void>(),
   signOut: vi.fn<() => Promise<unknown>>(),
   stop: vi.fn<() => void>(),
   setReading: vi.fn<(value: unknown) => void>(),
 }));
 vi.mock("ahooks", () => ({ useLocalStorageState: () => [{}, setReading] }));
 vi.mock("@/features/music/hooks/use-playing", () => ({ usePlaying: () => ({ stop }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock("@/lib/auth-client", () => ({ authClient: { signOut } }));
 
 const { SignOutButton } = await import("@/app/(shell)/dashboard/sign-out-button");
@@ -45,6 +46,8 @@ describe("SignOutButton", () => {
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith("/sign-in");
     });
+    // Pages the browser kept for going back belong to this user too
+    expect(refresh).toHaveBeenCalledOnce();
     expect(signOut).toHaveBeenCalledOnce();
     expect(queryClient.getQueryData(["private"])).toBeUndefined();
     expect(stop).toHaveBeenCalledOnce();
