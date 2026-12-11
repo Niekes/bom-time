@@ -1,24 +1,11 @@
-import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
-
+import { AppLoading } from "@/components/app-loading";
 import { AppSkeleton } from "@/components/app-skeleton";
 
 const ROWS = [0, 1, 2, 3, 4, 5];
 
-// Says "loading" to screen readers; the placeholders inside are hidden from them
-const Loading = ({ children }: { children: ReactNode }) => {
-  const t = useTranslations();
-  return (
-    <output className="block">
-      <span className="sr-only">{t("music.loading")}</span>
-      {children}
-    </output>
-  );
-};
-
 /** Placeholders shaped like a grid of video cards. */
 export const VideoGridSkeleton = () => (
-  <Loading>
+  <AppLoading>
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {ROWS.map((row) => (
         <div key={row} className="grid gap-2">
@@ -28,12 +15,12 @@ export const VideoGridSkeleton = () => (
         </div>
       ))}
     </div>
-  </Loading>
+  </AppLoading>
 );
 
 /** Placeholders shaped like a list of rows: channels, playlists or a list's videos. */
 export const ListSkeleton = () => (
-  <Loading>
+  <AppLoading>
     <div className="grid gap-3">
       {ROWS.map((row) => (
         <div key={row} className="flex items-center gap-3">
@@ -45,7 +32,7 @@ export const ListSkeleton = () => (
         </div>
       ))}
     </div>
-  </Loading>
+  </AppLoading>
 );
 
 /** Placeholders shaped like the channel view: avatar and details, then its videos. */

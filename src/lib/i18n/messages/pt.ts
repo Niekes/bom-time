@@ -3,6 +3,7 @@ import type { Messages } from "./de";
 // Brazilian Portuguese (pt-BR), informal "você"
 export const pt: Messages = {
   locales: { de: "Deutsch", "pt-BR": "Português" },
+  loading: "Carregando …",
   signIn: {
     title: "Entrar",
     motto: "Bom Time – para sempre",
@@ -80,7 +81,6 @@ export const pt: Messages = {
     playlistsOnly: "Playlists",
     findPlaylists: "Playlists com esta música",
     loadMore: "Carregar mais",
-    loading: "Carregando …",
     videos: "Músicas",
     noVideos: "Este canal ainda não tem músicas.",
     history: "Histórico",
@@ -205,7 +205,6 @@ export const pt: Messages = {
     ingredients: "Ingredientes",
     preparation: "Modo de preparo",
     fallback: "Disponível só em alemão.",
-    loading: "Carregando …",
   },
   errors: {
     title: "Algo deu errado",

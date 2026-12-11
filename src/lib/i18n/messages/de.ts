@@ -1,6 +1,7 @@
 // The source messages: pt.ts must have exactly these keys (tsc checks it through `Messages`)
 export const de = {
   locales: { de: "Deutsch", "pt-BR": "Português" },
+  loading: "Wird geladen …",
   signIn: {
     title: "Anmelden",
     // The same words in both languages, like the name
@@ -80,7 +81,6 @@ export const de = {
     playlistsOnly: "Playlists",
     findPlaylists: "Playlists mit diesem Song",
     loadMore: "Mehr laden",
-    loading: "Wird geladen …",
     videos: "Songs",
     noVideos: "Dieser Kanal hat noch keine Songs.",
     history: "Verlauf",
@@ -207,7 +207,6 @@ export const de = {
     ingredients: "Zutaten",
     preparation: "Zubereitung",
     fallback: "Nur auf Portugiesisch verfügbar.",
-    loading: "Wird geladen …",
   },
   errors: {
     title: "Etwas ist schiefgelaufen",
