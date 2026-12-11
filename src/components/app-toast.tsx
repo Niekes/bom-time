@@ -1,14 +1,15 @@
 "use client";
 
+import { cn } from "cn";
 import { Toast } from "konsta/react";
 
 import { useToast } from "@/lib/toast";
 
 /**
- * Konsta's iOS toast, once in AppRoot, showing what `showToast` says (docs/conventions.md): above
- * the tab bar and the mini bar, announced politely. The text stays while it fades out.
+ * Konsta's iOS toast, once in AppRoot, showing what `showToast` says (docs/conventions.md): from
+ * the top over the navbar, announced politely. The text stays while it slides back up and fades.
  */
-export const AppToast = ({ className }: { className?: string }) => {
+export const AppToast = () => {
   const { text, opened } = useToast();
   return (
     <Toast
@@ -16,8 +17,14 @@ export const AppToast = ({ className }: { className?: string }) => {
       position="center"
       // <output> is a polite status region
       component="output"
-      // Over the mini bar (0.5rem gap + its 3.75rem); `!` wins over Konsta's bottom-safe-4
-      className={className ?? "bottom-[calc(var(--tabbar-space)+5rem)]!"}
+      // `!` wins over Konsta's bottom placement and its slide down out of view
+      className={cn(
+        "top-safe bottom-auto!",
+        // Only the pill takes taps, so the navbar's buttons beside it still work
+        opened
+          ? "pointer-events-none *:pointer-events-auto"
+          : "translate-y-[calc(-100%-var(--k-safe-area-top))]!",
+      )}
     >
       {text}
     </Toast>
