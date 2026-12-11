@@ -1,8 +1,9 @@
-import { ChefHat, House, Search, SixteenthNotes, User } from "lucide-react";
+import { ChefHat, House, SixteenthNotes, User } from "lucide-react";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { Search } from "@/app/(shell)/search";
 import { AppTabbar } from "@/components/app-tabbar";
 import { ROUTES } from "@/const/routes";
 import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer";
@@ -17,12 +18,6 @@ const TABS = [
     label: "nav.home",
     exact: true,
     icon: <House />,
-  },
-  {
-    href: ROUTES.musicSearch,
-    label: "nav.search",
-    exact: false,
-    icon: <Search />,
   },
   {
     href: ROUTES.musicLibrary,
@@ -57,6 +52,7 @@ const ShellLayout = ({ children }: { children: ReactNode }) => {
       <LocalCopyResumer />
       {/* The build ID is read on the server, as in the root layout (docs/adr/0008) */}
       <OfflineSupport build={process.env.NEXT_DEPLOYMENT_ID} />
+      <Search />
       {/* The tab bar covers the bottom: keep content clear of it */}
       <main className="flex flex-1 flex-col pb-(--tabbar-space)">{children}</main>
     </>

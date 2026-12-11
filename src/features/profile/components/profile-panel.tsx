@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AppChoiceList } from "@/components/app-choice-list";
+import { PROFILE_SECTIONS } from "@/const/routes";
 import { useSetPreference } from "@/features/profile/api/use-set-preference";
 import { ThemeList } from "@/features/profile/components/theme-list";
 import { LOCALES } from "@/lib/i18n/config";
@@ -19,6 +20,7 @@ export const ProfilePanel = ({ theme }: { theme: Theme }) => {
   return (
     <>
       <AppChoiceList
+        id={PROFILE_SECTIONS.language}
         legend={t("profile.language")}
         // Each name in its own language, so a screen reader says it right
         options={LOCALES.map((locale) => ({

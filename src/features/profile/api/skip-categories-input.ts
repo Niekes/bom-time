@@ -8,3 +8,5 @@ export const skipCategoriesInput = z.object({
     .array(z.enum(SKIP_CATEGORIES))
     .transform((chosen) => SKIP_CATEGORIES.filter((kind) => chosen.includes(kind))),
 });
+
+export type SkipCategoriesInput = z.input<typeof skipCategoriesInput>;
