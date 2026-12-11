@@ -48,8 +48,6 @@ describe("GET /api/weather", () => {
 
   it("names why there is no Weather", async () => {
     for (const [reason, status] of [
-      ["noKey", 409],
-      ["badKey", 422],
       ["unavailable", 502],
       ["limit", 429],
     ] as const) {

@@ -14,8 +14,9 @@ partners' and shared albums; no admin can make one for someone else.
 ## Decision
 
 - The server holds **both** users' Immich keys and the Immich URL in its
-  environment, not in the profile like the **Weather Key** (ADR 0020). The photo
-  belongs to the household, and every pick needs both keys, whoever is looking.
+  environment, not in the profile like the Weather Key (ADR 0020; since ADR
+  0031 it is in the environment too). The photo belongs to the household, and
+  every pick needs both keys, whoever is looking.
   Each key gets only `asset.read` and `asset.view`.
 - The server lists each key's favourite photos (images on the timeline, not
   trashed), merges them and takes the one that ranks highest for the Lisbon date.

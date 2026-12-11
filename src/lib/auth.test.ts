@@ -1,16 +1,17 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@/lib/db/drizzle", () => ({ db: {} }));
-vi.mock("@/lib/env", () => ({
-  env: {
-    BETTER_AUTH_URL: "http://localhost:3000",
-    BETTER_AUTH_SECRET: "x".repeat(32),
-    TRUSTED_PROXIES: "203.0.113.0/24, 198.51.100.7,",
-  },
-}));
+// Set before the module loads, so the real env module reads them
+vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+vi.stubEnv("BETTER_AUTH_SECRET", "x".repeat(32));
+vi.stubEnv("TRUSTED_PROXIES", "203.0.113.0/24, 198.51.100.7,");
 
 const { auth } = await import("./auth");
 const { authClient } = await import("./auth-client");
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("auth", () => {
   it("signs in only with verified, discoverable passkeys and loads the admin plugin", () => {
@@ -47,10 +48,8 @@ describe("auth", () => {
   });
 
   it("trusts no proxy when TRUSTED_PROXIES is unset", async () => {
+    vi.stubEnv("TRUSTED_PROXIES", undefined);
     vi.resetModules();
-    vi.doMock("@/lib/env", () => ({
-      env: { BETTER_AUTH_URL: "http://localhost:3000", BETTER_AUTH_SECRET: "x".repeat(32) },
-    }));
     const fresh = await import("./auth");
 
     expect(fresh.auth.options.advanced.ipAddress.trustedProxies).toEqual([]);

@@ -16,6 +16,8 @@ services:
       # Photo of the Day (ADR 0030); unset, Home shows none
       IMMICH_URL: ${IMMICH_URL:-}
       IMMICH_API_KEYS: ${IMMICH_API_KEYS:-}
+      # Weather for both users (ADR 0031); unset, Home shows none
+      WEATHER_API_KEY: ${WEATHER_API_KEY:-}
       SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
       # The app fetches stream bytes from YouTube itself, through the companion's proxy:
       # a stream is signed for the IP that fetched it (ADR 0024)

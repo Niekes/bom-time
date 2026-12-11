@@ -96,7 +96,7 @@ describe("WeatherPanel reading anew", () => {
       ],
     });
     answer(read);
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     expect(await screen.findByText("8 °C")).toBeTruthy();
     expect(screen.getByText("Hamburg")).toBeTruthy();
@@ -123,7 +123,7 @@ describe("WeatherPanel drawing and reading again", () => {
       ["smoke", true, "cloud-fog", "Nebel"],
     ] as const) {
       fetchMock.mockResolvedValueOnce(Response.json(weather({ condition, isDay })));
-      render(<WeatherPanel hasKey />, { wrapper });
+      render(<WeatherPanel />, { wrapper });
       expect(await screen.findByText(sky)).toBeTruthy();
       // Lucide names each icon in its class
       expect(document.querySelector(`.lucide-${icon}`)).toBeTruthy();
@@ -138,7 +138,7 @@ describe("WeatherPanel drawing and reading again", () => {
     at(53.55, 9.99);
     answer(weather({ place: "Neu" }));
     save({ weather: weather({ readAt: new Date(Date.now() - 10 * MINUTE).toISOString() }) });
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     expect(await screen.findByText("Neu")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -158,7 +158,7 @@ describe("WeatherPanel showing the saved reading", () => {
       low: 1,
     }));
     save({ weather: weather({ readAt: "2026-12-08T04:00:00Z", forecast }) });
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     const days = await screen.findByRole("list", { name: "Die nächsten fünf Tage" });
     expect(days.children).toHaveLength(4);
@@ -167,7 +167,7 @@ describe("WeatherPanel showing the saved reading", () => {
 
     vi.setSystemTime(new Date("2026-12-20T09:00:00Z"));
     save({ weather: weather({ readAt: "2026-12-20T09:00:00Z", forecast }) });
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
     expect(await screen.findByText("8 °C")).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });
@@ -176,7 +176,7 @@ describe("WeatherPanel showing the saved reading", () => {
     at(53.55, 9.99);
     const young = new Date(Date.now() - 9 * MINUTE).toISOString();
     save({ weather: weather({ place: "Gespeichert", readAt: young }) });
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     expect(await screen.findByText("Gespeichert")).toBeTruthy();
     expect(locate).not.toHaveBeenCalled();
@@ -187,14 +187,15 @@ describe("WeatherPanel showing the saved reading", () => {
 describe("WeatherPanel when no new reading can be had", () => {
   it.each([
     ["the location is not shared", deny],
-    ["the service does not answer", answers("unavailable", 502)],
+    // A refused key is the owner's to fix (ADR 0031): the server says only that there is none
+    ["the service does not answer or refuses the key", answers("unavailable", 502)],
     ["today's calls are used up", answers("limit", 429)],
   ])("shows a reading under six hours old when %s", async (_, fail) => {
     at(0, 0);
     fail();
     const recent = new Date(Date.now() - 5 * HOUR).toISOString();
     save({ weather: weather({ place: "Gespeichert", readAt: recent }) });
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     expect(await screen.findByText("Gespeichert")).toBeTruthy();
   });
@@ -202,7 +203,7 @@ describe("WeatherPanel when no new reading can be had", () => {
   it("says so when the location is not shared and no reading under six hours is saved", async () => {
     deny();
     save({ weather: weather({ readAt: new Date(Date.now() - 6 * HOUR).toISOString() }) });
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     expect(await screen.findByText(/Standorts/)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -212,47 +213,26 @@ describe("WeatherPanel when no new reading can be had", () => {
     at(0, 0);
     answer({ error: "limit" }, 429);
     save({ weather: weather({ readAt: new Date(Date.now() - 20 * HOUR).toISOString() }) });
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     expect(await screen.findByText(/keine Abfrage mehr/)).toBeTruthy();
   });
 
-  it("only says unavailable when the service does not answer and nothing is saved", async () => {
+  it("only says unavailable, with no pointer to Profile, when the service does not answer and nothing is saved", async () => {
     at(0, 0);
     answer({ error: "unavailable" }, 502);
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     expect(await screen.findByText(/nicht verfügbar/)).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
   });
 });
 
-describe("WeatherPanel without a Weather", () => {
-  it("points to Profile without a Weather Key and never asks for the location", () => {
-    render(<WeatherPanel hasKey={false} />, { wrapper });
-
-    expect(screen.getByRole("link", { name: "Im Profil eintragen" }).getAttribute("href")).toBe(
-      "/dashboard/profile",
-    );
-    expect(locate).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["the key was removed elsewhere", answers("noKey", 409), "Im Profil eintragen"],
-    ["OpenWeather refuses the key", answers("badKey", 422), "Schlüssel prüfen"],
-  ])("points to Profile when %s, even over a recent reading", async (_, fail, link) => {
-    at(0, 0);
-    fail();
-    save({ weather: weather({ readAt: new Date(Date.now() - HOUR).toISOString() }) });
-    render(<WeatherPanel hasKey />, { wrapper });
-
-    expect(await screen.findByRole("link", { name: link })).toBeTruthy();
-  });
-
+describe("WeatherPanel's Tile", () => {
   it("fills its whole Tile with the placeholder while the first reading loads", () => {
     at(0, 0);
     fetchMock.mockReturnValue(new Promise(() => {}));
-    render(<WeatherPanel hasKey />, { wrapper });
+    render(<WeatherPanel />, { wrapper });
 
     const tile = screen.getByRole("region", { name: "Wetter" }).querySelector(".k-card");
     expect(tile?.getAttribute("aria-busy")).toBe("true");
@@ -261,7 +241,7 @@ describe("WeatherPanel without a Weather", () => {
 
   it("shows nothing Offline", () => {
     vi.stubGlobal("navigator", { onLine: false, geolocation: { getCurrentPosition: locate } });
-    const { container } = render(<WeatherPanel hasKey />, { wrapper });
+    const { container } = render(<WeatherPanel />, { wrapper });
 
     expect(container.textContent).toBe("");
   });

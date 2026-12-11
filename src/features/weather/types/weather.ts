@@ -19,8 +19,5 @@ export type Weather = {
 /** The last Weather the phone read, kept in its own storage; where it was read is not kept. */
 export type SavedReading = { weather: Weather };
 
-/**
- * Why there is no Weather: no Weather Key saved, OpenWeather refused the key, a service did not
- * answer, or today's calls are used up.
- */
-export type WeatherFailure = "noKey" | "badKey" | "unavailable" | "limit";
+/** Why there is no Weather: no answer to be had (a refused key among them), or today's calls are used up. */
+export type WeatherFailure = "unavailable" | "limit";
