@@ -106,7 +106,6 @@ export const de = {
     removePlaylistTitle: "„{title}“ aus deinen Playlists entfernen?",
     removePlaylistText: "Auf YouTube bleibt sie, du kannst sie jederzeit wieder speichern.",
     savePlaylist: "Playlist speichern",
-    playlistSaved: "Gespeichert",
     playlistUnavailable:
       "Diese Playlist lässt sich nicht laden: YouTube hat sie gelöscht oder privat gemacht, oder Invidious ist gerade nicht erreichbar.",
     playlistGone:
@@ -122,13 +121,18 @@ export const de = {
     skipBack: "10 Sekunden zurück",
     previous: "Vorheriges Video",
     keepPlaylist: "Alle aufs Gerät",
+    keepTitle: "Alle aufs Gerät laden?",
+    keepText:
+      "Die Videos dieser Liste werden auf dieses Gerät geladen, und neue kommen dazu, solange du die Liste behältst.",
+    keepConfirm: "Laden",
     keepingPlaylist: "Wird aufs Gerät geladen … {kept} von {total}",
-    keepingCount: "{kept} von {total}",
+    keptCount: "{kept} von {total} auf dem Gerät",
     keepUnavailable:
       "{count, plural, one {# Video ist nicht verfügbar und bleibt weg.} other {# Videos sind nicht verfügbar und bleiben weg.}}",
     playlistKept: "Auf dem Gerät",
     noSpace: "Auf dem Gerät ist nicht genug Platz.",
-    keepFailed: "Das Laden aufs Gerät hat nicht geklappt. Tippe noch einmal.",
+    keepFailed: "Das Laden aufs Gerät hat nicht geklappt.",
+    keepAgain: "Noch einmal",
     stopKeeping: "Nicht mehr aufs Gerät",
     stopKeepingTitle: "Nicht mehr auf dem Gerät behalten?",
     stopKeepingText:

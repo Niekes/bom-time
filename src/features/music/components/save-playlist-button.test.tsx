@@ -59,7 +59,9 @@ describe("SavePlaylistButton", () => {
     render(<SavePlaylistButton playlist={PLAYLIST} />, { wrapper });
     await clickOnceLoaded("Playlist speichern");
 
-    expect(await screen.findByRole("button", { name: "Gespeichert", pressed: true })).toBeTruthy();
+    const saved = await screen.findByRole("button", { name: "Playlist speichern", pressed: true });
+    // The floppy disk fills once saved
+    expect(saved.querySelector(".lucide-save")?.getAttribute("fill")).toBe("currentColor");
     expect(kept.stopKeeping).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(`/api/music/playlists/${ID}`, {
       method: "PUT",
@@ -93,10 +95,12 @@ describe("SavePlaylistButton", () => {
       .mockReturnValueOnce(answer([]));
 
     render(<SavePlaylistButton playlist={PLAYLIST} />, { wrapper });
-    await clickOnceLoaded("Gespeichert");
+    await clickOnceLoaded("Playlist speichern");
     await confirm("Entfernen");
 
-    expect(await screen.findByRole("button", { name: "Playlist speichern" })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Playlist speichern", pressed: false }),
+    ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(`/api/music/playlists/${ID}`, { method: "DELETE" });
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toBe("Playlist entfernt");
@@ -115,10 +119,12 @@ describe("SavePlaylistButton: removing fails", () => {
       .mockReturnValueOnce(answer([]));
 
     render(<SavePlaylistButton playlist={PLAYLIST} />, { wrapper });
-    await clickOnceLoaded("Gespeichert");
+    await clickOnceLoaded("Playlist speichern");
     await confirm("Entfernen");
 
-    expect(await screen.findByRole("button", { name: "Playlist speichern" })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Playlist speichern", pressed: false }),
+    ).toBeTruthy();
     await waitFor(() => {
       expect(error).toHaveBeenCalledWith("Kept List not stopped", expect.any(Error));
     });
@@ -130,7 +136,7 @@ describe("SavePlaylistButton: removing fails", () => {
       .mockReturnValueOnce(Promise.resolve(new Response(null, { status: 500 })));
 
     render(<SavePlaylistButton playlist={PLAYLIST} />, { wrapper });
-    await clickOnceLoaded("Gespeichert");
+    await clickOnceLoaded("Playlist speichern");
     await confirm("Entfernen");
 
     await waitFor(() => {
@@ -152,13 +158,13 @@ describe("UnsaveGonePlaylistButton", () => {
     });
 
     render(<UnsaveGonePlaylistButton playlistId={ID} />, { wrapper });
-    await clickOnceLoaded("Gespeichert");
+    await clickOnceLoaded("Playlist speichern");
     expect((await screen.findByRole("alertdialog")).textContent).toMatch(/„KPop 2026“/);
     await confirm("Entfernen");
 
     expect(fetchMock).toHaveBeenCalledWith(`/api/music/playlists/${ID}`, { method: "DELETE" });
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: /Gespeichert|speichern/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Playlist speichern" })).toBeNull();
     });
     expect(kept.stopKeeping).toHaveBeenCalledWith(ID);
   });

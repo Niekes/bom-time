@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { KeepPlaylistButton } from "@/features/music/components/keep-playlist-button";
+import { ListActions } from "@/features/music/components/list-actions";
 import { PlayAllButton } from "@/features/music/components/play-all-button";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
 import { SavePlaylistButton } from "@/features/music/components/save-playlist-button";
@@ -14,7 +14,7 @@ type Props = {
   cappedAt: number | null;
 };
 
-/** A Playlist: its owner and size, Play across the width, Save and keeping it on the phone, and its videos. */
+/** A Playlist: its owner and size, one row of Play, Save and keeping it on the phone, and its videos. */
 export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
   const t = useTranslations();
   const { playlistId, title, author, videoCount, videos } = playlist;
@@ -26,11 +26,10 @@ export const PlaylistPanel = ({ playlist, cappedAt }: Props) => {
       {cappedAt !== null && (
         <p className="text-sm">{t("music.playlistCapped", { max: cappedAt })}</p>
       )}
-      <PlayAllButton list={{ id: playlistId, title, videos, shuffles: true }} />
-      <div className="flex flex-wrap items-center gap-2">
+      <ListActions listId={playlistId} videos={videos}>
+        <PlayAllButton list={{ id: playlistId, title, videos, shuffles: true }} />
         <SavePlaylistButton playlist={{ playlistId, title, author }} />
-        <KeepPlaylistButton listId={playlistId} videos={videos} />
-      </div>
+      </ListActions>
       {videos.length === 0 ? (
         <p>{t("music.playlistEmpty")}</p>
       ) : (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -9,7 +10,7 @@ import { useSavedPlaylists, useSetSavedPlaylist } from "@/features/music/api/use
 import type { SavedPlaylist } from "@/features/music/types/saved-playlist";
 import { toastWhen } from "@/lib/toast";
 
-/** Saves the Playlist, or removes it after asking when the user already saved it. */
+/** The floppy disk: saves the Playlist, or removes it after asking when the user already saved it. */
 export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) => {
   const t = useTranslations();
   const list = useSavedPlaylists();
@@ -27,14 +28,16 @@ export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) =>
     <>
       <AppButton
         variant="outline"
+        size="icon"
         aria-pressed={saved}
+        aria-label={t("music.savePlaylist")}
         disabled={!list.data || setSaved.isPending}
         onClick={() => {
           if (saved) setAsking(true);
           else setAndTell(true);
         }}
       >
-        {t(saved ? "music.playlistSaved" : "music.savePlaylist")}
+        <Save fill={saved ? "currentColor" : "none"} className="size-5" />
       </AppButton>
       <AppConfirm
         open={asking}

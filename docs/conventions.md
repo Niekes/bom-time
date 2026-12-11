@@ -28,7 +28,9 @@
   shows in Server Components instead (the locale), `router.refresh()`.
 - **Asking and telling**: an action that removes something the user kept
   (a Favourite, a saved Playlist, a history entry, a Local Copy, a Passkey,
-  the Weather Key) asks first with `AppConfirm` (Konsta's Dialog). Once a
+  the Weather Key) asks first with `AppConfirm` (Konsta's Dialog), its
+  button red. Keeping a whole list as Local Copies asks too, its button in
+  the primary colour (`destructive={false}`): it fills the phone. Once a
   removal or a creation (Favourite, saved Playlist, Passkey, Weather Key, a
   whole list kept as Local Copies) has worked, a toast says so in a short
   sentence (`toast.*` messages), and says when a button's action failed.
