@@ -53,8 +53,8 @@ describe("PlaylistPanel", () => {
   it("shows the owner, size, a save button and the videos, each starting the playlist there", () => {
     show(["aaaaaaaaaaa", "bbbbbbbbbbb"], 500);
 
-    expect(screen.getByText("Top Charts · 900 Videos")).toBeTruthy();
-    expect(screen.getByText("Abgespielt werden nur die ersten 500 Videos.")).toBeTruthy();
+    expect(screen.getByText("Top Charts · 900 Songs")).toBeTruthy();
+    expect(screen.getByText("Abgespielt werden nur die ersten 500 Songs.")).toBeTruthy();
     // Play and Save in the row before the device button
     const row = within(screen.getByTestId("row"));
     expect(row.getByRole("button", { name: "Abspielen" })).toBeTruthy();
@@ -102,6 +102,6 @@ describe("PlaylistPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Abspielen" }));
 
     expect(play).not.toHaveBeenCalled();
-    expect(screen.getByText(/keine Videos, die sich abspielen lassen/)).toBeTruthy();
+    expect(screen.getByText(/keine Songs, die sich abspielen lassen/)).toBeTruthy();
   });
 });

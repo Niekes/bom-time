@@ -26,7 +26,7 @@ import { showToast, toastWhen } from "@/lib/toast";
 type Props = { listId: string; videos: PlaylistVideo[]; children?: ReactNode };
 
 // Where the list's copies are: kept counts either kind, the rest by why they stopped. Only a Kept
-// List shows copies on their way or stopped short, not one that merely shares videos with it
+// List shows copies on their way or stopped short, not one that merely shares Songs with it
 // (glossary); yet a video is unavailable whichever list found that out
 const statusOf = (
   metas: LocalCopyMeta[],
@@ -152,9 +152,9 @@ type StatusProps = {
 };
 
 /**
- * Where the list's copies stand, centred above the row: how far a Kept List got, pulsing while
- * copying or after it stopped short (busy only counts a Kept List), why it stopped, and a second
- * try. Nothing once all are there: the device button's icon says the list is kept.
+ * Where the list's copies stand, centred above the row: how far a Kept List got (pulsing while
+ * copying; busy only counts a Kept List) or got before it stopped short, why it stopped, and a
+ * second try. Nothing once all are there: the device button's icon says the list is kept.
  */
 const KeepStatus = ({ status, total, kept, done, retry }: StatusProps) => {
   const t = useTranslations();
