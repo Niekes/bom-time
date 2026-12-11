@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,6 +10,10 @@ import { AppConfirm } from "@/components/app-confirm";
 import { useSavedPlaylists, useSetSavedPlaylist } from "@/features/music/api/use-saved-playlists";
 import type { SavedPlaylist } from "@/features/music/types/saved-playlist";
 import { toastWhen } from "@/lib/toast";
+
+// Saved: a solid disk, its label and shutter drawn as lines in the page's colour. Leans on Lucide
+// drawing the disk as body, label, shutter, in that order (the test checks the label)
+const CUT_OUTS = "[&>path:nth-child(n+2)]:stroke-background [&>path:nth-child(3)]:fill-none";
 
 /** The floppy disk: saves the Playlist, or removes it after asking when the user already saved it. */
 export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) => {
@@ -37,7 +42,7 @@ export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) =>
           else setAndTell(true);
         }}
       >
-        <Save fill={saved ? "currentColor" : "none"} className="size-5" />
+        <Save fill={saved ? "currentColor" : "none"} className={cn("size-5", saved && CUT_OUTS)} />
       </AppButton>
       <AppConfirm
         open={asking}

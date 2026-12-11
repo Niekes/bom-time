@@ -109,6 +109,18 @@ describe("SavePlaylistButton", () => {
   });
 });
 
+describe("SavePlaylistButton: the saved disk", () => {
+  it("cuts the label out of a saved disk, which Lucide draws second", async () => {
+    fetchMock.mockReturnValueOnce(answer([PLAYLIST]));
+
+    render(<SavePlaylistButton playlist={PLAYLIST} />, { wrapper });
+    const saved = await screen.findByRole("button", { name: "Playlist speichern", pressed: true });
+
+    const label = saved.querySelector(".lucide-save > path:nth-child(2)");
+    expect(label?.getAttribute("d")).toMatch(/^M17 21/);
+  });
+});
+
 describe("SavePlaylistButton: removing fails", () => {
   it("still removes the playlist when stopping to keep it fails, and says why in the log", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
