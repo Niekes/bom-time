@@ -37,6 +37,7 @@
   removal or a creation (Favourite, saved Playlist, Passkey, a whole list
   kept as Local Copies) has worked, a toast says so in a short
   sentence (`toast.*` messages), and says when a button's action failed.
+  It slides down from the top, over the navbar.
   `toastWhen(promise, done, failed)` from `src/lib/toast.ts` shows it in
   `AppToast` (Konsta's Toast, once in `AppRoot` and once inside `AppSheet`,
   whose modal hides the page's); `showToast(text)` when there is no promise.

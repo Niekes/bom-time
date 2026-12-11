@@ -102,14 +102,14 @@ export const AppSheet = ({ open, onClose, label, closeLabel, right, middle, chil
       // block while closed, which slides it out of view instead of hiding it
       className="bottom-auto m-0 block h-dvh max-h-dvh w-auto max-w-none overflow-y-auto! overscroll-contain border-0 p-0 text-foreground backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-transparent"
     >
+      {/* The page's toast sits behind this modal, inert and unheard: a second one shows in here.
+          Sticky at the top; contain-layout so the fixed toast places itself in this line */}
+      <div className="sticky top-0 z-50 h-0 contain-[layout]">
+        <AppToast />
+      </div>
       <Header label={label} closeLabel={closeLabel} onClose={close} right={right} middle={middle} />
       <div className="relative mx-auto max-w-3xl px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
         {children}
-      </div>
-      {/* The page's toast sits behind this modal, inert and unheard: a second one shows in here.
-          Sticky at the bottom; contain-layout so the fixed toast places itself in this line */}
-      <div className="sticky bottom-0 h-0 contain-[layout]">
-        <AppToast className="bottom-4!" />
       </div>
     </Sheet>
   );
