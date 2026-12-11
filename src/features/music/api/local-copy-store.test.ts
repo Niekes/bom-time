@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import {
   allFit,
   completeLocalCopies,
+  deleteAllLocalCopies,
   deleteLocalCopy,
   listLocalCopies,
   localPlaying,
@@ -92,6 +93,13 @@ const dir = {
   // A plain iterator: for await takes it as well
   keys: () => files.keys(),
 };
+// The storage's root, which holds the Local Copies' folder: removing it removes every file in it
+const removeFromRoot = vi.fn<(name: string, options?: { recursive?: boolean }) => Promise<void>>(
+  () => {
+    files.clear();
+    return Promise.resolve();
+  },
+);
 const estimate = vi.fn<() => Promise<StorageEstimate>>();
 const persist = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
 const network = { onLine: true };
@@ -100,7 +108,11 @@ const navigatorStub = {
     return network.onLine;
   },
   storage: {
-    getDirectory: () => Promise.resolve({ getDirectoryHandle: () => Promise.resolve(dir) }),
+    getDirectory: () =>
+      Promise.resolve({
+        getDirectoryHandle: () => Promise.resolve(dir),
+        removeEntry: removeFromRoot,
+      }),
     estimate,
     persist,
   },
@@ -125,15 +137,17 @@ const META = {
   author: "Rick",
   lengthSeconds: 212,
 };
-const URL_AUDIO = "/api/music/download/dQw4w9WgXcQ/audio";
+// The sound stream the server names for the video, on the app's stream route (ADR 0027)
+const SOURCE = "/api/music/download/dQw4w9WgXcQ";
+const STREAM = "/api/music/stream/googlevideo/rr1---sn-a.googlevideo.com/videoplayback?itag=140";
+const sound = (size: number) => Promise.resolve(Response.json({ audio: { size, url: STREAM } }));
 
-// The server's answer to a Range request on a file of `total` bytes
-const part = (body: string, from: number, total: number, etag = '"a"') =>
+// The stream route's answer to a Range request on a stream of `total` bytes
+const part = (body: string, from: number, total: number) =>
   Promise.resolve(
     new Response(body, {
       status: 206,
       headers: {
-        etag,
         "content-range": `bytes ${String(from)}-${String(from + body.length - 1)}/${String(total)}`,
       },
     }),
@@ -159,101 +173,124 @@ afterEach(() => {
 });
 
 describe("transfer", () => {
-  it("copies the server's file in chunks and lists it as finished", async () => {
-    fetchMock.mockReturnValueOnce(part("abc", 0, 3));
+  it("copies the sound stream the server names in chunks and lists it as finished", async () => {
+    fetchMock.mockReturnValueOnce(sound(3)).mockReturnValueOnce(part("abc", 0, 3));
 
     const { progress, result } = run();
 
     expect(await result).toBe("done");
     expect(await text("dQw4w9WgXcQ-audio.data")).toBe("abc");
     expect(progress).toHaveBeenLastCalledWith(3, 3);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(URL_AUDIO);
-    expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual({ range: "bytes=0-7999999" });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(SOURCE);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(STREAM);
+    expect(fetchMock.mock.calls[1]?.[1]?.headers).toEqual({ range: "bytes=0-7999999" });
     expect(persist).toHaveBeenCalled();
     expect(await listLocalCopies()).toEqual([
       { ...META, authorId: "UCrick", segments: [SEGMENT], stored: 3, size: 3 },
     ]);
   });
 
-  it("goes on where it stopped, if the server's file is still the same", async () => {
-    fetchMock.mockReturnValueOnce(part("ab", 0, 4)).mockRejectedValueOnce(new TypeError("offline"));
+  it("goes on where it stopped while the stream's size is the same", async () => {
+    fetchMock
+      .mockReturnValueOnce(sound(4))
+      .mockReturnValueOnce(part("ab", 0, 4))
+      .mockRejectedValueOnce(new TypeError("offline"));
     await expect(run().result).rejects.toThrow("offline");
 
-    fetchMock.mockReturnValueOnce(part("cd", 2, 4));
+    fetchMock.mockReturnValueOnce(sound(4)).mockReturnValueOnce(part("cd", 2, 4));
     expect(await run().result).toBe("done");
 
     expect(await text("dQw4w9WgXcQ-audio.data")).toBe("abcd");
-    expect(fetchMock.mock.lastCall?.[1]?.headers).toEqual({
-      range: "bytes=2-8000001",
-      "if-range": '"a"',
-    });
+    expect(fetchMock.mock.lastCall?.[1]?.headers).toEqual({ range: "bytes=2-8000001" });
   });
 
-  it("starts over when the server built its file anew", async () => {
-    fetchMock.mockReturnValueOnce(part("ab", 0, 4)).mockRejectedValueOnce(new TypeError("offline"));
+  it("starts over when the stream's size changed", async () => {
+    fetchMock
+      .mockReturnValueOnce(sound(4))
+      .mockReturnValueOnce(part("ab", 0, 4))
+      .mockRejectedValueOnce(new TypeError("offline"));
     await expect(run().result).rejects.toThrow("offline");
 
-    fetchMock
-      .mockResolvedValueOnce(new Response("xyz", { status: 200, headers: { etag: '"b"' } }))
-      .mockReturnValueOnce(part("xyz", 0, 3, '"b"'));
-    expect(await run().result).toBe("done");
+    fetchMock.mockReturnValueOnce(sound(3)).mockRejectedValueOnce(new TypeError("offline"));
+    await expect(run().result).rejects.toThrow("offline");
+    expect(await text("dQw4w9WgXcQ-audio.data")).toBe("");
 
+    fetchMock.mockReturnValueOnce(sound(3)).mockReturnValueOnce(part("xyz", 0, 3));
+    expect(await run().result).toBe("done");
     expect(await text("dQw4w9WgXcQ-audio.data")).toBe("xyz");
   });
 });
 
-describe("transfer, with the server's file missing", () => {
-  it("builds the file on the server first when it is not there", async () => {
-    vi.useFakeTimers();
-    fetchMock
-      .mockResolvedValueOnce(Response.json({ error: "Not built" }, { status: 404 }))
-      .mockResolvedValueOnce(Response.json({ state: "building" }))
-      .mockResolvedValueOnce(Response.json({ video: null, audio: { size: 3, state: "building" } }))
-      .mockResolvedValueOnce(Response.json({ video: null, audio: { size: 3, state: "ready" } }))
-      .mockReturnValueOnce(part("abc", 0, 3));
+// A picture copy kept before ADR 0027, finished or not: nothing copies one any more
+const picture = (body: string, total: number) => {
+  files.set(
+    "dQw4w9WgXcQ-video.json",
+    new Blob([JSON.stringify({ ...META, kind: "video", size: total })]),
+  );
+  files.set("dQw4w9WgXcQ-video.data", new Blob([body]));
+};
 
-    const { result } = run();
-    await vi.advanceTimersByTimeAsync(3000);
-
-    expect(await result).toBe("done");
-    expect(fetchMock).toHaveBeenCalledWith(URL_AUDIO, { method: "PUT" });
-  });
-
-  it("ends as unavailable when the server cannot build the file", async () => {
-    fetchMock
-      .mockResolvedValueOnce(Response.json({ error: "Not built" }, { status: 404 }))
-      .mockResolvedValueOnce(Response.json({ state: "failed" }))
-      .mockResolvedValueOnce(Response.json({ video: null, audio: null }));
+describe("transfer, without a sound stream", () => {
+  it("ends as unavailable when the server names none", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ audio: null }));
 
     expect(await run().result).toBe("unavailable");
   });
 
-  it("stops waiting for the build when cancelled", async () => {
-    vi.useFakeTimers();
-    fetchMock
-      .mockResolvedValueOnce(Response.json({ error: "Not built" }, { status: 404 }))
-      .mockResolvedValueOnce(Response.json({ state: "building" }))
-      .mockResolvedValueOnce(Response.json({ video: null, audio: { size: 3, state: "building" } }));
-    const controller = new AbortController();
+  it("ends as unavailable for an unfinished picture copy, without asking the server", async () => {
+    picture("v", 2);
 
-    const caught = run(controller.signal).result.catch((error: unknown) => error);
-    controller.abort(new Error("cancelled"));
-    await vi.advanceTimersByTimeAsync(3000);
+    const result = transfer({ ...META, kind: "video" }, () => {}, new AbortController().signal);
 
-    expect(await caught).toEqual(new Error("cancelled"));
+    expect(await result).toBe("unavailable");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("fails on any other answer", async () => {
-    fetchMock.mockResolvedValueOnce(new Response("abc", { status: 200 }));
+  it("fails on any other answer, and on a piece without bytes", async () => {
+    fetchMock.mockReturnValueOnce(sound(3)).mockResolvedValueOnce(new Response("abc"));
+    expect(await run().result).toBe("failed");
 
+    fetchMock
+      .mockReturnValueOnce(sound(3))
+      .mockResolvedValueOnce(new Response("", { status: 206 }));
     expect(await run().result).toBe("failed");
   });
 });
 
+describe("transfer, when a piece stalls", () => {
+  it("gives up on it after a minute, to be tried again later", async () => {
+    vi.useFakeTimers();
+    // Node's own timer for it ignores the fake clock; this one follows it
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => {
+        controller.abort(new DOMException("stalled", "TimeoutError"));
+      }, ms);
+      return controller.signal;
+    });
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    fetchMock.mockReturnValueOnce(sound(3)).mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(init.signal?.reason as Error);
+          });
+        }),
+    );
+
+    const caught = run().result.catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(await caught).toMatchObject({ name: "TimeoutError" });
+  });
+});
+
 describe("transfer, with little room", () => {
-  it("refuses a file that does not fit on the phone", async () => {
+  it("refuses a stream that does not fit on the phone", async () => {
     estimate.mockResolvedValueOnce({ quota: 10, usage: 8 });
-    fetchMock.mockReturnValueOnce(part("abc", 0, 3));
+    fetchMock.mockReturnValueOnce(sound(3));
 
     expect(await run().result).toBe("no-space");
     expect(await text("dQw4w9WgXcQ-audio.data")).toBe("");
@@ -261,50 +298,49 @@ describe("transfer, with little room", () => {
 
   it("takes a missing estimate as no room", async () => {
     estimate.mockResolvedValueOnce({});
-    fetchMock.mockReturnValueOnce(part("abc", 0, 3));
+    fetchMock.mockReturnValueOnce(sound(3));
 
     expect(await run().result).toBe("no-space");
   });
 });
 
-const keep = async (kind: "audio" | "video", body: string, total: number, meta = META) => {
-  fetchMock.mockReturnValueOnce(part(body, 0, total));
-  await transfer({ ...meta, kind }, () => {}, new AbortController().signal).catch(() => {});
+const keep = async (body: string, total: number, meta = META) => {
+  fetchMock.mockReturnValueOnce(sound(total)).mockReturnValueOnce(part(body, 0, total));
+  await transfer(meta, () => {}, new AbortController().signal).catch(() => {});
 };
-
 describe("allFit", () => {
-  it("adds up the sizes the server reports, a missing one as none", async () => {
-    estimate.mockResolvedValue({ quota: 100, usage: 40 });
-    fetchMock
-      .mockResolvedValueOnce(Response.json({ audio: { size: 30, state: "none" }, video: null }))
-      .mockResolvedValueOnce(Response.json({ audio: null, video: null }))
-      .mockResolvedValueOnce(Response.json({ audio: { size: 61, state: "none" }, video: null }));
-    const two = { ...META, kind: "audio" as const, videoId: "oHg5SJYRHA0" };
-    const audio = { ...META, kind: "audio" as const };
+  it("tells from the videos' lengths, at 18 KB a second, without asking the server", async () => {
+    // Two videos of 250 s need 9 MB
+    const list = [
+      { ...META, lengthSeconds: 250 },
+      { ...META, videoId: "oHg5SJYRHA0", lengthSeconds: 250 },
+    ];
 
-    expect(await allFit([audio, two])).toBe(true);
-    expect(await allFit([audio])).toBe(false);
-    expect(fetchMock).toHaveBeenCalledWith("/api/music/download/dQw4w9WgXcQ", undefined);
+    estimate.mockResolvedValue({ quota: 10_000_000, usage: 1_000_000 });
+    expect(await allFit(list)).toBe(true);
+    estimate.mockResolvedValue({ quota: 10_000_000, usage: 1_000_001 });
+    expect(await allFit(list)).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
 describe("playableCopy", () => {
   it("plays the picture copy, and in Audio-only mode the sound copy first", async () => {
-    await keep("video", "v", 1);
-    await keep("audio", "a", 1);
+    picture("v", 1);
+    await keep("a", 1);
 
     expect((await playableCopy(META.videoId, false))?.type).toBe("video/mp4");
     expect(await (await playableCopy(META.videoId, true))?.file.text()).toBe("a");
   });
 
   it("plays the picture copy's sound when there is no sound copy", async () => {
-    await keep("video", "v", 1);
+    picture("v", 1);
 
     expect((await playableCopy(META.videoId, true))?.type).toBe("video/mp4");
   });
 
   it("plays the sound copy Offline when there is no picture copy, but streams the picture online", async () => {
-    await keep("audio", "a", 1);
+    await keep("a", 1);
 
     expect(await playableCopy(META.videoId, false)).toBeNull();
     network.onLine = false;
@@ -312,7 +348,7 @@ describe("playableCopy", () => {
   });
 
   it("streams when the copy is unfinished or missing", async () => {
-    await keep("audio", "a", 2);
+    await keep("a", 2);
 
     expect(await playableCopy(META.videoId, true)).toBeNull();
     expect(await playableCopy("other", false)).toBeNull();
@@ -321,7 +357,10 @@ describe("playableCopy", () => {
 
 describe("deleteLocalCopy", () => {
   it("removes the copy and its record, even half a copy", async () => {
-    fetchMock.mockReturnValueOnce(part("ab", 0, 4)).mockRejectedValueOnce(new TypeError("offline"));
+    fetchMock
+      .mockReturnValueOnce(sound(4))
+      .mockReturnValueOnce(part("ab", 0, 4))
+      .mockRejectedValueOnce(new TypeError("offline"));
     await transfer(META, () => {}, new AbortController().signal).catch(() => {});
 
     await deleteLocalCopy(META);
@@ -333,7 +372,7 @@ describe("deleteLocalCopy", () => {
 
 describe("transfer, when the phone cannot write", () => {
   it("fails with the writer's error, and lists a locked copy as empty", async () => {
-    fetchMock.mockReturnValueOnce(part("abc", 0, 3));
+    fetchMock.mockReturnValueOnce(sound(3)).mockReturnValueOnce(part("abc", 0, 3));
     files.set("dQw4w9WgXcQ-audio.data", new Blob());
     locked.add("dQw4w9WgXcQ-audio.data");
     await expect(run().result).rejects.toThrow("NoModificationAllowedError: locked");
@@ -348,12 +387,12 @@ describe("transfer, when the phone cannot write", () => {
 describe("transfer, when the writer fails", () => {
   it("fails instead of waiting forever, and starts a new writer next time", async () => {
     crash = true;
-    fetchMock.mockReturnValueOnce(part("abc", 0, 3));
+    fetchMock.mockReturnValueOnce(sound(3)).mockReturnValueOnce(part("abc", 0, 3));
     await expect(run().result).rejects.toThrow("The writer stopped");
     const before = started.mock.calls.length;
 
     crash = false;
-    fetchMock.mockReturnValueOnce(part("abc", 0, 3));
+    fetchMock.mockReturnValueOnce(sound(3)).mockReturnValueOnce(part("abc", 0, 3));
     expect(await run().result).toBe("done");
     expect(started.mock.calls.length).toBe(before + 1);
   });
@@ -361,10 +400,10 @@ describe("transfer, when the writer fails", () => {
 
 describe("localPlaying", () => {
   it("plays a finished copy from what is kept with it, through the phone's copies by title", async () => {
-    await keep("video", "v", 1);
-    await keep("audio", "a", 1);
-    await keep("audio", "a", 1, { ...META, videoId: "aaaaaaaaaaa", title: "Another" });
-    await keep("audio", "a", 2, { ...META, videoId: "bbbbbbbbbbb", title: "Half" });
+    picture("v", 1);
+    await keep("a", 1);
+    await keep("a", 1, { ...META, videoId: "aaaaaaaaaaa", title: "Another" });
+    await keep("a", 2, { ...META, videoId: "bbbbbbbbbbb", title: "Half" });
 
     const playing = await localPlaying(META.videoId, LOCAL_LIST);
 
@@ -385,11 +424,45 @@ describe("localPlaying", () => {
 
   it("plays a copy kept while Playing was out of reach without channel or segments", async () => {
     playingMock.mockRejectedValueOnce(new TypeError("offline"));
-    await keep("audio", "a", 1, { ...META, videoId: "ccccccccccc", title: "Old" });
+    await keep("a", 1, { ...META, videoId: "ccccccccccc", title: "Old" });
     expect(await localPlaying("ccccccccccc", null)).toMatchObject({
       video: { authorId: "" },
       segments: [],
     });
+  });
+});
+
+describe("deleteAllLocalCopies", () => {
+  it("removes the whole folder at once, a copy no list shows too, and every thumbnail", async () => {
+    files.set("a-audio.json", new Blob(["{}"]));
+    files.set("a-audio.data", new Blob(["ab"]));
+    // Left behind by a delete that failed: no entry, so no list shows it
+    files.set("b-audio.data", new Blob(["hidden"]));
+    const deleteCache = vi.fn<(name: string) => Promise<boolean>>(() => Promise.resolve(true));
+    vi.stubGlobal("caches", { delete: deleteCache });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+      vi.stubGlobal("navigator", navigatorStub);
+      vi.stubGlobal("fetch", fetchStub);
+    });
+
+    await deleteAllLocalCopies();
+
+    expect(removeFromRoot).toHaveBeenCalledWith("local-copies", { recursive: true });
+    expect(files.size).toBe(0);
+    expect(deleteCache).toHaveBeenCalledWith("thumbnails");
+
+    // Thumbnails are a nicety: a cache that refuses leaves the copies deleted all the same
+    deleteCache.mockRejectedValueOnce(new Error("refused"));
+    await expect(deleteAllLocalCopies()).resolves.toBeUndefined();
+  });
+
+  it("is done when there is no folder, and fails when the phone refuses to delete it", async () => {
+    removeFromRoot.mockRejectedValueOnce(new DOMException("", "NotFoundError"));
+    await expect(deleteAllLocalCopies()).resolves.toBeUndefined();
+
+    removeFromRoot.mockRejectedValueOnce(new DOMException("", "NoModificationAllowedError"));
+    await expect(deleteAllLocalCopies()).rejects.toThrow(DOMException);
   });
 });
 
@@ -404,8 +477,8 @@ describe("thumbnails", () => {
       "/api/music/stream/vi/dQw4w9WgXcQ/mqdefault.jpg",
       "/api/music/stream/vi/dQw4w9WgXcQ/hqdefault.jpg",
     ];
-    await keep("video", "v", 1);
-    await keep("audio", "a", 1);
+    picture("v", 1);
+    await keep("a", 1);
     expect(cache.addAll).toHaveBeenCalledWith(THUMBS);
 
     await deleteLocalCopy({ ...META, kind: "video" });

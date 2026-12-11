@@ -17,7 +17,7 @@ beforeEach(() => {
   mocks.reset();
 });
 
-// The statement's behaviour (three a day, a new day starts at one, no race) was checked once
+// The statement's behaviour (a cap a day, a new day starts at one, no race) was checked once
 // against Postgres; these pin what reaches it
 describe("takeCall", () => {
   it("counts a call while today's calls last", async () => {
@@ -30,7 +30,7 @@ describe("takeCall", () => {
       day: "2026-12-07",
       count: 1,
     });
-    expect(new PgDialect().sqlToQuery(conflict().setWhere).params).toEqual(["2026-12-07", 3]);
+    expect(new PgDialect().sqlToQuery(conflict().setWhere).params).toEqual(["2026-12-07", 150]);
   });
 
   it("refuses once today's calls are used up", async () => {
@@ -39,13 +39,17 @@ describe("takeCall", () => {
     expect(await takeCall("u1", "openmeteo")).toBe(false);
   });
 
-  it("counts by the day in Berlin, not the server's", async () => {
-    mocks.results.push([{ count: 1 }]);
+  it("counts by the day in Lisbon, not Berlin's or the server's", async () => {
+    const dayOf = async (at: string) => {
+      mocks.reset();
+      mocks.results.push([{ count: 1 }]);
+      await takeCall("u1", "openweather", new Date(at));
+      return mocks.calls.find((call) => call.method === "values")?.args[0];
+    };
 
-    await takeCall("u1", "openweather", new Date("2026-12-07T23:30:00Z"));
-
-    expect(mocks.calls.find((call) => call.method === "values")?.args[0]).toMatchObject({
-      day: "2026-12-08",
-    });
+    // Berlin is already in the next day, Lisbon is not
+    expect(await dayOf("2026-12-07T23:30:00Z")).toMatchObject({ day: "2026-12-07" });
+    // Lisbon's summer time is an hour ahead of UTC
+    expect(await dayOf("2026-07-07T23:30:00Z")).toMatchObject({ day: "2026-07-08" });
   });
 });

@@ -1,6 +1,6 @@
 # 0013 — iOS navigation: a tab bar, a back button and one glass style
 
-- Status: accepted; the Feed is gone ([ADR 0019](0019-favourites-and-whole-list-local-copies.md)): its tab is now Start, with what was played last and the Favourites; its parts now come from Konsta UI (ADR 0014)
+- Status: accepted; the Feed is gone ([ADR 0019](0019-favourites-and-whole-list-local-copies.md)): its tab is now Start, with what was played last and the Favourites (since 2026-12-10 only the **Weather**, see GLOSSARY: Home); its parts now come from Konsta UI (ADR 0014)
 - Date: 2026-12-07
 
 ## Context
@@ -28,12 +28,19 @@ through it.
 - **One glass style**, `AppGlass`, under the status bar strip, the bars, the
   chips row, the search box and the mini bar. A change there changes them all.
   Flat by default; the mini bar floats `raised`, with the tab bar's highlight
-  and edge shadow. It turns opaque for users who reduce transparency.
+  and edge shadow. It turns opaque for users who reduce transparency. The
+  highlight lights up only on a touch, not under a mouse (amended 2026-12-09,
+  from the owner: the app is used on the phone).
+- **One top gap**, `--k-safe-area-top`, set only in `globals.css`: the safe
+  area plus 1.5rem, at least 16px. The navbar, the sheet, the status-bar
+  strip, a main page's title and the pinned rows all measure from it.
 - The status bar is translucent again (`black-translucent`): the page runs
   under it instead of stopping at an opaque bar. On a main page it runs
   behind a strip of glass; on a subpage behind the navbar, whose Konsta blur
   already reaches up under the status bar. A strip there too stacked a
   second, hard-edged blur over the navbar's soft one, right above the title.
+  Konsta's own blur there is only 2px, so `AppNavbar` gives its background
+  the glass's blur, faded out at the bottom like Konsta's, with no hard edge.
 - The mini bar floats above the tab bar with a gap the page shows through,
   as in Apple Music.
 

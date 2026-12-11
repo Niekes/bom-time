@@ -1,12 +1,9 @@
 import { and, desc, eq } from "drizzle-orm";
 
-import type { SavedVideoInput } from "@/features/music/api/saved-videos-input";
+import { SAVED_VIDEOS_LIMIT, type SavedVideoInput } from "@/features/music/api/saved-videos-input";
 import type { SavedVideo } from "@/features/music/types/saved-videos";
 import { db } from "@/lib/db/drizzle";
 import { savedVideos } from "@/lib/db/schema";
-
-// shortcut: the list shows the latest 200 videos, add paging if anyone saves more
-const LIST_LIMIT = 200;
 
 /** The user's Saved Videos, newest saved first. */
 export const listSavedVideos = async (userId: string): Promise<SavedVideo[]> =>
@@ -21,7 +18,7 @@ export const listSavedVideos = async (userId: string): Promise<SavedVideo[]> =>
     .from(savedVideos)
     .where(eq(savedVideos.userId, userId))
     .orderBy(desc(savedVideos.createdAt))
-    .limit(LIST_LIMIT);
+    .limit(SAVED_VIDEOS_LIMIT);
 
 /** Saves the video for later; saving it again keeps its place. */
 export const saveVideo = async (userId: string, videoId: string, input: SavedVideoInput) => {

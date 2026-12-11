@@ -8,7 +8,7 @@ const { actions, replace } = vi.hoisted(() => ({
   actions: { play: vi.fn<(...args: unknown[]) => void>(), open: false },
   replace: vi.fn<(url: string) => void>(),
 }));
-vi.mock("@/features/music/components/playing", () => ({ usePlaying: () => actions }));
+vi.mock("@/features/music/hooks/use-playing", () => ({ usePlaying: () => actions }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 describe("WatchPanel", () => {

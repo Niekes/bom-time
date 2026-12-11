@@ -1,11 +1,9 @@
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import type { weatherInput } from "@/features/weather/api/weather-input";
 import { takeCall } from "@/features/weather/server/calls";
 import type { ForecastDay, Sky, Weather, WeatherFailure } from "@/features/weather/types/weather";
-import { db } from "@/lib/db/drizzle";
-import { users } from "@/lib/db/schema";
+import { env } from "@/lib/env";
 
 const skySchema = z.object({ main: z.string(), icon: z.string() });
 
@@ -53,7 +51,12 @@ export const fetchWeather = async (
     appid: key,
   });
   const res = await getJson(`https://api.openweathermap.org/data/2.5/weather?${search}`);
-  if (res.status === 401) return fail("badKey");
+  if (res.status === 401) {
+    // The owner's to fix (docs/adr/0031): the log says so, never with the key; the phone only
+    // hears that there is no Weather, like any other failure
+    console.error("OpenWeather refused the key", 401);
+    return fail("unavailable");
+  }
   const parsed = currentSchema.safeParse(res.body);
   if (!parsed.success) return fail("unavailable");
   const [sky] = parsed.data.weather;
@@ -114,24 +117,16 @@ export const fetchForecast = async ({ lat, lon }: Coords): Promise<ForecastDay[]
     }));
 };
 
-const savedKey = async (userId: string) => {
-  const [row] = await db
-    .select({ key: users.openweatherApiKey })
-    .from(users)
-    .where(eq(users.id, userId));
-  return row?.key ?? null;
-};
-
-/** Whether the user has a Weather Key saved; the key itself never leaves the server. */
-export const hasWeatherKey = async (userId: string) => (await savedKey(userId)) !== null;
+/** Whether the server has the Weather key; without it Home has no Weather (docs/adr/0031). */
+export const weatherConfigured = () => Boolean(env.WEATHER_API_KEY);
 
 /**
- * The user's Weather and Forecast at the coordinates: the Weather with their own key, each read
- * only while today's calls to that service last. A Forecast that cannot be read is left out.
+ * The user's Weather and Forecast at the coordinates: the Weather with the server's key, each read
+ * only while the user's calls to that service today last. A Forecast that cannot be read is left out.
  */
 export const getWeather = async (userId: string, coords: Coords): Promise<WeatherResult> => {
-  const key = await savedKey(userId);
-  if (!key) return fail("noKey");
+  const key = env.WEATHER_API_KEY;
+  if (!key) return fail("unavailable");
   if (!(await takeCall(userId, "openweather"))) return fail("limit");
   const current = await fetchWeather(key, coords);
   if (!current.ok) return current;
@@ -140,21 +135,4 @@ export const getWeather = async (userId: string, coords: Coords): Promise<Weathe
     ok: true,
     weather: { ...current.weather, readAt: new Date().toISOString(), forecast },
   };
-};
-
-/**
- * Saves the user's Weather Key once OpenWeather accepts it (any place will do for the check, and
- * it counts as one of today's calls), or removes it with null; a refused key is never stored.
- */
-export const saveWeatherKey = async (
-  userId: string,
-  key: string | null,
-): Promise<{ ok: true } | Failure> => {
-  if (key) {
-    if (!(await takeCall(userId, "openweather"))) return fail("limit");
-    const check = await fetchWeather(key, { lat: 0, lon: 0 });
-    if (!check.ok) return check;
-  }
-  await db.update(users).set({ openweatherApiKey: key }).where(eq(users.id, userId));
-  return { ok: true };
 };

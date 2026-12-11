@@ -1,15 +1,12 @@
 import { ROUTES } from "@/const/routes";
-import type { DownloadKind } from "@/features/music/api/download-input";
-import {
-  fetchDownloadPart,
-  fetchDownloads,
-  fetchPlaying,
-  startDownload,
-} from "@/features/music/api/saved-progress";
+import { fetchDownloads, fetchPlaying, fetchStreamPart } from "@/features/music/api/saved-progress";
 import type { PlayingData } from "@/features/music/types/playing";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import { LOCAL_LIST } from "@/features/music/utils/offline";
+
+/** Which copy of a video: picture and sound (kept before ADR 0019), or sound only. */
+type DownloadKind = "video" | "audio";
 
 /**
  * What a Local Copy is of; kept next to it, so the list and Offline need no server. The channel
@@ -28,18 +25,18 @@ export type LocalCopyMeta = {
 /** A Local Copy: the bytes on the phone so far and, once the server said, its whole size. */
 export type LocalCopy = LocalCopyMeta & { stored: number; size: number | null };
 
-// The sidecar: the size and ETag of the server's file the bytes came from
-type Entry = LocalCopyMeta & { size: number | null; etag: string | null };
+// The sidecar: the size of the stream the bytes come from. Entries written before ADR 0027 also
+// hold the ETag of the server's file they came from
+type Entry = LocalCopyMeta & { size: number | null; etag?: string | null };
 
 /**
- * How a transfer ended: "failed" may work later (no network), "unavailable" never will (the server
- * cannot build the video). A cancelled one throws instead.
+ * How a transfer ended: "failed" may work later (no network), "unavailable" never will (the video
+ * has no sound stream). A cancelled one throws instead.
  */
 export type TransferResult = "done" | "no-space" | "failed" | "unavailable";
 
-// Each chunk is committed on its own: a lost connection costs at most one chunk
-const CHUNK = 8_000_000;
-const POLL_MS = 3000;
+// A piece that brings nothing for this long has stalled; the wake lock would keep the screen on for it
+const STALL_MS = 60_000;
 const ENTRY = ".json";
 const DATA = ".data";
 
@@ -75,6 +72,12 @@ const writeEntry = async (dir: FileSystemDirectoryHandle, entry: Entry) => {
 
 const dataOf = (dir: FileSystemDirectoryHandle, name: string) =>
   dir.getFileHandle(name + DATA, { create: true });
+
+const hasEntry = (dir: FileSystemDirectoryHandle, name: string) =>
+  dir.getFileHandle(name + ENTRY).then(
+    () => true,
+    () => false,
+  );
 
 /** Every Local Copy on this phone, finished or not. */
 export const listLocalCopies = async (): Promise<LocalCopy[]> => {
@@ -147,11 +150,9 @@ export const localPlaying = async (
       author: copy.author,
       authorId: copy.authorId ?? "",
       authorThumbnail: null,
-      description: "",
       lengthSeconds: copy.lengthSeconds,
       published: 0,
       viewCount: 0,
-      captions: [],
     },
     segments: copy.segments ?? [],
     list,
@@ -168,10 +169,25 @@ export const deleteLocalCopy = async (copy: Pick<LocalCopyMeta, "videoId" | "kin
   for (const suffix of [ENTRY, DATA]) {
     await dir.removeEntry(nameOf(copy) + suffix).catch(() => undefined);
   }
-  if ((await listLocalCopies()).some((c) => c.videoId === copy.videoId)) return;
+  // The video's other kind keeps them; only it is looked at, not every copy
+  const other: DownloadKind = copy.kind === "audio" ? "video" : "audio";
+  if (await hasEntry(dir, nameOf({ videoId: copy.videoId, kind: other }))) return;
   await thumbnails()
     .then((cache) => Promise.all(thumbnailsOf(copy.videoId).map((url) => cache.delete(url))))
     .catch(() => undefined);
+};
+
+/**
+ * Deletes every Local Copy at once: the whole folder, with whatever a failed delete left behind
+ * unlisted, and every thumbnail. Their transfers must have stopped: a file being written refuses.
+ */
+export const deleteAllLocalCopies = async () => {
+  const root = await navigator.storage.getDirectory();
+  await root.removeEntry(LOCAL_COPIES_FOLDER, { recursive: true }).catch((error: unknown) => {
+    // Never made, or already gone: nothing to delete
+    if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
+  });
+  if (typeof caches !== "undefined") await caches.delete(THUMBNAILS).catch(() => false);
 };
 
 /**
@@ -214,23 +230,7 @@ export const completeLocalCopies = async () => {
 export const planLocalCopies = async (metas: LocalCopyMeta[]) => {
   const dir = await folder();
   for (const meta of metas) {
-    const exists = await dir.getFileHandle(nameOf(meta) + ENTRY).then(
-      () => true,
-      () => false,
-    );
-    if (!exists) await writeEntry(dir, { ...meta, size: null, etag: null });
-  }
-};
-
-// Builds the file on the server (ADR 0009) and waits for it; false when it cannot be built
-const built = async ({ videoId, kind }: LocalCopyMeta, signal: AbortSignal) => {
-  await startDownload(videoId, kind);
-  for (;;) {
-    const state = (await fetchDownloads(videoId))[kind]?.state;
-    if (state === "ready") return true;
-    if (state !== "building") return false;
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    signal.throwIfAborted();
+    if (!(await hasEntry(dir, nameOf(meta)))) await writeEntry(dir, { ...meta, size: null });
   }
 };
 
@@ -239,17 +239,16 @@ const fits = async (bytes: number) => {
   return bytes <= quota - usage;
 };
 
+// The sound of a second of video: AAC at about 128 kbit/s (16 KB), with a margin (ADR 0027)
+// shortcut: a list of richer sound can pass and stop at the full phone, as before; ask the server for sizes if that shows
+const BYTES_PER_SECOND = 18_000;
+
 /**
- * Whether all these copies fit on the phone together, by the sizes the server reports; a size it
- * does not know counts as none, and each transfer still checks its own file.
+ * Whether all these copies fit on the phone together, told from their lengths without asking the
+ * server (ADR 0027); each transfer still checks its own file.
  */
-// shortcut: asks for every video's size at once, fine for a Playlist of a few hundred; batch the calls if one gets far longer
-export const allFit = async (metas: LocalCopyMeta[]) => {
-  const infos = await Promise.all(metas.map((meta) => fetchDownloads(meta.videoId)));
-  return fits(
-    infos.reduce((sum, info, n) => sum + (info[(metas[n] as LocalCopyMeta).kind]?.size ?? 0), 0),
-  );
-};
+export const allFit = (metas: LocalCopyMeta[]) =>
+  fits(metas.reduce((sum, meta) => sum + meta.lengthSeconds * BYTES_PER_SECOND, 0));
 
 // shortcut: one writer for the page, never ended; fine for a tab that copies now and then
 let writer: Worker | null = null;
@@ -279,45 +278,15 @@ const writeAt = (name: string, position: number, data: Blob) =>
     current.postMessage({ folder: LOCAL_COPIES_FOLDER, name, position, data }, [port2]);
   });
 
-type Context = {
-  dir: FileSystemDirectoryHandle;
-  data: FileSystemFileHandle;
-  meta: LocalCopyMeta;
-  signal: AbortSignal;
-};
+// Where the copy comes from: the video's sound stream on the stream route (ADR 0027); none for a
+// picture copy, which nothing finishes any more
+const sourceOf = async ({ videoId, kind }: LocalCopyMeta) =>
+  kind === "audio" ? (await fetchDownloads(videoId)).audio : null;
 
-// Handles the server's answer to one chunk: the entry to go on with, or how the transfer ended
-const handle = async (
-  response: Response,
-  entry: Entry,
-  stored: number,
-  { dir, meta, signal }: Context,
-): Promise<Entry | Exclude<TransferResult, "done">> => {
-  if (response.status === 404) return (await built(meta, signal)) ? entry : "unavailable";
-  const etag = response.headers.get("etag");
-  if (response.status === 200 && entry.etag) {
-    // If-Range missed: the file was built anew, so the bytes so far belong to another file
-    await response.body?.cancel();
-    await writeAt(nameOf(meta) + DATA, 0, new Blob());
-    const fresh = { ...entry, size: null, etag };
-    await writeEntry(dir, fresh);
-    return fresh;
-  }
-  if (response.status !== 206) return "failed";
-  let next = entry;
-  if (entry.size === null) {
-    const size = Number(response.headers.get("content-range")?.split("/")[1]);
-    if (!(await fits(size - stored))) return "no-space";
-    next = { ...entry, size, etag };
-    await writeEntry(dir, next);
-  }
-  await writeAt(nameOf(meta) + DATA, stored, await response.blob());
-  return next;
-};
-
+// shortcut: resumes by size alone, so a stream re-encoded to the same size would resume onto other bytes; compare the first piece if that shows
 /**
- * Copies the server's file into the phone in chunks, from where it stopped. A server file built
- * anew (another ETag) starts over; one gone after its day is built again.
+ * Copies the video's sound stream into the phone in chunks, from where it stopped while the stream
+ * is the same size; another size starts it over.
  */
 export const transfer = async (
   meta: LocalCopyMeta,
@@ -326,24 +295,38 @@ export const transfer = async (
 ): Promise<TransferResult> => {
   const dir = await folder();
   const name = nameOf(meta);
-  let entry = await readEntry(dir, name).catch((): Entry => ({ ...meta, size: null, etag: null }));
+  let entry = await readEntry(dir, name).catch((): Entry => ({ ...meta, size: null }));
   entry = await completed(entry).catch(() => entry);
   await writeEntry(dir, entry);
   // Asks iOS to keep the files; for a home-screen app it agrees without a dialog
   void navigator.storage.persist();
-  const context = { dir, data: await dataOf(dir, name), meta, signal };
-  for (;;) {
-    const stored = (await context.data.getFile()).size;
-    onProgress(stored, entry.size);
-    if (stored === entry.size) return "done";
-    const response = await fetchDownloadPart(
-      meta.videoId,
-      meta.kind,
-      { from: stored, length: CHUNK, etag: entry.etag },
-      signal,
-    );
-    const next = await handle(response, entry, stored, context);
-    if (typeof next === "string") return next;
-    entry = next;
+  const data = await dataOf(dir, name);
+  let stored = (await data.getFile()).size;
+  onProgress(stored, entry.size);
+  const source = await sourceOf(meta);
+  if (!source) return "unavailable";
+  if (entry.size !== source.size) {
+    if (!(await fits(source.size))) return "no-space";
+    // Bytes of another stream: emptied before the new size is noted, so they never pass for it
+    if (stored > 0) await writeAt(name + DATA, 0, new Blob());
+    entry = { ...entry, size: source.size };
+    await writeEntry(dir, entry);
+    stored = 0;
   }
+  while (stored < source.size) {
+    const response = await fetchStreamPart(
+      source.url,
+      stored,
+      AbortSignal.any([signal, AbortSignal.timeout(STALL_MS)]),
+    );
+    if (response.status !== 206) return "failed";
+    // Each piece is committed on its own: a lost connection costs at most one piece
+    await writeAt(name + DATA, stored, await response.blob());
+    const next = (await data.getFile()).size;
+    // A piece without bytes would ask for the same one forever
+    if (next === stored) return "failed";
+    stored = next;
+    onProgress(stored, entry.size);
+  }
+  return "done";
 };

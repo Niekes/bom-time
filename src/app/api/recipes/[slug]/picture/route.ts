@@ -4,7 +4,7 @@ import { pictureSize, recipeSlugParam } from "@/features/recipes/api/recipe-inpu
 import { recipePicture } from "@/features/recipes/server/picture";
 import { forParam, withUser } from "@/lib/auth/middleware";
 
-/** A Recipe's picture from Immich behind the login, so the browser never talks to Immich (docs/adr/0027). */
+/** A Recipe's picture from Immich behind the login, so the browser never talks to Immich (docs/adr/0033). */
 export const GET = withUser(
   forParam("slug", recipeSlugParam, async (request, _userId, slug) => {
     const size = pictureSize.parse(new URL(request.url).searchParams.get("size"));

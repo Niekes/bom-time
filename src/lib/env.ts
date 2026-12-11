@@ -9,13 +9,16 @@ const envSchema = z.object({
   // Proxy for the app's own YouTube stream requests: the companion's, since a stream is signed
   // for the IP that fetched it (ADR 0024). Empty: direct.
   YOUTUBE_PROXY: z.url().or(z.literal("")).optional(),
-  // Recipe Pictures (docs/adr/0027): Immich in the tailnet, reached through the home-exit sidecar's
-  // proxy in production. Any unset: recipes show a placeholder.
-  IMMICH_URL: z.url().or(z.literal("")).optional(),
-  IMMICH_API_KEY: z.string().optional(),
-  IMMICH_PROXY: z.url().or(z.literal("")).optional(),
   SPONSORBLOCK_URL: z.url().default("https://sponsor.ajay.app"),
   TRUSTED_PROXIES: z.string().optional(),
+  // Immich and both users' API keys, comma-separated, for the Photo of the Day (ADR 0030) and
+  // Recipe Pictures (ADR 0033).
+  // Without both, Home has no Photo of the Day; production's compose passes them empty when unset.
+  IMMICH_URL: z.url().or(z.literal("")).optional(),
+  IMMICH_API_KEYS: z.string().optional(),
+  // OpenWeather's key for both users' Weather (ADR 0031). Without it, Home has no Weather;
+  // production's compose passes it empty when unset.
+  WEATHER_API_KEY: z.string().optional(),
   // Sign-up is closed unless this is "true" (ADR 0007)
   SIGNUP_ENABLED: z.stringbool().default(false),
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "cn";
+import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -9,7 +11,11 @@ import { useSavedPlaylists, useSetSavedPlaylist } from "@/features/music/api/use
 import type { SavedPlaylist } from "@/features/music/types/saved-playlist";
 import { toastWhen } from "@/lib/toast";
 
-/** Saves the Playlist, or removes it after asking when the user already saved it. */
+// Saved: a solid disk, its label and shutter drawn as lines in the page's colour. Leans on Lucide
+// drawing the disk as body, label, shutter, in that order (the test checks the label)
+const CUT_OUTS = "[&>path:nth-child(n+2)]:stroke-background [&>path:nth-child(3)]:fill-none";
+
+/** The floppy disk: saves the Playlist, or removes it after asking when the user already saved it. */
 export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) => {
   const t = useTranslations();
   const list = useSavedPlaylists();
@@ -27,14 +33,16 @@ export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) =>
     <>
       <AppButton
         variant="outline"
+        size="icon"
         aria-pressed={saved}
+        aria-label={t("music.savePlaylist")}
         disabled={!list.data || setSaved.isPending}
         onClick={() => {
           if (saved) setAsking(true);
           else setAndTell(true);
         }}
       >
-        {t(saved ? "music.playlistSaved" : "music.savePlaylist")}
+        <Save fill={saved ? "currentColor" : "none"} className={cn("size-5", saved && CUT_OUTS)} />
       </AppButton>
       <AppConfirm
         open={asking}
@@ -51,4 +59,13 @@ export const SavePlaylistButton = ({ playlist }: { playlist: SavedPlaylist }) =>
       />
     </>
   );
+};
+
+/**
+ * For a Playlist that no longer loads: the same button under the title it was saved with, while
+ * the user has it saved, so it can still be un-saved (glossary: Saved Playlist).
+ */
+export const UnsaveGonePlaylistButton = ({ playlistId }: { playlistId: string }) => {
+  const entry = useSavedPlaylists().data?.find((saved) => saved.playlistId === playlistId);
+  return entry ? <SavePlaylistButton playlist={entry} /> : null;
 };

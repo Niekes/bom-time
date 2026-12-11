@@ -1,6 +1,6 @@
 # 0015 — Music plays sound only
 
-- Status: accepted
+- Status: accepted; plays from a whole file without shaka since [ADR 0028](0028-music-plays-whole-files.md)
 - Date: 2026-12-07
 - Changes: ADR 0011 and 0012 (new Local Copies are sound only)
 

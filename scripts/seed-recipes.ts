@@ -1,4 +1,4 @@
-// The household's Recipes (docs/adr/0026): this file is their source until they are edited in the
+// The household's Recipes (docs/adr/0032): this file is their source until they are edited in the
 // app. Every deploy upserts them after the migrations (docker-compose.prod.yml); `pnpm db:seed` locally.
 // shortcut: a recipe removed here stays in the table, delete its row by hand until the app edits recipes
 import { sql } from "drizzle-orm";

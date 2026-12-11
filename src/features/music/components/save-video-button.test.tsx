@@ -8,6 +8,11 @@ import { SaveVideoButton } from "@/features/music/components/save-video-button";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
 import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
 
+const kept = vi.hoisted(() => ({
+  followKeptLists: vi.fn<(ids?: string[]) => Promise<void>>(() => Promise.resolve()),
+}));
+vi.mock("@/features/music/hooks/kept-lists", () => kept);
+
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
 stubDialog();
@@ -24,7 +29,7 @@ const SNAPSHOT = {
   lengthSeconds: 212,
 };
 // A whole Video carries more than the snapshot; only the snapshot is sent
-const VIDEO = { videoId: ID, ...SNAPSHOT, description: "long text" };
+const VIDEO = { videoId: ID, ...SNAPSHOT, viewCount: 1843938111 };
 const answer = (body: unknown) => Promise.resolve(Response.json(body));
 // The button waits, disabled, until the list is loaded
 const NAME = "„Never Gonna Give You Up“ als Favorit markieren";
@@ -50,7 +55,7 @@ afterEach(() => {
 });
 
 describe("SaveVideoButton", () => {
-  it("marks the video as a Favourite with the heart, then shows it pressed", async () => {
+  it("marks the video as a Favourite with the heart, then shows it pressed, and kept Favourites follow", async () => {
     fetchMock
       .mockReturnValueOnce(answer([]))
       .mockReturnValueOnce(answer({ ok: true }))
@@ -68,6 +73,7 @@ describe("SaveVideoButton", () => {
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toBe("Zu den Favoriten hinzugefügt");
     });
+    expect(kept.followKeptLists).toHaveBeenCalledWith(["WL"]);
   });
 
   it("unmarks a Favourite after asking", async () => {

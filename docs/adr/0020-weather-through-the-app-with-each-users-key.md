@@ -1,6 +1,6 @@
 # 0020 — Weather through the app, with each user's own key in plain text
 
-- Status: accepted, partly superseded by [0021](0021-weather-three-times-a-day-kept-on-the-phone.md)
+- Status: accepted, partly superseded by [0021](0021-weather-three-times-a-day-kept-on-the-phone.md); since [0029](0029-weather-every-ten-minutes.md) the phone keeps no coordinates either; partly superseded by [0031](0031-one-weather-key-in-the-environment.md) (one key in the environment serves both users)
 - Date: 2026-12-07
 
 ## Context

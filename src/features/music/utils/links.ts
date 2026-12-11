@@ -43,7 +43,7 @@ const LINK = /https?:\/\/\S+?(?=[.,;:!?)]*(?:\s|$))/g;
 
 type TextPart = { text: string; href?: string };
 
-/** Splits plain text (a video description) into text and http(s) links. */
+/** Splits plain text into text and http(s) links. */
 export const splitLinks = (text: string): TextPart[] => {
   const parts: TextPart[] = [];
   let last = 0;

@@ -2,7 +2,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { ChannelVideos } from "@/features/music/components/channel-videos";
-import { VideoDescription } from "@/features/music/components/video-description";
+import { LinkedText } from "@/features/music/components/linked-text";
 import type { Channel } from "@/features/music/types/channel";
 
 /** The channel view: avatar, subscribers and description, then its latest videos. */
@@ -21,7 +21,7 @@ export const ChannelPanel = ({ channel }: { channel: Channel }) => {
           <p className="text-sm text-muted-foreground">
             {t("music.subscribers", { count: channel.subCount })}
           </p>
-          <VideoDescription text={channel.description} />
+          <LinkedText text={channel.description} />
         </div>
       </div>
       <h2 className="mb-4 text-lg font-semibold">{t("music.videos")}</h2>

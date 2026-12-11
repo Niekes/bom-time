@@ -67,3 +67,18 @@ describe("env", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("POSTGRES_URL"));
   });
 });
+
+describe("env from production's compose", () => {
+  it("starts without Immich or a Weather key, as production's compose passes them empty", async () => {
+    const env = await loadEnv({
+      ...VALID,
+      IMMICH_URL: "",
+      IMMICH_API_KEYS: "",
+      WEATHER_API_KEY: "",
+      NODE_ENV: "production",
+    });
+
+    expect(env.IMMICH_URL).toBe("");
+    expect(env.WEATHER_API_KEY).toBe("");
+  });
+});

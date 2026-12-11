@@ -13,14 +13,12 @@ import {
   AppAudioPlayerTime,
 } from "@/components/app-audio-player";
 import { AppButton } from "@/components/app-button";
-import { AppCard } from "@/components/app-card";
 import { AppSkeleton } from "@/components/app-skeleton";
 import { ROUTES } from "@/const/routes";
 import { Cover } from "@/features/music/components/cover";
 import { MusicPlayer } from "@/features/music/components/music-player";
 import { PlayButton } from "@/features/music/components/play-button";
 import { PlaylistVideos } from "@/features/music/components/playlist-videos";
-import { VideoDescription } from "@/features/music/components/video-description";
 import type { PlaybackList } from "@/features/music/types/playlist";
 import type { SkipSegment } from "@/features/music/types/skip";
 import type { Video } from "@/features/music/types/video";
@@ -66,8 +64,9 @@ const ShuffleButton = ({ shuffle }: { shuffle: NonNullable<Props["shuffle"]> }) 
   );
 };
 
-// Previous and next: filled icons on no fill, as in the mini bar, so play stays the one coloured circle
-const SKIP = "size-14 [&_svg]:size-7";
+// Previous and next: filled icons on no fill, as in the mini bar, so play stays the one coloured circle.
+// Each icon carries its own size: the player's buttons make any icon without one 16px.
+const SKIP = "size-16";
 
 /**
  * Back 10 seconds, previous, play, next and Shuffle (from a Playlist), spread across the width;
@@ -77,15 +76,15 @@ const ButtonRow = ({ controller, shuffle }: Pick<Props, "controller" | "shuffle"
   const t = useTranslations();
   return (
     <div className="flex items-center justify-between">
-      <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className="size-11 [&_svg]:size-5">
-        <RotateCcw />
+      <AppAudioPlayerSkipBack aria-label={t("music.skipBack")} className="size-11">
+        <RotateCcw className="size-5" />
       </AppAudioPlayerSkipBack>
       <AppAudioPlayerPrevious aria-label={t("music.previous")} className={SKIP}>
-        <SkipBack fill="currentColor" />
+        <SkipBack fill="currentColor" className="size-8" />
       </AppAudioPlayerPrevious>
       <PlayButton controller={controller} className="size-18 [&_svg]:size-7" />
       <AppAudioPlayerNext aria-label={t("music.next")} className={SKIP}>
-        <SkipForward fill="currentColor" />
+        <SkipForward fill="currentColor" className="size-8" />
       </AppAudioPlayerNext>
       {shuffle ? <ShuffleButton shuffle={shuffle} /> : <span className="size-11" />}
     </div>
@@ -156,24 +155,17 @@ const Player = ({
   </AppAudioPlayer>
 );
 
-/** Playlists with this video and the description: both need the server. */
-const VideoActions = ({ video }: { video: Video }) => {
+/** A Playlist Search for the video's title, across the width: it needs the server. */
+const PlaylistSearchLink = ({ video }: { video: Video }) => {
   const t = useTranslations();
   return (
-    <>
-      <div className="mt-6 flex flex-wrap gap-2">
-        <AppButton variant="outline" asChild>
-          <Link
-            href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
-          >
-            {t("music.findPlaylists")}
-          </Link>
-        </AppButton>
-      </div>
-      <div className="mt-4">
-        <VideoDescription text={video.description} />
-      </div>
-    </>
+    <AppButton variant="outline" className="w-full" asChild>
+      <Link
+        href={`${ROUTES.musicSearch}?${new URLSearchParams({ search: video.title, type: "playlist" })}`}
+      >
+        {t("music.findPlaylists")}
+      </Link>
+    </AppButton>
   );
 };
 
@@ -182,30 +174,28 @@ const listName = (id: string) => (id === LOCAL_LIST ? "nav.onDevice" : "music.sa
 
 /**
  * The Playing View (ADR 0010): a glow of the Cover behind the large round Cover, title and channel,
- * audiocn's seek bar, times and controls without its card; then the list it plays from in a card,
- * in the order it plays, and the description. What needs the video's details shows once they are in.
+ * audiocn's seek bar, times and controls without its card; a Playlist Search for it; then the
+ * list it plays from as a plain track list, as on the Playlist page, in the order it plays. What
+ * needs the video's details shows once they are in, its place held so the list does not jump.
  */
 export const PlayingView = ({ list, order, ...props }: Props) => {
   const t = useTranslations();
-  const { videoId, video, local, controller } = props;
+  const { videoId, video, local } = props;
   return (
     <>
       <Glow videoId={videoId} />
       <Player {...props} />
+      {!local && (
+        <div className="mt-6">
+          {video ? <PlaylistSearchLink video={video} /> : <AppSkeleton className="h-11" />}
+        </div>
+      )}
       {list && (
         <section className="mt-6">
-          <AppCard>
-            <h3 className="mb-2 font-medium">{list.title ?? t(listName(list.id))}</h3>
-            <PlaylistVideos
-              list={list}
-              order={order}
-              current={videoId}
-              playing={controller.playing}
-            />
-          </AppCard>
+          <h3 className="mb-2 font-medium">{list.title ?? t(listName(list.id))}</h3>
+          <PlaylistVideos videos={list.videos} listId={list.id} order={order} />
         </section>
       )}
-      {video && !local && <VideoActions video={video} />}
     </>
   );
 };

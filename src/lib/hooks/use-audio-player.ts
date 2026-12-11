@@ -35,6 +35,6 @@ export interface AudioPlayerController {
   setMuted: (muted: boolean) => void;
   setPlaybackRate: (rate: number) => void;
   setLoop: (loop: boolean) => void;
-  /** The current time on every animation frame while playing. */
+  /** The current time on every animation frame while playing with the seek bar on screen, and once each time it shows. */
   time: FrameSource<number>;
 }

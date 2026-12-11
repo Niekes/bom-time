@@ -1,9 +1,7 @@
-import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, lt } from "drizzle-orm";
 
 import type { ProgressInput } from "@/features/music/api/progress-input";
 import type { HistoryEntry } from "@/features/music/types/progress";
-import type { SearchItem } from "@/features/music/types/search";
-import { watchedShare } from "@/features/music/utils/progress";
 import { db } from "@/lib/db/drizzle";
 import { progress } from "@/lib/db/schema";
 
@@ -51,25 +49,4 @@ export const listProgress = async (userId: string): Promise<HistoryEntry[]> => {
 /** Removes one entry from the user's history. */
 export const deleteProgress = async (userId: string, videoId: string) => {
   await db.delete(progress).where(own(userId, videoId));
-};
-
-/** The page, with how much of each video the user has seen, for the cards' progress bars. */
-export const withProgress = async <P extends { items: SearchItem[] }>(
-  userId: string,
-  page: P,
-): Promise<P> => ({ ...page, items: await addProgress(userId, page.items) });
-
-const addProgress = async <T extends SearchItem>(userId: string, items: T[]) => {
-  const ids = items.flatMap((item) => (item.type === "video" ? [item.videoId] : []));
-  if (ids.length === 0) return items;
-  const rows = await db
-    .select({ videoId: progress.videoId, position: progress.position, duration: progress.duration })
-    .from(progress)
-    .where(and(eq(progress.userId, userId), inArray(progress.videoId, ids)));
-  const seen = new Map(rows.map((row) => [row.videoId, watchedShare(row)]));
-  return items.map((item) =>
-    item.type === "video" && seen.has(item.videoId)
-      ? { ...item, progress: seen.get(item.videoId) }
-      : item,
-  );
 };

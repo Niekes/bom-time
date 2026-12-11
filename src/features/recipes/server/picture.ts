@@ -1,33 +1,30 @@
-import { Agent, fetch as undiciFetch, ProxyAgent } from "undici";
-
 import type { PictureSize } from "@/features/recipes/api/recipe-input";
 import { pictureAssetOf } from "@/features/recipes/server/recipes";
 import { env } from "@/lib/env";
 
-const immichAgent = env.IMMICH_PROXY ? new ProxyAgent(env.IMMICH_PROXY) : new Agent();
-
 /**
- * A Recipe's picture from Immich, in the tailnet (docs/adr/0027), or null: no picture, Immich not
- * configured, unreachable or failing. Only asset ids stored on a recipe are ever fetched.
+ * A Recipe's picture from Immich (docs/adr/0033), or null: no picture, Immich not set up,
+ * unreachable or failing. Only asset ids stored on a recipe are ever fetched. Each user's key
+ * sees only their own library, so the keys are tried in turn.
  */
 export const recipePicture = async (slug: string, size: PictureSize) => {
-  if (!env.IMMICH_URL || !env.IMMICH_API_KEY) return null;
+  const keys = (env.IMMICH_API_KEYS ?? "")
+    .split(",")
+    .map((key) => key.trim())
+    .filter(Boolean);
+  if (!env.IMMICH_URL || keys.length === 0) return null;
   const assetId = await pictureAssetOf(slug);
   if (!assetId) return null;
-  const response = await undiciFetch(
-    `${env.IMMICH_URL}/api/assets/${assetId}/thumbnail?size=${size}`,
-    {
-      headers: { "x-api-key": env.IMMICH_API_KEY },
-      dispatcher: immichAgent,
+  for (const key of keys) {
+    const response = await fetch(`${env.IMMICH_URL}/api/assets/${assetId}/thumbnail?size=${size}`, {
+      headers: { "x-api-key": key },
+      cache: "no-store",
       signal: AbortSignal.timeout(10_000),
-    },
-  ).catch(() => null);
-  const type = response?.ok ? response.headers.get("content-type") : null;
-  // undici's body is the platform's stream at runtime; only its typings differ
-  if (response && type?.startsWith("image/")) {
-    return { body: response.body as ReadableStream<Uint8Array>, type };
+    }).catch(() => null);
+    const type = response?.ok ? response.headers.get("content-type") : null;
+    if (response?.body && type?.startsWith("image/")) return { body: response.body, type };
+    // An unread body keeps its connection busy
+    void response?.body?.cancel();
   }
-  // An unread body keeps its connection through the proxy busy
-  void response?.body?.cancel();
   return null;
 };

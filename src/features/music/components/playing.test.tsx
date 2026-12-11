@@ -3,7 +3,9 @@ import { act, cleanup, render, renderHook, screen } from "@testing-library/react
 import Link from "next/link";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { PlayingProvider, usePlaying } from "@/features/music/components/playing";
+import { PlayingProvider } from "@/features/music/components/playing";
+import { usePlaying } from "@/features/music/hooks/use-playing";
+import { usePlayingVideo } from "@/features/music/hooks/use-playing-video";
 import type { Playing, PlayingData } from "@/features/music/types/playing";
 
 const { fetchPlaying, localPlaying, session } = vi.hoisted(() => ({
@@ -12,13 +14,18 @@ const { fetchPlaying, localPlaying, session } = vi.hoisted(() => ({
     Promise.resolve(null),
   ),
   session: {
-    last: null as { videoId: string; data: PlayingData | null; actions: Playing } | null,
+    last: null as {
+      videoId: string;
+      data: PlayingData | null;
+      actions: Playing;
+      onSound: (sounding: boolean) => void;
+    } | null,
   },
 }));
 vi.mock("@/features/music/api/saved-progress", () => ({ fetchPlaying }));
 vi.mock("@/features/music/api/local-copy-store", () => ({ localPlaying }));
 vi.mock("@/features/music/components/playing-session", () => ({
-  PlayingSession: (props: { videoId: string; data: PlayingData | null; actions: Playing }) => {
+  PlayingSession: (props: NonNullable<typeof session.last>) => {
     session.last = props;
     const { data } = props;
     const label = data?.ok ? data.video.title : "failed";
@@ -219,6 +226,36 @@ describe("usePlaying", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect(() => renderHook(usePlaying)).toThrow(/PlayingProvider/);
+  });
+});
+
+describe("usePlayingVideo", () => {
+  it("tells lists which video is Playing and whether its sound plays", async () => {
+    fetchPlaying.mockResolvedValueOnce(playing("aaaaaaaaaaa"));
+    const { result } = renderHook(() => ({ actions: usePlaying(), now: usePlayingVideo() }), {
+      wrapper: PlayingProvider,
+    });
+    expect(result.current.now).toEqual({ videoId: null, sounding: false });
+
+    act(() => {
+      result.current.actions.play("aaaaaaaaaaa", null);
+    });
+    await screen.findByText("aaaaaaaaaaa");
+    expect(result.current.now).toEqual({ videoId: "aaaaaaaaaaa", sounding: false });
+
+    act(() => {
+      session.last?.onSound(true);
+    });
+    expect(result.current.now.sounding).toBe(true);
+
+    act(() => {
+      result.current.actions.stop();
+    });
+    expect(result.current.now).toEqual({ videoId: null, sounding: false });
+  });
+
+  it("says nothing plays outside the provider", () => {
+    expect(renderHook(usePlayingVideo).result.current).toEqual({ videoId: null, sounding: false });
   });
 });
 

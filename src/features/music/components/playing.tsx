@@ -1,31 +1,16 @@
 "use client";
 
 import { useEventListener } from "ahooks";
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 
 import { localPlaying } from "@/features/music/api/local-copy-store";
 import { fetchPlaying } from "@/features/music/api/saved-progress";
 import { PlayingSession } from "@/features/music/components/playing-session";
+import { PlayingContext } from "@/features/music/hooks/use-playing";
+import { PlayingVideoContext } from "@/features/music/hooks/use-playing-video";
 import type { Playing, PlayingData } from "@/features/music/types/playing";
 import { LOCAL_LIST } from "@/features/music/utils/offline";
 import { watchTarget } from "@/features/music/utils/paths";
-
-const PlayingContext = createContext<Playing | null>(null);
-
-/** Playing (glossary), for any component on a page. */
-export const usePlaying = () => {
-  const context = useContext(PlayingContext);
-  if (!context) throw new Error("usePlaying needs the PlayingProvider of the root layout");
-  return context;
-};
 
 /** The video asked for, and the details that arrived for it (or the list's video before). */
 type Current = { videoId: string; list: string | null; data: PlayingData | null };
@@ -33,6 +18,7 @@ type Current = { videoId: string; list: string | null; data: PlayingData | null 
 const usePlayingState = () => {
   const [current, setCurrent] = useState<Current | null>(null);
   const [open, setOpen] = useState(false);
+  const [sounding, setSounding] = useState(false);
   // Only the last video asked for plays, however the answers arrive
   const latest = useRef(0);
   const play = useCallback((videoId: string, list: string | null, openView = false) => {
@@ -54,9 +40,12 @@ const usePlayingState = () => {
     latest.current += 1;
     setCurrent(null);
     setOpen(false);
+    setSounding(false);
   }, []);
   const value = useMemo(() => ({ play, stop, open, setOpen }), [play, stop, open]);
-  return { current, value };
+  const videoId = current?.videoId ?? null;
+  const now = useMemo(() => ({ videoId, sounding }), [videoId, sounding]);
+  return { current, value, now, setSounding };
 };
 
 const modified = (event: MouseEvent) =>
@@ -91,21 +80,24 @@ const usePlayFromLinks = ({ play, setOpen }: Playing) => {
  * with the mini bar at the bottom and the full view behind it.
  */
 export const PlayingProvider = ({ children }: { children: ReactNode }) => {
-  const { current, value } = usePlayingState();
+  const { current, value, now, setSounding } = usePlayingState();
   usePlayFromLinks(value);
   return (
     <PlayingContext.Provider value={value}>
-      {children}
-      {current && (
-        // A new list starts a new session (a fresh queue and Shuffle switch); within a list the
-        // next video plays in the same player, as iOS needs on a locked phone
-        <PlayingSession
-          key={current.list ?? ""}
-          videoId={current.videoId}
-          data={current.data}
-          actions={value}
-        />
-      )}
+      <PlayingVideoContext.Provider value={now}>
+        {children}
+        {current && (
+          // A new list starts a new session (a fresh queue and Shuffle switch); within a list the
+          // next video plays in the same player, as iOS needs on a locked phone
+          <PlayingSession
+            key={current.list ?? ""}
+            videoId={current.videoId}
+            data={current.data}
+            actions={value}
+            onSound={setSounding}
+          />
+        )}
+      </PlayingVideoContext.Provider>
     </PlayingContext.Provider>
   );
 };

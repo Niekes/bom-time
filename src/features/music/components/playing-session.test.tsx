@@ -45,6 +45,9 @@ vi.mock("@/features/music/components/music-player", async () => {
     },
   };
 });
+// What usePlayingVideo tells the lists: the video of the session rendered
+const { now } = vi.hoisted(() => ({ now: { videoId: null as string | null, sounding: false } }));
+vi.mock("@/features/music/hooks/use-playing-video", () => ({ usePlayingVideo: () => now }));
 vi.mock("@/features/music/components/save-video-button", () => ({
   SaveVideoButton: () => <button type="button">Herz</button>,
 }));
@@ -52,42 +55,55 @@ vi.mock("@/features/music/components/save-video-button", () => ({
 const VIDEO = {
   videoId: "b",
   title: "Never Gonna Give You Up",
-  description: "",
   author: "Rick Astley",
   authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
   authorThumbnail: null,
   lengthSeconds: 212,
   published: 1256342400,
   viewCount: 1,
-  captions: [],
 } satisfies Video;
 const playlist = (id: string): PlaybackList => ({
   id,
   title: "Fado",
   shuffles: true,
-  videos: ["a", "b", "c", "d"].map((videoId) => ({ videoId, title: videoId, lengthSeconds: 60 })),
+  videos: ["a", "b", "c", "d"].map((videoId) => ({
+    videoId,
+    title: videoId,
+    author: "Mariza",
+    lengthSeconds: 60,
+  })),
 });
 const WL: PlaybackList = {
   id: "WL",
   title: null,
   shuffles: false,
-  videos: ["a", "b", "c"].map((videoId) => ({ videoId, title: videoId, lengthSeconds: 60 })),
+  videos: ["a", "b", "c"].map((videoId) => ({
+    videoId,
+    title: videoId,
+    author: "Mariza",
+    lengthSeconds: 60,
+  })),
 };
 
 const play = vi.fn<(videoId: string, list: string | null) => void>();
 const setOpen = vi.fn<(open: boolean) => void>();
 const stop = vi.fn<() => void>();
-const session = (data: PlayingData, open = false) =>
-  render(
+const onSound = vi.fn<(sounding: boolean) => void>();
+// Plays the data's video, or `videoId` while that one's details load (data the video before's)
+const session = (data: PlayingData, open = false, videoId?: string) => {
+  now.videoId = videoId ?? (data.ok ? data.video.videoId : data.videoId);
+  return render(
     <PlayingSession
-      videoId={data.ok ? data.video.videoId : data.videoId}
+      videoId={now.videoId}
       data={data}
+      onSound={onSound}
       actions={{ play, stop, open, setOpen }}
     />,
     {
       wrapper: IntlWrapper,
     },
   );
+};
 
 afterEach(() => {
   cleanup();
@@ -110,21 +126,12 @@ describe("PlayingSession", () => {
     expect(setOpen).toHaveBeenCalledWith(true);
   });
 
-  it("starts a Playlist Search with the video's title", () => {
-    session({ ok: true, video: VIDEO, segments: [], list: null });
-
-    const link = screen.getByRole("link", { name: "Playlists mit diesem Video", hidden: true });
-    expect(link.getAttribute("href")).toBe(
-      "/music/search?search=Never+Gonna+Give+You+Up&type=playlist",
-    );
-  });
-
   it("plays a video alone: no next, and nothing after it ends", () => {
     session({ ok: true, video: VIDEO, segments: [], list: null });
 
     expect(player.onSkip).toBeUndefined();
     expect(player.nextVideoId).toBeNull();
-    const next = screen.getAllByRole<HTMLButtonElement>("button", { name: "Nächstes Video" });
+    const next = screen.getAllByRole<HTMLButtonElement>("button", { name: "Nächster Song" });
     expect(next.every((button) => button.disabled)).toBe(true);
   });
 
@@ -134,7 +141,7 @@ describe("PlayingSession", () => {
     expect(player.nextVideoId).toBe("c");
 
     // Closed, the full view is hidden: the only next button left is the mini bar's
-    fireEvent.click(screen.getByRole("button", { name: "Nächstes Video" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nächster Song" }));
     expect(play).toHaveBeenLastCalledWith("c", "WL");
     expect(player.onSkip?.(-1)).toBe(true);
     expect(play).toHaveBeenLastCalledWith("a", "WL");
@@ -153,6 +160,50 @@ describe("PlayingSession", () => {
   });
 });
 
+// Whether the first element comes before the second in the page
+const isBefore = (first: Element, second: Element) =>
+  Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+// What stands between the player and the list named so; null when nothing does
+const between = (name: string) => {
+  const list = screen.getByRole("heading", { name, hidden: true }).closest("section");
+  const before = list?.previousElementSibling ?? null;
+  return before?.getAttribute("data-slot") === "audio-player" ? null : before;
+};
+
+describe("PlayingSession: Playlist Search", () => {
+  it("starts one with the video's title", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: null });
+
+    const link = screen.getByRole("link", { name: "Playlists mit diesem Song", hidden: true });
+    expect(link.getAttribute("href")).toBe(
+      "/music/search?search=Never+Gonna+Give+You+Up&type=playlist",
+    );
+  });
+
+  it("stands above the list the video plays from", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: WL });
+
+    const link = screen.getByRole("link", { name: "Playlists mit diesem Song", hidden: true });
+    const first = screen.getAllByRole("listitem", { hidden: true })[0] as Element;
+    expect(isBefore(link, first)).toBe(true);
+  });
+
+  it("holds its place above the list while the next video's details load", () => {
+    session({ ok: true, video: VIDEO, segments: [], list: WL }, true, "c");
+
+    expect(screen.queryByRole("link", { name: /Playlists/, hidden: true })).toBeNull();
+    expect(between("Favoriten")?.firstElementChild?.getAttribute("data-slot")).toBe("skeleton");
+  });
+
+  it("is not there, nor its place, for a Local Copy, also while the next one loads", () => {
+    const local = { ...WL, id: "LOCAL" };
+    session({ ok: true, local: true, video: VIDEO, segments: [], list: local }, true, "c");
+
+    expect(screen.queryByRole("link", { name: /Playlists/, hidden: true })).toBeNull();
+    expect(between("Auf dem Gerät")).toBeNull();
+  });
+});
+
 describe("PlayingSession: videos that cannot play", () => {
   it("goes on once to the next video in place of one YouTube refuses", () => {
     const { rerender } = session({ ok: false, reason: "unavailable", videoId: "b", list: WL });
@@ -160,6 +211,7 @@ describe("PlayingSession: videos that cannot play", () => {
       <PlayingSession
         videoId="b"
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
+        onSound={onSound}
         actions={{ play, stop, open: false, setOpen }}
       />,
     );
@@ -174,6 +226,7 @@ describe("PlayingSession: videos that cannot play", () => {
       <PlayingSession
         videoId="b"
         data={{ ok: false, reason: "unavailable", videoId: "b", list: WL }}
+        onSound={onSound}
         actions={{ play, stop, open: false, setOpen }}
       />,
     );
@@ -201,7 +254,12 @@ describe("PlayingSession: videos that cannot play", () => {
 
 const loading = (videoId: string, data: PlayingData | null) =>
   render(
-    <PlayingSession videoId={videoId} data={data} actions={{ play, stop, open: false, setOpen }} />,
+    <PlayingSession
+      videoId={videoId}
+      data={data}
+      onSound={onSound}
+      actions={{ play, stop, open: false, setOpen }}
+    />,
     { wrapper: IntlWrapper },
   );
 
@@ -229,6 +287,7 @@ describe("PlayingSession: before the details arrive", () => {
       <PlayingSession
         videoId="a"
         data={{ ok: true, video: { ...VIDEO, videoId: "a" }, segments: [], list: playlist("PL-0") }}
+        onSound={onSound}
         actions={{ play, stop, open: true, setOpen }}
       />,
     );
@@ -284,9 +343,9 @@ describe("PlayingSession: Shuffle", () => {
     );
     // The full view's buttons; in a browser the open sheet makes the mini bar inert
     const sheet = within(screen.getByRole("dialog"));
-    fireEvent.click(sheet.getByRole("button", { name: "Vorheriges Video" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Vorheriger Song" }));
     expect(play).toHaveBeenLastCalledWith("a", "PL-2");
-    fireEvent.click(sheet.getByRole("button", { name: "Nächstes Video" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Nächster Song" }));
     expect(play).toHaveBeenLastCalledWith("d", "PL-2");
   });
 });
@@ -318,6 +377,7 @@ describe("PlayingSession: playing", () => {
       <PlayingSession
         videoId="b"
         data={{ ok: true, video: VIDEO, segments: [], list: null }}
+        onSound={onSound}
         actions={{ play, stop, open: false, setOpen }}
       />,
     );

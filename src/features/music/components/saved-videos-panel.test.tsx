@@ -1,30 +1,25 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SavedVideosPanel } from "@/features/music/components/saved-videos-panel";
 import { IntlWrapper } from "@/features/music/utils/test-intl";
-import { AppToast, stubDialog } from "@/features/music/utils/test-overlays";
+
+const { play } = vi.hoisted(() => ({ play: vi.fn<(videoId: string, list: string) => void>() }));
+vi.mock("@/features/music/hooks/use-playing", () => ({ usePlaying: () => ({ play }) }));
+// Keeping on the phone has its own tests: here only the row of buttons it ends
+vi.mock("@/features/music/components/list-actions", () => ({
+  ListActions: ({ children }: { children: ReactNode }) => <div data-testid="row">{children}</div>,
+}));
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
-stubDialog();
-// Says yes in the question that opened
-const confirm = async (name: string) => {
-  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name }));
-};
-// The server: a read answers the list as it is now (or `status`), a DELETE takes the video off it
+// The server answers the list as it is now (or `status`)
 let favourites: { videoId: string }[] = [];
 let status = 200;
-fetchMock.mockImplementation((input, init) => {
-  if (init?.method === "DELETE") {
-    favourites = favourites.filter((f) => !(input as string).endsWith(f.videoId));
-    return Promise.resolve(Response.json({ ok: true }));
-  }
-  return Promise.resolve(Response.json(favourites, { status }));
-});
+fetchMock.mockImplementation(() => Promise.resolve(Response.json(favourites, { status })));
 
 const entry = (videoId: string, title: string) => ({
   videoId,
@@ -39,10 +34,7 @@ const showList = () =>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <IntlWrapper>
-          {children}
-          <AppToast />
-        </IntlWrapper>
+        <IntlWrapper>{children}</IntlWrapper>
       </QueryClientProvider>
     ),
   });
@@ -50,10 +42,11 @@ const showList = () =>
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe("SavedVideosPanel", () => {
-  it("lists the videos in the order saved, each playing the Favourites, and unmarks one with its heart", async () => {
+  it("lists the videos in the order saved, each playing the Favourites, without a heart", async () => {
     favourites = [entry("dQw4w9WgXcQ", "Newest"), entry("aaaaaaaaaaa", "Older")];
 
     showList();
@@ -62,22 +55,21 @@ describe("SavedVideosPanel", () => {
       "/music/watch/dQw4w9WgXcQ?list=WL",
       "/music/watch/aaaaaaaaaaa?list=WL",
     ]);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "„Newest“ als Favorit markieren", pressed: true }),
-    );
-    await confirm("Entfernen");
+    expect(screen.getAllByRole("listitem")[0]?.textContent).toBe("NewestRick Astley3:32");
+    // The heart is only on the Playing View
+    expect(screen.queryByRole("button", { name: /Favorit/ })).toBeNull();
+  });
 
-    await waitFor(() => {
-      expect(screen.queryByText("Newest")).toBeNull();
-    });
-    expect(screen.getByText("Older")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith("/api/music/saved-videos/dQw4w9WgXcQ", {
-      method: "DELETE",
-    });
-    // Said after the card is gone
-    await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toBe("Aus den Favoriten entfernt");
-    });
+  it("plays the Favourites from a random one, as Shuffle is on", async () => {
+    favourites = [entry("dQw4w9WgXcQ", "Newest"), entry("aaaaaaaaaaa", "Older")];
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+    showList();
+    fireEvent.click(
+      within(await screen.findByTestId("row")).getByRole("button", { name: "Abspielen" }),
+    );
+
+    expect(play).toHaveBeenCalledWith("aaaaaaaaaaa", "WL");
   });
 });
 

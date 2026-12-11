@@ -1,6 +1,6 @@
 # 0011 — Local Copies in the app's own storage, online only
 
-- Status: accepted; only whole lists and sound only since [ADR 0019](0019-favourites-and-whole-list-local-copies.md), and the Download it sat next to is gone
+- Status: accepted; only whole lists and sound only since [ADR 0019](0019-favourites-and-whole-list-local-copies.md), and the Download it sat next to is gone; copies follow their Kept List since [ADR 0026](0026-kept-lists-follow-youtube.md); copied from the stream route, not a file built on the server, since [ADR 0027](0027-local-copies-from-the-stream-route.md)
 - Date: 2026-12-06
 
 ## Context

@@ -4,9 +4,6 @@ import { ROUTES } from "@/const/routes";
 export const videoThumbnail = (videoId: string, size: "mqdefault" | "hqdefault" = "mqdefault") =>
   `${ROUTES.musicStream}/vi/${videoId}/${size}.jpg`;
 
-/** The list id that plays Saved Videos, as on YouTube. */
-export const SAVED_VIDEOS_LIST = "WL";
-
 /** The watch page of a video, played as part of a list (a Playlist or channel id, WL or FEED). */
 export const watchPath = (videoId: string, list?: string | null) =>
   `${ROUTES.musicWatch}/${videoId}${list ? `?${new URLSearchParams({ list })}` : ""}`;

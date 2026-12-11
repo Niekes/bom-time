@@ -23,6 +23,8 @@ type Props = {
   /** This video's details, or until they arrive the last video's from the same list */
   data: PlayingData | null;
   actions: Playing;
+  /** Told whether the sound plays, so lists can show it (usePlayingVideo) */
+  onSound: (sounding: boolean) => void;
 };
 
 const idOf = (data: PlayingData) => (data.ok ? data.video.videoId : data.videoId);
@@ -56,7 +58,7 @@ const useSkipUnplayable = (
   }, [unplayable, videoId]);
 };
 
-type BodyProps = Omit<ComponentProps<typeof PlayingView>, "video" | "segments" | "local"> & {
+type BodyProps = Omit<ComponentProps<typeof PlayingView>, "video" | "segments"> & {
   details: PlayingData | null;
 };
 
@@ -75,7 +77,6 @@ const SessionBody = ({ details, ...props }: BodyProps) => {
     <PlayingView
       video={details?.video ?? null}
       segments={details?.segments ?? NO_SEGMENTS}
-      local={details?.local === true}
       {...props}
     />
   );
@@ -84,8 +85,8 @@ const SessionBody = ({ details, ...props }: BodyProps) => {
 type Play = Playing["play"];
 
 /**
- * This video's details (null until they arrive), and the list it plays from with its queue:
- * Autoplay, previous and next, and Shuffle.
+ * This video's details (null until they arrive), whether it plays from the phone, and the list it
+ * plays from with its queue: Autoplay, previous and next, and Shuffle.
  */
 const useSessionQueue = (videoId: string, data: PlayingData | null, play: Play) => {
   const details = data && idOf(data) === videoId ? data : null;
@@ -99,7 +100,10 @@ const useSessionQueue = (videoId: string, data: PlayingData | null, play: Play) 
     return next !== null;
   };
   useSkipUnplayable(details, videoId, skip);
-  return { details, list, queue, onSkip: list ? skip : undefined };
+  // While the details load, the video before in the list tells whether it plays from the phone
+  const shown = details ?? data;
+  const local = shown?.ok === true && shown.local === true;
+  return { details, list, local, queue, onSkip: list ? skip : undefined };
 };
 
 /** The mini bar's title and channel: the video's, why it cannot play, or none yet (loading). */
@@ -114,13 +118,16 @@ const barText = (details: PlayingData | null) => {
  * One video as Playing: its player in the full view, the mini bar, and the list it plays
  * from with Autoplay, previous and next, and Shuffle.
  */
-export const PlayingSession = ({ videoId, data, actions }: Props) => {
+export const PlayingSession = ({ videoId, data, actions, onSound }: Props) => {
   const t = useTranslations();
   const { play, open, setOpen } = actions;
-  const { details, list, queue, onSkip } = useSessionQueue(videoId, data, play);
+  const { details, list, local, queue, onSkip } = useSessionQueue(videoId, data, play);
   const [element, setElement] = useState<HTMLVideoElement | null>(null);
   const [loading, setLoading] = useState(false);
-  const controller = useMediaController(element, loading);
+  const controller = useMediaController(element, loading, open);
+  useEffect(() => {
+    onSound(controller.playing);
+  }, [onSound, controller.playing]);
   const bar = barText(details);
   return (
     <>
@@ -150,6 +157,7 @@ export const PlayingSession = ({ videoId, data, actions }: Props) => {
         <SessionBody
           videoId={videoId}
           details={details}
+          local={local}
           list={list}
           controller={controller}
           onSkip={onSkip}

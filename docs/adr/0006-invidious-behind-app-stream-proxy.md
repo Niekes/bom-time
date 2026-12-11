@@ -2,7 +2,8 @@
 
 - Status: accepted
 - Date: 2026-12-05
-- Changed by: ADR 0024 (the app, not the companion, fetches the stream bytes)
+- Changed by: ADR 0024 (the app, not the companion, fetches the stream bytes),
+  ADR 0028 (no more manifests or captions through the route)
 
 ## Context
 

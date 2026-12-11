@@ -62,7 +62,7 @@ describe("ChannelVideos", () => {
 
     render(<ChannelVideos channelId={ID} />, { wrapper });
 
-    expect(await screen.findByText("Dieser Kanal hat noch keine Videos.")).toBeTruthy();
+    expect(await screen.findByText("Dieser Kanal hat noch keine Songs.")).toBeTruthy();
   });
 
   it("blames Invidious or YouTube when the videos fail to load", async () => {

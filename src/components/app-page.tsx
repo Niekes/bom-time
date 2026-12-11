@@ -6,7 +6,8 @@ import { AppNavbar } from "@/components/app-navbar";
 import { AppSkeleton } from "@/components/app-skeleton";
 
 /**
- * A page under its title (null: still loading). A main page shows the title large, with `pinned`
+ * A page under its title (null: still loading, or a main page that shows none, as sign-in). A
+ * main page shows the title large, with `pinned`
  * (chips, a search box) below it staying at the top on glass, under the navbar on a subpage. A subpage (`back`: where the ‹ leads
  * when there is nothing to go back to; with `up` always) shows it in Konsta's navbar (docs/adr/0013, 0014).
  * Scrolled content shows blurred behind the status bar: on a main page through a strip of glass,
@@ -38,7 +39,12 @@ export const AppPage = ({
       />
     )}
     <section
-      className={cn("mx-auto w-full max-w-5xl flex-1 p-4 lg:p-8", !back && "mt-safe", className)}
+      className={cn(
+        "mx-auto w-full max-w-5xl flex-1 px-4 pb-4 lg:px-8 lg:pb-8",
+        // A main page's title starts on the top gap itself, level with a subpage's navbar
+        back ? "pt-4 lg:pt-8" : "mt-safe",
+        className,
+      )}
     >
       {!back && title !== null && (
         <h1 className="mb-4 text-[34px] leading-tight font-bold text-foreground">{title}</h1>
@@ -47,8 +53,8 @@ export const AppPage = ({
         <AppGlass
           className={cn(
             "sticky z-10 -mx-4 mb-4 px-4 py-2 lg:-mx-8 lg:px-8",
-            // On a subpage it sticks under the navbar, as tall as Konsta's iOS one
-            back ? "top-[calc(max(16px,var(--k-safe-area-top))+44px)]" : "top-safe",
+            // On a subpage it sticks under the navbar: the top gap and Konsta's 44px iOS row
+            back ? "top-[calc(var(--k-safe-area-top)+44px)]" : "top-safe",
           )}
         >
           {pinned}

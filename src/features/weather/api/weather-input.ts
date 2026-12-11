@@ -13,19 +13,8 @@ const coordinate = (limit: number) =>
 /** Where the phone is, as the Weather route reads it from the query string. */
 export const weatherInput = z.object({ lat: coordinate(90), lon: coordinate(180) });
 
-/** A Weather Key to save (OpenWeather's keys are 32 hex digits), or null to remove it. */
-export const weatherKeyInput = z.object({
-  key: z
-    .string()
-    .trim()
-    .regex(/^[0-9a-f]{32}$/i)
-    .nullable(),
-});
-
 /** The HTTP status each failure answers with; the body's error names the failure. */
 export const FAILURE_STATUS: Record<WeatherFailure, number> = {
-  noKey: 409,
-  badKey: 422,
   unavailable: 502,
   limit: 429,
 };

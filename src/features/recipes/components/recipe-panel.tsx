@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
 
-import { AppCard } from "@/components/app-card";
 import { AppSection } from "@/components/app-section";
 import { RecipePicture } from "@/features/recipes/components/recipe-picture";
 
@@ -23,18 +22,14 @@ export const RecipePanel = ({
       />
       {recipe.fallback && <p className="mt-4 text-muted-foreground">{t("recipes.fallback")}</p>}
       <AppSection title={t("recipes.ingredients")}>
-        <AppCard>
-          <ul className="list-disc space-y-1 ps-5">
-            {recipe.ingredients.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </AppCard>
+        <ul className="list-disc space-y-1 ps-5">
+          {recipe.ingredients.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
       </AppSection>
       <AppSection title={t("recipes.preparation")}>
-        <AppCard>
-          <p className="whitespace-pre-line">{recipe.preparation}</p>
-        </AppCard>
+        <p className="whitespace-pre-line">{recipe.preparation}</p>
       </AppSection>
     </>
   );

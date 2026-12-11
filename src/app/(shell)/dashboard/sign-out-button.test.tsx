@@ -12,7 +12,7 @@ const { push, signOut, stop, setReading } = vi.hoisted(() => ({
   setReading: vi.fn<(value: unknown) => void>(),
 }));
 vi.mock("ahooks", () => ({ useLocalStorageState: () => [{}, setReading] }));
-vi.mock("@/features/music/components/playing", () => ({ usePlaying: () => ({ stop }) }));
+vi.mock("@/features/music/hooks/use-playing", () => ({ usePlaying: () => ({ stop }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/auth-client", () => ({ authClient: { signOut } }));
 

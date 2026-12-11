@@ -8,7 +8,7 @@ const OnDevicePage = async () => {
   const t = await getTranslations();
   return (
     <AppPage title={t("music.onDeviceTitle")} pinned={<LibraryChips />}>
-      <OnDevicePanel />
+      <OnDevicePanel deleteAll />
     </AppPage>
   );
 };

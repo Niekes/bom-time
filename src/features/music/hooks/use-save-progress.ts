@@ -6,7 +6,9 @@ import { type RefObject, useRef } from "react";
 import { keepProgress } from "@/features/music/api/kept-progress";
 import type { ProgressInput } from "@/features/music/api/progress-input";
 import { putProgress } from "@/features/music/api/saved-progress";
-import type { Saved } from "@/features/music/utils/progress";
+
+/** A saved position in a video, in seconds. */
+type Saved = { position: number; duration: number };
 
 const SAVE_EVERY = 15;
 

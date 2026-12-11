@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 // Set before the module loads, so the real env module reads it
 vi.stubEnv("INVIDIOUS_URL", "http://invidious:3000");
 
-const { companionUrl, getVideo, knownToYoutube } =
-  await import("@/features/music/server/invidious");
+const { getVideo, knownToYoutube } = await import("@/features/music/server/invidious");
 
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -12,13 +11,11 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 const VIDEO = {
   videoId: "dQw4w9WgXcQ",
   title: "Never Gonna Give You Up",
-  description: "The official video",
   author: "Rick Astley",
   authorId: "UCuAXFkgsw1L7xaCfnd5JJOw",
   lengthSeconds: 212,
   published: 1256342400,
   viewCount: 1843938111,
-  captions: [{ label: "English", languageCode: "en" }],
 };
 
 beforeEach(() => {
@@ -29,20 +26,12 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-describe("companionUrl", () => {
-  it("puts a stream path on the companion behind Invidious", () => {
-    expect(companionUrl("/videoplayback?itag=140")).toBe(
-      "http://invidious:3000/companion/videoplayback?itag=140",
-    );
-  });
-});
-
 describe("getVideo", () => {
   it("returns the trimmed video, cached for an hour", async () => {
     fetchMock.mockResolvedValue(
       json({
         ...VIDEO,
-        captions: [{ label: "English", language_code: "en", url: "/api/v1/captions/x" }],
+        description: "The official video",
         authorThumbnails: [
           { url: "https://yt3.ggpht.com/abc=s48-c-k", width: 48 },
           { url: "https://yt3.ggpht.com/abc=s176-c-k", width: 176 },
@@ -59,6 +48,8 @@ describe("getVideo", () => {
       expect.stringMatching(/^http:\/\/invidious:3000\/api\/v1\/videos\/dQw4w9WgXcQ\?fields=/),
       { next: { revalidate: 3600 } },
     );
+    // Music shows no video description, so it does not ask for one
+    expect(fetchMock.mock.calls[0]?.[0]).not.toContain("description");
   });
 
   it("does not ask Invidious about an id that cannot be a video", async () => {

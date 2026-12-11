@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { ROUTES } from "@/const/routes";
-import { usePlaying } from "@/features/music/components/playing";
+import { usePlaying } from "@/features/music/hooks/use-playing";
 
 type Props = { videoId: string; list: string | null };
 

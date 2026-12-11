@@ -1,6 +1,6 @@
 # 0009 — Files built on the server
 
-- Status: accepted; saving the file outside the app dropped by [ADR 0019](0019-favourites-and-whole-list-local-copies.md): the built file now only feeds Local Copies (ADR 0011)
+- Status: superseded by [ADR 0027](0027-local-copies-from-the-stream-route.md): Local Copies come from the stream route, and the server builds no files
 - Date: 2026-12-05
 
 ## Context

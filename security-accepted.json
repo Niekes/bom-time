@@ -29,16 +29,22 @@
       "reason": "The one fetch to SponsorBlock: the host is SPONSORBLOCK_URL from the environment and the path is a fixed prefix plus the first 4 hex characters of a SHA-256 of a checked video id, so a browser cannot pick the destination"
     }
   },
-  "src/features/music/server/download.ts": {
-    "path-traversal": {
-      "count": 5,
-      "reason": "Every path is join(the Downloads temp folder, basename(name)); a name is a route-checked video id plus a fixed kind and extension, or an entry read from that folder, so none can leave it"
-    }
-  },
   "src/features/weather/server/weather.ts": {
     "ssrf": {
       "count": 1,
-      "reason": "The one fetch to a weather service: both hosts are fixed literals (api.openweathermap.org, api.open-meteo.com) and only the query varies (zod-checked, rounded lat/lon, fixed units and fields, lang from the user's Language, and the user's saved 32-hex Weather Key), so a browser cannot pick the destination"
+      "reason": "The one fetch to a weather service: both hosts are fixed literals (api.openweathermap.org, api.open-meteo.com) and only the query varies (zod-checked, rounded lat/lon, fixed units and fields, lang from the user's Language, and WEATHER_API_KEY from the environment), so a browser cannot pick the destination"
+    }
+  },
+  "src/features/photo/server/photo.ts": {
+    "ssrf": {
+      "count": 1,
+      "reason": "The one fetch to Immich (ADR 0030, owner-approved): the host is IMMICH_URL from the environment and every path is a fixed prefix (search/metadata, assets/<id>, assets/<id>/thumbnail?size=preview) with an id Immich itself listed as a favourite; the image route takes only a GUID and asks Immich only if that id is among both users' Favourite Photos, so a browser cannot pick the destination"
+    }
+  },
+  "src/features/recipes/server/picture.ts": {
+    "ssrf": {
+      "count": 1,
+      "reason": "The one fetch for a Recipe Picture (ADR 0033, owner-approved): the host is IMMICH_URL from the environment and the path is the fixed assets/<id>/thumbnail with size a zod enum (thumbnail|preview); the id comes only from the recipe table, as the route takes a slug matching [a-z0-9-] and never an id, so a browser cannot pick the destination"
     }
   },
   "scripts/bench-start-time.mjs": {

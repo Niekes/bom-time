@@ -123,13 +123,18 @@ const readingsOf = (element: HTMLMediaElement | null): Readings => {
 };
 
 /**
- * audiocn's player controller over a media element someone else plays (shaka on the Playing
- * <video>): audiocn's own useAudioPlayer always plays an <audio> it creates itself.
+ * audiocn's player controller over a media element someone else plays (the Playing <video>,
+ * ADR 0028): audiocn's own useAudioPlayer always plays an <audio> it creates itself.
  */
 export const useMediaController = (
   element: HTMLMediaElement | null,
   /** Whether the element is still loading the video, before autoplay starts it */
   loading = false,
+  /**
+   * Whether the seek bar is on screen (the Playing View is open): only then is the time sent on
+   * every frame. A redraw on every frame behind the closed view keeps a page from ever loading
+   */
+  seekBarShown = true,
 ): AudioPlayerController => {
   const [, refresh] = useReducer((count: number) => count + 1, 0);
   const time = useMemo(() => createFrameEmitter<number>(), []);
@@ -146,7 +151,10 @@ export const useMediaController = (
   const status = statusOf(element, loading);
   const playing = status === "playing";
   useEffect(() => {
-    if (!element || !playing) return;
+    if (!element || !seekBarShown) return;
+    // Shown again, it starts where the video is, though paused or moved on meanwhile
+    time.emit(element.currentTime);
+    if (!playing) return;
     let frame = requestAnimationFrame(function tick() {
       time.emit(element.currentTime);
       frame = requestAnimationFrame(tick);
@@ -154,7 +162,7 @@ export const useMediaController = (
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [element, playing, time]);
+  }, [element, playing, seekBarShown, time]);
 
   return {
     element,

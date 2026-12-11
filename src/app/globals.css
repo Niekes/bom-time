@@ -19,8 +19,8 @@
 
 @theme inline {
   /* Geist is self-hosted by next/font (src/app/layout.tsx). Tailwind's default stack names Roboto,
-     which shaka-player declares as a web font on fonts.gstatic.com, so a glyph the fallbacks lack
-     (an emoji) made the browser ask Google. Android's system-ui is Roboto anyway. */
+     left out: a player that declared it as a web font on fonts.gstatic.com made the browser ask
+     Google for a glyph the fallbacks lack (an emoji). Android's system-ui is Roboto anyway. */
   --font-sans:
     var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans",
     Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
@@ -74,11 +74,11 @@
   }
 }
 
-/* One top gap for every page, navbar and sheet, on any screen: Konsta reads the safe area through
-   this variable, so 0.5rem on it gives what sits at the top air below the iPhone's status bar */
+/* The one top gap: Konsta's navbar and sheet, the status-bar strip, the main page's title and the
+   pinned row all start here. 1.5rem of air below the iPhone's status bar, 16px where there is none */
 @supports (top: env(safe-area-inset-top)) {
   .safe-areas {
-    --k-safe-area-top: calc(env(safe-area-inset-top) + 0.5rem);
+    --k-safe-area-top: max(calc(env(safe-area-inset-top) + 1.5rem), 16px);
   }
 }
 
@@ -127,6 +127,15 @@
   }
 }
 
+/* Konsta's glass lights up under a mouse too: only a touch keeps its glow (docs/adr/0013).
+   shortcut: (hover: hover) means the main input is a mouse, so a touchscreen laptop loses the tap glow
+   and a tablet's trackpad keeps it, key on the pointer type if those matter */
+@media (hover: hover) {
+  :root {
+    --color-ios-hover-highlight: transparent;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -142,9 +151,4 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-}
-
-/* shaka-player's controls default to Roboto from fonts.gstatic.com */
-.shaka-video-container {
-  --shaka-font-family: var(--font-sans);
 }

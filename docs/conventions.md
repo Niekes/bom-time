@@ -27,10 +27,12 @@
   `queryClient.invalidateQueries({ queryKey })` on success; when the change
   shows in Server Components instead (the locale), `router.refresh()`.
 - **Asking and telling**: an action that removes something the user kept
-  (a Favourite, a saved Playlist, a history entry, a Local Copy, a Passkey,
-  the Weather Key) asks first with `AppConfirm` (Konsta's Dialog). Once a
-  removal or a creation (Favourite, saved Playlist, Passkey, Weather Key, a
-  whole list kept as Local Copies) has worked, a toast says so in a short
+  (a Favourite, a saved Playlist, a history entry, a Local Copy, a Passkey)
+  asks first with `AppConfirm` (Konsta's Dialog), its
+  button red. Keeping a whole list as Local Copies asks too, its button in
+  the primary colour (`destructive={false}`): it fills the phone. Once a
+  removal or a creation (Favourite, saved Playlist, Passkey, a whole list
+  kept as Local Copies) has worked, a toast says so in a short
   sentence (`toast.*` messages), and says when a button's action failed.
   `toastWhen(promise, done, failed)` from `src/lib/toast.ts` shows it in
   `AppToast` (Konsta's Toast, once in `AppRoot` and once inside `AppSheet`,
@@ -77,7 +79,8 @@
 - **Tests**: colocate `*.test.ts(x)` next to the code. Component tests start
   with `// @vitest-environment jsdom`. See [quality.md](quality.md).
 - **Icons** ([ADR 0023](adr/0023-lucide-for-every-icon.md)): import them from
-  `lucide-react`; lint fails on a raw `<svg>`.
+  `lucide-react`; lint fails on a raw `<svg>`. The one exception is the mark of
+  the **Playing** **Song**, lucide-animated's audio lines: use `AppPlayingIcon`.
 - **Pointer cursor**: set once in `src/app/globals.css` for real buttons. Make
   clickable things real `<a>`/`<button>`; lint bans `onClick` on
   non-interactive elements.

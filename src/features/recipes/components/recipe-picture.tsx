@@ -13,7 +13,7 @@ const pictureUrl = (slug: string, size: string) =>
   `${ROUTES.recipesApi}/${slug}/picture?size=${size}`;
 
 /**
- * A Recipe's picture from Immich through the app (docs/adr/0027), or a chef's hat without one or
+ * A Recipe's picture from Immich through the app (docs/adr/0033), or a chef's hat without one or
  * when it cannot be loaded. Decorative: the recipe's title stands next to it.
  */
 export const RecipePicture = ({

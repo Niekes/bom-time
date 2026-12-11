@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { mockGetUser, store } = vi.hoisted(() => ({
+const { mockGetUser, store, playlists } = vi.hoisted(() => ({
+  playlists: { getPlaylist: vi.fn<(id: string) => Promise<unknown>>() },
   mockGetUser: vi.fn<() => Promise<unknown>>(),
   store: {
     savePlaylist: vi.fn<(userId: string, playlistId: string, input: unknown) => Promise<void>>(),
@@ -9,8 +10,9 @@ const { mockGetUser, store } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/db/queries", () => ({ getUser: mockGetUser }));
 vi.mock("@/features/music/server/saved-playlists", () => store);
+vi.mock("@/features/music/server/playlist", () => playlists);
 
-const { DELETE, PUT } = await import("@/app/api/music/playlists/[id]/route");
+const { DELETE, GET, PUT } = await import("@/app/api/music/playlists/[id]/route");
 
 const ID = "PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17";
 const SNAPSHOT = { title: "KPop 2026", author: "Top Charts" };
@@ -19,6 +21,7 @@ const url = (id: string) => `http://localhost/api/music/playlists/${id}`;
 const put = (id: string, body: unknown) =>
   PUT(new Request(url(id), { method: "PUT", body: JSON.stringify(body) }), ctx(id));
 const del = (id: string) => DELETE(new Request(url(id), { method: "DELETE" }), ctx(id));
+const get = (id: string) => GET(new Request(url(id)), ctx(id));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -52,5 +55,24 @@ describe("/api/music/playlists/[id]", () => {
   it("removes the playlist for the user", async () => {
     expect(await (await del(ID)).json()).toEqual({ ok: true });
     expect(store.removeSavedPlaylist).toHaveBeenCalledWith("u1", ID);
+  });
+});
+
+describe("/api/music/playlists/[id]: GET, for a Kept List", () => {
+  it("returns the playlist read whole, with every video it lists", async () => {
+    const whole = { ok: true, playlist: { playlistId: ID, videos: [] }, listed: ["a"] };
+    playlists.getPlaylist.mockResolvedValue(whole);
+
+    expect(await (await get(ID)).json()).toEqual(whole);
+  });
+
+  it("answers 404 for a playlist it cannot read, and 401 to a visitor", async () => {
+    playlists.getPlaylist.mockResolvedValueOnce({ ok: false });
+    const missing = await get(ID);
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({ error: "Not found" });
+
+    mockGetUser.mockResolvedValue(null);
+    expect((await get(ID)).status).toBe(401);
   });
 });
