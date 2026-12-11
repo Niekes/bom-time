@@ -156,6 +156,11 @@ export const de = {
       outro: "Outro",
     },
   },
+  photo: {
+    title: "Foto des Tages",
+    alt: "Eines eurer Lieblingsfotos",
+    unavailable: "Das Foto des Tages ist gerade nicht verfügbar.",
+  },
   weather: {
     title: "Wetter",
     noKey: "Für das Wetter brauchst du einen eigenen OpenWeather-Schlüssel.",

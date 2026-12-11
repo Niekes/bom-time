@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 
+import { lisbonDay } from "@/lib/day";
 import { db } from "@/lib/db/drizzle";
 import { weatherCalls } from "@/lib/db/schema";
 
@@ -8,9 +9,6 @@ import { weatherCalls } from "@/lib/db/schema";
  * minutes all day is 144, so this only stops a fault that keeps calling.
  */
 const DAILY_CALLS = 150;
-
-const berlinDay = (now: Date) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(now);
 
 /**
  * Counts one call by the user to the service, or answers false when today's calls are used up.
@@ -21,7 +19,7 @@ export const takeCall = async (
   service: "openweather" | "openmeteo",
   now = new Date(),
 ) => {
-  const day = berlinDay(now);
+  const day = lisbonDay(now);
   const counted = await db
     .insert(weatherCalls)
     .values({ userId, service, day, count: 1 })

@@ -28,6 +28,17 @@ describe("env", () => {
     expect((await loadEnv({ ...VALID, SIGNUP_ENABLED: "true" })).SIGNUP_ENABLED).toBe(true);
   });
 
+  it("starts without Immich, as production's compose passes it empty", async () => {
+    const env = await loadEnv({
+      ...VALID,
+      IMMICH_URL: "",
+      IMMICH_API_KEYS: "",
+      NODE_ENV: "production",
+    });
+
+    expect(env.IMMICH_URL).toBe("");
+  });
+
   it("defaults SponsorBlock to the public instance", async () => {
     expect((await loadEnv({ ...VALID, SPONSORBLOCK_URL: undefined })).SPONSORBLOCK_URL).toBe(
       "https://sponsor.ajay.app",

@@ -33,4 +33,6 @@ export const ROUTES = {
   // + /<video id> for what the server can build, + /<video id>/<video|audio> to build (PUT) or
   // copy (GET): the file a Local Copy is copied from (ADR 0009)
   musicDownloadApi: "/api/music/download",
+  // + ?day=<YYYY-MM-DD>: that day's Photo of the Day
+  photoOfTheDayImageApi: "/api/photo-of-the-day/image",
 } as const;

@@ -249,6 +249,16 @@ describe("WeatherPanel without a Weather", () => {
     expect(await screen.findByRole("link", { name: link })).toBeTruthy();
   });
 
+  it("fills its whole Tile with the placeholder while the first reading loads", () => {
+    at(0, 0);
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    render(<WeatherPanel hasKey />, { wrapper });
+
+    const tile = screen.getByRole("region", { name: "Wetter" }).querySelector(".k-card");
+    expect(tile?.getAttribute("aria-busy")).toBe("true");
+    expect(tile?.className).toContain("aspect-4/3");
+  });
+
   it("shows nothing Offline", () => {
     vi.stubGlobal("navigator", { onLine: false, geolocation: { getCurrentPosition: locate } });
     const { container } = render(<WeatherPanel hasKey />, { wrapper });

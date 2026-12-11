@@ -1,6 +1,6 @@
 # 0029 — Weather read every ten minutes, three a day was never the limit
 
-- Status: accepted
+- Status: accepted, changed by [0030](0030-photo-of-the-day-from-both-users-immich-favourites.md) (the call count's day is Lisbon's)
 - Date: 2026-12-10
 - Partly supersedes: [0021](0021-weather-three-times-a-day-kept-on-the-phone.md) (its three a day, six hours, 25 km and kept coordinates; Open-Meteo for the Forecast, the count in `weather_call` and the reading kept on the phone stay)
 - Changes: [0020](0020-weather-through-the-app-with-each-users-key.md) (the phone keeps no coordinates again)
@@ -29,8 +29,9 @@ day per server address, shared by both users.
   no calls left), the last one shows while it is under **six hours** old. A
   missing or refused Weather Key shows its pointer to Profile instead, so it
   is not hidden behind an old reading.
-- `weather_call` stays, at **150** calls per user, service and Europe/Berlin
-  day: one every ten minutes all day is 144. It no longer rations; it stops a
+- `weather_call` stays, at **150** calls per user, service and Europe/Lisbon
+  day (Europe/Berlin until [0030](0030-photo-of-the-day-from-both-users-immich-favourites.md)
+  gave the app one day, Lisbon's): one every ten minutes all day is 144. It no longer rations; it stops a
   fault that keeps calling before OpenWeather blocks the key or Open-Meteo the
   server.
 

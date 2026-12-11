@@ -1,7 +1,7 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useLocalStorageState, useNetwork } from "ahooks";
+import { useLocalStorageState } from "ahooks";
 import { cn } from "cn";
 import {
   Cloud,
@@ -19,8 +19,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { createElement } from "react";
 
-import { AppCard } from "@/components/app-card";
-import { AppSkeleton } from "@/components/app-skeleton";
+import { AppTile, AppTileNotice } from "@/components/app-tile";
 import { ROUTES } from "@/const/routes";
 import { useWeather } from "@/features/weather/api/use-weather";
 import type { ForecastDay, SavedReading, Sky, Weather } from "@/features/weather/types/weather";
@@ -107,13 +106,12 @@ const Forecast = ({ days }: { days: ForecastDay[] }) => {
   );
 };
 
-/** The Weather on its Sky's own gradient, its icon drifting unless the phone asks for less motion. */
+/** The Weather and Forecast, top and bottom of its Tile, which carries the Sky's gradient. */
 const Reading = ({ weather }: { weather: Weather }) => {
   const t = useTranslations();
   const sky = skyOf(weather.condition);
-  const look = lookOf(sky, weather.isDay);
   return (
-    <AppCard className={cn("border-transparent! bg-linear-to-br text-white", look.background)}>
+    <div className="flex min-h-full flex-col justify-between p-4 text-sm">
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-5xl font-light tracking-tight">
@@ -127,11 +125,11 @@ const Reading = ({ weather }: { weather: Weather }) => {
           sky={sky}
           isDay={weather.isDay}
           strokeWidth={1.5}
-          className={cn("size-20 shrink-0", look.iconClass)}
+          className={cn("size-20 shrink-0", lookOf(sky, weather.isDay).iconClass)}
         />
       </div>
       {weather.forecast && <Forecast days={weather.forecast} />}
-    </AppCard>
+    </div>
   );
 };
 
@@ -145,7 +143,6 @@ const Notice = ({ hasKey, weather }: { hasKey: boolean; weather: UseQueryResult<
       </p>
     );
   }
-  if (weather.isPending) return <AppSkeleton className="h-16 w-full" />;
   if (locationDenied(weather.error)) return <p>{t("weather.locationDenied")}</p>;
   if (weather.error?.message === "limit") return <p>{t("weather.limit")}</p>;
   return (
@@ -156,28 +153,28 @@ const Notice = ({ hasKey, weather }: { hasKey: boolean; weather: UseQueryResult<
   );
 };
 
-const WeatherBody = ({ hasKey }: { hasKey: boolean }) => {
-  const [saved, keep] = useLocalStorageState<SavedReading>(READING_KEY);
-  const weather = useWeather(hasKey, saved, keep);
-  if (hasKey && weather.isSuccess) return <Reading weather={weather.data} />;
-  return (
-    <AppCard>
-      <Notice hasKey={hasKey} weather={weather} />
-    </AppCard>
-  );
-};
-
 /** Home's Weather and Forecast; a pointer to Profile without a Weather Key, nothing Offline. */
 export const WeatherPanel = ({ hasKey }: { hasKey: boolean }) => {
   const t = useTranslations();
-  const { online } = useNetwork();
-  if (online === false) return null;
+  const [saved, keep] = useLocalStorageState<SavedReading>(READING_KEY);
+  const weather = useWeather(hasKey, saved, keep);
+  const reading = hasKey && weather.isSuccess ? weather.data : null;
+  const look = reading && lookOf(skyOf(reading.condition), reading.isDay);
   return (
-    <section aria-labelledby="weather" className="mb-8 grid gap-3">
-      <h2 id="weather" className="text-lg font-semibold">
-        {t("weather.title")}
-      </h2>
-      <WeatherBody hasKey={hasKey} />
-    </section>
+    <AppTile
+      title={t("weather.title")}
+      loading={hasKey && weather.isPending}
+      className={
+        look ? cn("border-transparent! bg-linear-to-br text-white", look.background) : undefined
+      }
+    >
+      {reading ? (
+        <Reading weather={reading} />
+      ) : (
+        <AppTileNotice>
+          <Notice hasKey={hasKey} weather={weather} />
+        </AppTileNotice>
+      )}
+    </AppTile>
   );
 };

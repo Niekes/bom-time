@@ -35,6 +35,12 @@
       "reason": "The one fetch to a weather service: both hosts are fixed literals (api.openweathermap.org, api.open-meteo.com) and only the query varies (zod-checked, rounded lat/lon, fixed units and fields, lang from the user's Language, and the user's saved 32-hex Weather Key), so a browser cannot pick the destination"
     }
   },
+  "src/features/photo/server/photo.ts": {
+    "ssrf": {
+      "count": 1,
+      "reason": "The one fetch to Immich (ADR 0030, owner-approved): the host is IMMICH_URL from the environment and every path is a fixed prefix (search/metadata, assets/<id>, assets/<id>/thumbnail?size=preview) with an id Immich itself listed as a favourite; the image route takes only a GUID and asks Immich only if that id is among both users' Favourite Photos, so a browser cannot pick the destination"
+    }
+  },
   "scripts/bench-start-time.mjs": {
     "ssrf": {
       "count": 2,
