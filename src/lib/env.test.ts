@@ -74,6 +74,7 @@ describe("env from production's compose", () => {
       ...VALID,
       IMMICH_URL: "",
       IMMICH_API_KEYS: "",
+      IMMICH_ALBUM_ID: "",
       WEATHER_API_KEY: "",
       NODE_ENV: "production",
     });

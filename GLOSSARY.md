@@ -273,19 +273,19 @@ shows, the **Photo of the Day**'s a little wider than tall (4:3), whether it
 shows its photo, is still loading or shows a notice.
 _Avoid_: widget, card, panel
 
-**Favourite Photo**:
-A photo one of the two **Users** marked as a favourite in Immich, the photo
-library at home. Only photos count: no videos, and none archived, deleted or
-locked away.
-_Avoid_: favourite (alone, that is a **Song** in **Music**), starred photo
+**Photo Album**:
+The one album in Immich, the photo library at home, that the **Photo of the Day**
+is drawn from; it may hold either **User**'s photos. Only photos count: no
+videos, and none deleted or locked away. Archived ones count.
+_Avoid_: favourites, favourite photo, gallery
 
 **Photo of the Day**:
-One **Favourite Photo**, picked at random from both **Users**' together, each
-equally likely, so whoever has more favourites shows up more often. It is the
-same for both all day and only gives way if it stops being a **Favourite Photo**;
-the day changes at midnight in Lisbon. It is shown whole, never cropped, with
-where and when it was taken when that is known. A photo may come again on a
-later day. It is shown only while not **Offline**.
+One photo from the **Photo Album**, picked at random, each equally likely. It is
+the same for both all day and only gives way if it leaves the **Photo Album**,
+noticed the next time **Home** is shown after that; the day changes at midnight
+in Lisbon. It is shown whole, never cropped, with where and when it was taken
+when that is known. A photo may come again on a later day. It is shown only
+while not **Offline**.
 _Avoid_: image of the day, daily photo, wallpaper
 
 **Recipe**:

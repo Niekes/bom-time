@@ -1,6 +1,6 @@
 # 0030 — Photo of the Day from both users' Immich favourites, with both keys on the server
 
-- Status: accepted
+- Status: accepted, partly superseded by [0034](0034-photo-of-the-day-from-one-immich-album.md) (favourites as the source)
 - Date: 2026-12-11
 - Changes: [0029](0029-weather-every-ten-minutes.md) (the call count's day is Lisbon's, not Berlin's)
 
@@ -27,12 +27,19 @@ partners' and shared albums; no admin can make one for someone else.
   at midnight there, and so does the weather's call count (ADR 0029).
 - Home does not wait for Immich: it hands the search for today's photo to the
   Tile as it runs, and the Tile shows its placeholder until it ends.
+- The server keeps the favourites it last found in memory, each key's own, and
+  the day's photo with its caption. Home picks from them at once and the server
+  searches again behind it, one search at a time, so a change in the favourites
+  shows on the next visit, and the placeholder only after a restart. At midnight
+  the new day's photo comes from the same list. The picture's route checks
+  against that list too.
 - The browser never sees a key or the Immich URL. The picture comes through the
   app's own route, to signed-in users only, and only for a Favourite Photo. Its
   address names the photo, so a phone that kept it never shows it under another
   photo's caption.
-- When Immich stops answering later in the day, the server still names the day's
-  photo it last found, so a phone that kept its picture goes on showing it.
+- When Immich stops answering, for one key or both, the server keeps that key's
+  last favourites, so the day's photo stays and a phone that kept its picture
+  goes on showing it.
 - Immich is reached over its public Tailscale Funnel address; the keys are what
   protects it.
 

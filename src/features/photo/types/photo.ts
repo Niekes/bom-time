@@ -7,5 +7,5 @@ export type PhotoOfTheDay = {
   takenAt: string | null;
 };
 
-/** The Photo of the Day, or none when Immich has no favourite or does not answer. */
+/** The Photo of the Day, or none when the Photo Album is empty or Immich does not answer. */
 export type PhotoResult = { ok: true; photo: PhotoOfTheDay } | { ok: false };

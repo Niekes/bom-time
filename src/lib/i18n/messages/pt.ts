@@ -163,7 +163,7 @@ export const pt: Messages = {
   },
   photo: {
     title: "Foto do dia",
-    alt: "Uma das fotos favoritas de vocês",
+    alt: "Uma foto do álbum de vocês",
     unavailable: "A foto do dia não está disponível agora.",
   },
   weather: {

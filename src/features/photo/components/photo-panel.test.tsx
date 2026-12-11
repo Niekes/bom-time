@@ -49,7 +49,7 @@ describe("PhotoPanel with a photo", () => {
   it("shows the whole photo over a blurred copy, with where and when it was taken", async () => {
     await show(photo());
 
-    const whole = await screen.findByRole("img", { name: "Eines eurer Lieblingsfotos" });
+    const whole = await screen.findByRole("img", { name: "Ein Foto aus eurem Album" });
     // next/image sets the src again to catch an error before hydration, which makes it absolute
     const picture = /^[^?]*\/api\/photo-of-the-day\/image\?id=a1$/;
     expect(whole.getAttribute("src")).toMatch(picture);
@@ -79,7 +79,7 @@ describe("PhotoPanel with a photo", () => {
 
     await show(photo({ place: null, takenAt: null }));
 
-    await screen.findByRole("img", { name: "Eines eurer Lieblingsfotos" });
+    await screen.findByRole("img", { name: "Ein Foto aus eurem Album" });
     expect(tileOf("Foto des Tages").textContent).toBe("");
   });
 });
@@ -94,7 +94,7 @@ describe("PhotoPanel with no photo to show", () => {
   it("says so in its Tile when the picture does not come", async () => {
     await show(photo());
 
-    fireEvent.error(screen.getByRole("img", { name: "Eines eurer Lieblingsfotos" }));
+    fireEvent.error(screen.getByRole("img", { name: "Ein Foto aus eurem Album" }));
 
     expect(screen.getByText(/gerade nicht verfügbar/)).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
