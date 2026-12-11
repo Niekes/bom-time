@@ -107,7 +107,6 @@ export const pt: Messages = {
     removePlaylistTitle: "Remover “{title}” das suas playlists?",
     removePlaylistText: "No YouTube ela continua, e você pode salvá-la de novo quando quiser.",
     savePlaylist: "Salvar playlist",
-    playlistSaved: "Salva",
     playlistUnavailable:
       "Não foi possível carregar esta playlist: o YouTube a excluiu ou tornou privada, ou o Invidious está fora do ar.",
     playlistGone: "Não carrega: excluída ou privada no YouTube, ou o Invidious está fora do ar",
@@ -122,13 +121,18 @@ export const pt: Messages = {
     skipBack: "Voltar 10 segundos",
     previous: "Vídeo anterior",
     keepPlaylist: "Todos no aparelho",
+    keepTitle: "Guardar tudo no aparelho?",
+    keepText:
+      "Os vídeos desta lista serão guardados neste aparelho, e os novos entram enquanto você mantiver a lista.",
+    keepConfirm: "Guardar",
     keepingPlaylist: "Guardando no aparelho … {kept} de {total}",
-    keepingCount: "{kept} de {total}",
+    keptCount: "{kept} de {total} no aparelho",
     keepUnavailable:
       "{count, plural, one {# vídeo não está disponível e fica de fora.} other {# vídeos não estão disponíveis e ficam de fora.}}",
     playlistKept: "No aparelho",
     noSpace: "Não há espaço suficiente no aparelho.",
-    keepFailed: "Não deu para guardar no aparelho. Toque de novo.",
+    keepFailed: "Não deu para guardar no aparelho.",
+    keepAgain: "Tentar de novo",
     stopKeeping: "Não manter mais no aparelho",
     stopKeepingTitle: "Não manter mais no aparelho?",
     stopKeepingText:

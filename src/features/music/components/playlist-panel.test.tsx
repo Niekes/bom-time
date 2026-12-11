@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { PlaylistPanel } from "@/features/music/components/playlist-panel";
@@ -14,10 +15,13 @@ vi.mock("@/features/music/components/save-playlist-button", () => ({
     <div data-testid="save">{playlist.title}</div>
   ),
 }));
-// The channel each video is kept under on the phone
-vi.mock("@/features/music/components/keep-playlist-button", () => ({
-  KeepPlaylistButton: ({ videos }: { videos: { author: string }[] }) => (
-    <div data-testid="keep">{videos.map((video) => video.author).join(", ")}</div>
+// The channel each video is kept under on the phone, and the row of buttons it ends
+vi.mock("@/features/music/components/list-actions", () => ({
+  ListActions: ({ videos, children }: { videos: { author: string }[]; children: ReactNode }) => (
+    <>
+      <div data-testid="keep">{videos.map((video) => video.author).join(", ")}</div>
+      <div data-testid="row">{children}</div>
+    </>
   ),
 }));
 
@@ -51,7 +55,10 @@ describe("PlaylistPanel", () => {
 
     expect(screen.getByText("Top Charts · 900 Videos")).toBeTruthy();
     expect(screen.getByText("Abgespielt werden nur die ersten 500 Videos.")).toBeTruthy();
-    expect(screen.getByTestId("save").textContent).toBe("KPop 2026");
+    // Play and Save in the row before the device button
+    const row = within(screen.getByTestId("row"));
+    expect(row.getByRole("button", { name: "Abspielen" })).toBeTruthy();
+    expect(row.getByTestId("save").textContent).toBe("KPop 2026");
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       `/music/watch/aaaaaaaaaaa?list=${ID}`,
       `/music/watch/bbbbbbbbbbb?list=${ID}`,

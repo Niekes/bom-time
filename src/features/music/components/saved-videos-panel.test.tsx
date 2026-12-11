@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -9,9 +9,9 @@ import { IntlWrapper } from "@/features/music/utils/test-intl";
 
 const { play } = vi.hoisted(() => ({ play: vi.fn<(videoId: string, list: string) => void>() }));
 vi.mock("@/features/music/hooks/use-playing", () => ({ usePlaying: () => ({ play }) }));
-// Keeping on the phone has its own tests
-vi.mock("@/features/music/components/keep-playlist-button", () => ({
-  KeepPlaylistButton: () => null,
+// Keeping on the phone has its own tests: here only the row of buttons it ends
+vi.mock("@/features/music/components/list-actions", () => ({
+  ListActions: ({ children }: { children: ReactNode }) => <div data-testid="row">{children}</div>,
 }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -65,7 +65,9 @@ describe("SavedVideosPanel", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.99);
 
     showList();
-    fireEvent.click(await screen.findByRole("button", { name: "Abspielen" }));
+    fireEvent.click(
+      within(await screen.findByTestId("row")).getByRole("button", { name: "Abspielen" }),
+    );
 
     expect(play).toHaveBeenCalledWith("aaaaaaaaaaa", "WL");
   });

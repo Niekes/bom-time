@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -33,7 +33,7 @@ vi.mock("@/features/music/hooks/kept-lists", () => ({
   stopKeeping: lists.stopKeeping,
 }));
 
-const { KeepPlaylistButton } = await import("@/features/music/components/keep-playlist-button");
+const { ListActions } = await import("@/features/music/components/list-actions");
 
 const VIDEOS = [
   { videoId: "dQw4w9WgXcQ", title: "One", lengthSeconds: 212, author: "Rick Astley" },
@@ -48,16 +48,26 @@ const kept = (videoId: string) => ({
   stored: 5,
   size: 5,
 });
-// The status pill: the count while copying, or that all is on the phone
-const badge = () => {
-  const found = document.querySelector(".k-badge");
-  if (!found) throw new Error("no badge");
-  return found;
+// The status line stands above the row that the device button ends
+const isAboveDeviceButton = (text: string) => {
+  const line = screen.getByText(text);
+  const toggle = screen.getByRole("button", { name: /aufs Gerät/ });
+  return Boolean(line.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING);
+};
+// Taps the device button, then says yes in the question it opens
+const keepAfterAsking = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "Alle aufs Gerät" }));
+  const question = await screen.findByRole("alertdialog");
+  expect(question.textContent).toMatch(/Alle aufs Gerät laden\?/);
+  const yes = within(question).getByRole("button", { name: "Laden" });
+  // Not red: keeping deletes nothing
+  expect(yes.className).not.toMatch(/destructive/);
+  fireEvent.click(yes);
 };
 const show = (videos = VIDEOS) =>
   render(
     <>
-      <KeepPlaylistButton listId="PL1" videos={videos} />
+      <ListActions listId="PL1" videos={videos} />
       <AppToast />
     </>,
     { wrapper: IntlWrapper },
@@ -80,12 +90,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("KeepPlaylistButton", () => {
+describe("ListActions", () => {
   it("says when a copy stopped short; the note below says why", async () => {
     local.whenKept.mockResolvedValueOnce(false);
     show();
 
-    fireEvent.click(screen.getByRole("button", { name: "Alle aufs Gerät" }));
+    await keepAfterAsking();
 
     await waitFor(() => {
       expect(local.whenKept).toHaveBeenCalledOnce();
@@ -95,10 +105,10 @@ describe("KeepPlaylistButton", () => {
     );
   });
 
-  it("keeps every video's sound, each video once, and says so once all are there", async () => {
+  it("keeps every video's sound, each video once, after asking, and says so once all are there", async () => {
     show([...VIDEOS, VIDEOS[0] as (typeof VIDEOS)[0]]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Alle aufs Gerät" }));
+    await keepAfterAsking();
 
     expect(lists.keepList).toHaveBeenCalledWith("PL1", [
       { ...VIDEOS[0], kind: "audio" },
@@ -109,7 +119,7 @@ describe("KeepPlaylistButton", () => {
     });
   });
 
-  it("counts the videos a Kept List has on a badge while it runs, and badges it once all are there", () => {
+  it("says above the row how far a Kept List got while it runs, and when all are there", () => {
     local.state = {
       copies: [kept("dQw4w9WgXcQ")],
       running: new Set(["oHg5SJYRHA0-audio"]),
@@ -117,18 +127,27 @@ describe("KeepPlaylistButton", () => {
     };
     lists.kept = true;
     const { rerender } = show();
-    expect(screen.getByText("1 von 2").closest(".k-badge")).toBe(badge());
-    // Screen readers hear what the count is of
-    expect(screen.getByText("Wird aufs Gerät geladen … 1 von 2").closest(".k-badge")).toBe(badge());
+    expect(isAboveDeviceButton("Wird aufs Gerät geladen … 1 von 2")).toBe(true);
     expect(screen.queryByRole("button", { name: "Alle aufs Gerät" })).toBeNull();
 
     local.state = { ...local.state, copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")] };
-    rerender(<KeepPlaylistButton listId="PL1" videos={VIDEOS} />);
-    expect(badge().textContent).toBe("Auf dem Gerät");
+    rerender(<ListActions listId="PL1" videos={VIDEOS} />);
+    expect(isAboveDeviceButton("Auf dem Gerät")).toBe(true);
+  });
+
+  it("says how far a Kept List got once its copying stopped short, and copies again on a tap", () => {
+    // As after a reload: the phone no longer knows why the copying stopped
+    local.state = { copies: [kept("dQw4w9WgXcQ")], running: new Set(), problems: new Map() };
+    lists.kept = true;
+    show();
+
+    expect(isAboveDeviceButton("1 von 2 auf dem Gerät")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Noch einmal" }));
+    expect(lists.keepList).toHaveBeenCalledOnce();
   });
 });
 
-describe("KeepPlaylistButton: a list that only shares videos with a Kept List", () => {
+describe("ListActions: a list that only shares videos with a Kept List", () => {
   it("offers keeping it, and says nothing of the copies the other list is making", () => {
     local.state = {
       copies: [],
@@ -149,7 +168,7 @@ describe("KeepPlaylistButton: a list that only shares videos with a Kept List", 
 
     // Nor while the phone cannot yet tell whether it keeps the list
     lists.kept = null;
-    rerender(<KeepPlaylistButton listId="PL1" videos={VIDEOS} />);
+    rerender(<ListActions listId="PL1" videos={VIDEOS} />);
     offered();
   });
 
@@ -165,7 +184,7 @@ describe("KeepPlaylistButton: a list that only shares videos with a Kept List", 
   });
 });
 
-describe("KeepPlaylistButton: a Kept List", () => {
+describe("ListActions: a Kept List", () => {
   it("makes a list already wholly on the phone a Kept List", () => {
     local.state = {
       copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")],
@@ -190,10 +209,11 @@ describe("KeepPlaylistButton: a Kept List", () => {
     show();
 
     expect(lists.adoptList).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Nicht mehr aufs Gerät" })).toBeNull();
+    // It looks kept: no device button offers keeping it again, nor stopping
+    expect(screen.queryByRole("button", { name: /aufs Gerät/ })).toBeNull();
   });
 
-  it("offers keeping again a list this phone stopped, though another Kept List holds all its videos", () => {
+  it("offers keeping again a list this phone stopped, though another Kept List holds all its videos", async () => {
     local.state = {
       copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")],
       running: new Set(),
@@ -201,7 +221,7 @@ describe("KeepPlaylistButton: a Kept List", () => {
     };
     show();
 
-    fireEvent.click(screen.getByRole("button", { name: "Alle aufs Gerät" }));
+    await keepAfterAsking();
 
     expect(lists.keepList).toHaveBeenCalledWith("PL1", [
       { ...VIDEOS[0], kind: "audio" },
@@ -221,7 +241,7 @@ describe("KeepPlaylistButton: a Kept List", () => {
   });
 });
 
-describe("KeepPlaylistButton: done and stopped", () => {
+describe("ListActions: done and stopped", () => {
   it("counts a video kept with its picture, and one the server cannot build, as done", () => {
     local.state = {
       copies: [{ ...kept("dQw4w9WgXcQ"), kind: "video" }],
@@ -231,11 +251,11 @@ describe("KeepPlaylistButton: done and stopped", () => {
     lists.kept = true;
     show();
 
-    expect(badge().textContent).toBe("Auf dem Gerät");
+    expect(isAboveDeviceButton("Auf dem Gerät")).toBe(true);
     expect(screen.getByText("1 Video ist nicht verfügbar und bleibt weg.")).toBeTruthy();
   });
 
-  it("says when a transfer failed, once nothing runs", () => {
+  it("says when a transfer failed, once nothing runs, and copies again on a tap without asking", () => {
     local.state = {
       copies: [],
       running: new Set(),
@@ -244,14 +264,19 @@ describe("KeepPlaylistButton: done and stopped", () => {
     lists.kept = true;
     show();
 
-    expect(screen.getByRole("alert").textContent).toBe(
-      "Das Laden aufs Gerät hat nicht geklappt. Tippe noch einmal.",
-    );
+    expect(screen.getByRole("alert").textContent).toBe("Das Laden aufs Gerät hat nicht geklappt.");
+    fireEvent.click(screen.getByRole("button", { name: "Noch einmal" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(lists.keepList).toHaveBeenCalledWith("PL1", [
+      { ...VIDEOS[0], kind: "audio" },
+      { ...VIDEOS[1], kind: "audio" },
+    ]);
   });
 });
 
-describe("KeepPlaylistButton: a full phone", () => {
-  it("says when the phone is full", () => {
+describe("ListActions: a full phone", () => {
+  it("says when the phone is full, and copies again on a tap once nothing runs", () => {
     local.state = {
       copies: [],
       running: new Set(),
@@ -261,11 +286,26 @@ describe("KeepPlaylistButton: a full phone", () => {
     show();
 
     expect(screen.getByRole("alert").textContent).toBe("Auf dem Gerät ist nicht genug Platz.");
+    fireEvent.click(screen.getByRole("button", { name: "Noch einmal" }));
+    expect(lists.keepList).toHaveBeenCalledOnce();
+  });
+
+  it("offers no second try while copies are still on their way", () => {
+    local.state = {
+      copies: [],
+      running: new Set(["oHg5SJYRHA0-audio"]),
+      problems: new Map([["dQw4w9WgXcQ-audio", "no-space"]]),
+    };
+    lists.kept = true;
+    show();
+
+    expect(screen.getByRole("alert").textContent).toBe("Auf dem Gerät ist nicht genug Platz.");
+    expect(screen.queryByRole("button", { name: "Noch einmal" })).toBeNull();
   });
 });
 
-describe("KeepPlaylistButton: nothing to show", () => {
-  it("shows nothing where the browser cannot keep files, before the copies are read, or for no videos", () => {
+describe("ListActions: no device button", () => {
+  it("offers no device button where the browser cannot keep files, before the copies are read, or for no videos", () => {
     show([]);
     local.state = { ...local.state, copies: null };
     show();
@@ -276,13 +316,16 @@ describe("KeepPlaylistButton: nothing to show", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("renders nothing on the server, which keeps no files", () => {
-    expect(
-      renderToString(
-        <IntlWrapper>
-          <KeepPlaylistButton listId="PL1" videos={VIDEOS} />
-        </IntlWrapper>,
-      ),
-    ).toBe("");
+  it("renders only the caller's buttons on the server, which keeps no files", () => {
+    const html = renderToString(
+      <IntlWrapper>
+        <ListActions listId="PL1" videos={VIDEOS}>
+          <p>Play</p>
+        </ListActions>
+      </IntlWrapper>,
+    );
+
+    expect(html).toContain("Play");
+    expect(html).not.toContain("Gerät");
   });
 });
