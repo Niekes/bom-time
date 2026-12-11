@@ -13,7 +13,7 @@ services:
       INVIDIOUS_URL: http://invidious:3000
       SPONSORBLOCK_URL: ${SPONSORBLOCK_URL:-https://sponsor.ajay.app}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
-      # Photo of the Day (ADR 0030); unset, Home shows none
+      # Photo of the Day (ADR 0030) and Recipe Pictures (ADR 0033); unset, neither shows
       IMMICH_URL: ${IMMICH_URL:-}
       IMMICH_API_KEYS: ${IMMICH_API_KEYS:-}
       # Weather for both users (ADR 0031); unset, Home shows none
@@ -28,13 +28,13 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # One-shot: migrations before the app starts
+  # One-shot: migrations, then the Recipes from the repo (ADR 0032), before the app starts
   migrate:
     build:
       context: .
       target: builder
     environment: *app-env
-    command: pnpm db:migrate
+    command: ["sh", "-c", "pnpm db:migrate && pnpm db:seed"]
     depends_on:
       app-db:
         condition: service_healthy

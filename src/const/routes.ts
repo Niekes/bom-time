@@ -5,6 +5,10 @@ export const ROUTES = {
   // Public: the page the service worker serves Offline (ADR 0012)
   offline: "/offline",
   profile: "/dashboard/profile",
+  // + /<slug> for one Recipe
+  recipes: "/dashboard/recipes",
+  // + /<slug>/picture?size=<thumbnail|preview>: the Recipe Picture from Immich (ADR 0033)
+  recipesApi: "/api/recipes",
   music: "/music",
   musicWatch: "/music/watch",
   musicSearch: "/music/search",

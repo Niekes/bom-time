@@ -41,6 +41,12 @@
       "reason": "The one fetch to Immich (ADR 0030, owner-approved): the host is IMMICH_URL from the environment and every path is a fixed prefix (search/metadata, assets/<id>, assets/<id>/thumbnail?size=preview) with an id Immich itself listed as a favourite; the image route takes only a GUID and asks Immich only if that id is among both users' Favourite Photos, so a browser cannot pick the destination"
     }
   },
+  "src/features/recipes/server/picture.ts": {
+    "ssrf": {
+      "count": 1,
+      "reason": "The one fetch for a Recipe Picture (ADR 0033, owner-approved): the host is IMMICH_URL from the environment and the path is the fixed assets/<id>/thumbnail with size a zod enum (thumbnail|preview); the id comes only from the recipe table, as the route takes a slug matching [a-z0-9-] and never an id, so a browser cannot pick the destination"
+    }
+  },
   "scripts/bench-start-time.mjs": {
     "ssrf": {
       "count": 2,

@@ -30,6 +30,7 @@ export const de = {
     savedVideos: "Favoriten",
     history: "Verlauf",
     onDevice: "Auf dem Gerät",
+    recipes: "Rezepte",
     profile: "Profil",
     signOut: "Abmelden",
     signOutFailed: "Abmelden fehlgeschlagen. Du bist noch angemeldet.",
@@ -199,6 +200,13 @@ export const de = {
     kept: "Alles ist auf dem Gerät",
     passkeyAdded: "Passkey hinzugefügt",
     passkeyDeleted: "Passkey gelöscht",
+  },
+  recipes: {
+    title: "Rezepte",
+    empty: "Noch keine Rezepte.",
+    ingredients: "Zutaten",
+    preparation: "Zubereitung",
+    fallback: "Nur auf Portugiesisch verfügbar.",
   },
   errors: {
     title: "Etwas ist schiefgelaufen",
