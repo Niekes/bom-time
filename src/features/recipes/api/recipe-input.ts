@@ -5,3 +5,4 @@ export const recipeSlugParam = z.string().regex(/^[a-z0-9-]{1,64}$/);
 
 // Immich's sizes: thumbnail for lists, preview for the recipe; never the original (docs/adr/0027)
 export const pictureSize = z.enum(["thumbnail", "preview"]).catch("thumbnail");
+export type PictureSize = z.infer<typeof pictureSize>;

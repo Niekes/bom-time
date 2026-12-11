@@ -43,8 +43,8 @@ const RECIPES: (typeof recipes.$inferInsert)[] = [
   },
 ];
 
-await db
-  .insert(recipes)
+// No top-level await: tsx runs this file as CommonJS
+db.insert(recipes)
   .values(RECIPES)
   .onConflictDoUpdate({
     target: recipes.slug,
@@ -53,6 +53,15 @@ await db
       pt: sql`excluded.pt`,
       pictureAssetId: sql`excluded.picture_asset_id`,
     },
+  })
+  .then(() => {
+    console.log(`Seeded ${String(RECIPES.length)} recipe(s)`);
+  })
+  // A failed seed fails the migrate container, so the app does not start on a half-done deploy
+  .catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => {
+    void db.$client.end();
   });
-await db.$client.end();
-console.log(`Seeded ${String(RECIPES.length)} recipe(s)`);

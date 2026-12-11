@@ -147,18 +147,18 @@ that only `main` may use.
 
 Set these in Dokploy's environment:
 
-| Variable                                                           | Value                                                                                                            |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                                               | `openssl rand -base64 32`                                                                                        |
-| `BETTER_AUTH_URL`                                                  | the app's public URL                                                                                             |
-| `APP_DB_PASSWORD`, `INVIDIOUS_DB_PASSWORD`                         | `openssl rand -hex 24` (hex: they go into a URL and YAML)                                                        |
-| `INVIDIOUS_COMPANION_KEY`                                          | exactly 16 letters or digits: `openssl rand -hex 8`                                                              |
-| `INVIDIOUS_HMAC_KEY`                                               | `openssl rand -hex 20`                                                                                           |
-| `SIGNUP_ENABLED`                                                   | `true` for the first deploy only (see above)                                                                     |
-| `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional)                   | see `.env.example`                                                                                               |
-| `COMPANION_PROXY` (optional)                                       | a proxy URL for YouTube requests, if YouTube blocks the IP; the app's stream requests use it too                 |
-| `COMPOSE_PROFILES`, `TS_AUTHKEY`, `TAILSCALE_EXIT_NODE` (optional) | see "When YouTube blocks the server" below                                                                       |
-| `IMMICH_URL`, `IMMICH_API_KEY` (optional)                          | Immich in the tailnet and a key with `asset.view`, for Recipe Pictures (ADR 0027); needs the `home-exit` sidecar |
+| Variable                                                           | Value                                                                                                                                                     |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                               | `openssl rand -base64 32`                                                                                                                                 |
+| `BETTER_AUTH_URL`                                                  | the app's public URL                                                                                                                                      |
+| `APP_DB_PASSWORD`, `INVIDIOUS_DB_PASSWORD`                         | `openssl rand -hex 24` (hex: they go into a URL and YAML)                                                                                                 |
+| `INVIDIOUS_COMPANION_KEY`                                          | exactly 16 letters or digits: `openssl rand -hex 8`                                                                                                       |
+| `INVIDIOUS_HMAC_KEY`                                               | `openssl rand -hex 20`                                                                                                                                    |
+| `SIGNUP_ENABLED`                                                   | `true` for the first deploy only (see above)                                                                                                              |
+| `SPONSORBLOCK_URL`, `TRUSTED_PROXIES` (optional)                   | see `.env.example`                                                                                                                                        |
+| `COMPANION_PROXY` (optional)                                       | a proxy URL for YouTube requests, if YouTube blocks the IP; the app's stream requests use it too                                                          |
+| `COMPOSE_PROFILES`, `TS_AUTHKEY`, `TAILSCALE_EXIT_NODE` (optional) | see "When YouTube blocks the server" below                                                                                                                |
+| `IMMICH_URL`, `IMMICH_API_KEY` (optional)                          | Immich in the tailnet and a key with `asset.view`, for Recipe Pictures (ADR 0027); reached through `COMPANION_PROXY`, so it needs the `home-exit` sidecar |
 
 ### When YouTube blocks the server
 

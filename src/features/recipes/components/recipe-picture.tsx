@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useState } from "react";
 
 import { ROUTES } from "@/const/routes";
+import type { PictureSize } from "@/features/recipes/api/recipe-input";
 
 // The app's own route already sends Immich's sized picture: nothing for Next to optimise
 const pictureUrl = (slug: string, size: string) =>
@@ -23,7 +24,7 @@ export const RecipePicture = ({
 }: {
   slug: string;
   picture: boolean;
-  size: "thumbnail" | "preview";
+  size: PictureSize;
   className?: string;
 }) => {
   const [failed, setFailed] = useState(false);
