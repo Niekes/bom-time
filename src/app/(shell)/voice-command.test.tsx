@@ -150,6 +150,7 @@ describe("VoiceCommand's mic", () => {
     act(() => {
       speech.fire("end");
       speech.fire("error");
+      speech.fire("errorPermissionDenied");
     });
     expect(screen.getByRole("button", { name: "Sprachbefehl", pressed: false })).toBeDefined();
     expect(showToast).toHaveBeenCalledWith("Das Mikrofon geht gerade nicht.");

@@ -35,9 +35,13 @@ const useListening = (onHeard: (heard: string) => void) => {
       annyang.addCallback("end", () => {
         setListening(false);
       }),
-      annyang.addCallback("error", () => {
-        showToast(t("voice.failed"));
-      }),
+      // Only what the user can act on: Stop's abort and silence end quietly
+      ...(["errorNetwork", "errorPermissionBlocked", "errorPermissionDenied"] as const).map(
+        (type) =>
+          annyang.addCallback(type, () => {
+            showToast(t("voice.failed"));
+          }),
+      ),
       annyang.addCallback("result", ([heard = ""]) => {
         annyang.abort();
         onHeard(heard);
