@@ -103,7 +103,7 @@ const Reading = ({ weather }: { weather: Weather }) => {
   const t = useTranslations();
   const sky = skyOf(weather.condition);
   return (
-    <div className="flex min-h-full flex-col justify-between p-4 text-sm">
+    <div className="flex flex-col justify-between p-4 text-sm">
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-5xl font-light tracking-tight">
@@ -143,9 +143,12 @@ export const WeatherPanel = () => {
     <AppTile
       title={t("weather.title")}
       loading={weather.isPending}
-      className={
-        look ? cn("border-transparent! bg-linear-to-br text-white", look.background) : undefined
-      }
+      // shortcut: min-h-60 fits a Weather with Forecast on a phone; re-measure if Reading changes
+      className={cn(
+        "aspect-auto min-h-60",
+        look && "border-transparent! bg-linear-to-br text-white",
+        look?.background,
+      )}
     >
       {reading ? (
         <Reading weather={reading} />

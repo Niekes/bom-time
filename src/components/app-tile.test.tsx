@@ -27,6 +27,23 @@ describe("AppTile", () => {
     expect(tile?.getAttribute("aria-busy")).toBe("false");
   });
 
+  it("sits right under its heading, without Konsta's own margin above and below", () => {
+    render(<AppTile title="Wetter">inhalt</AppTile>);
+
+    expect(tileOf("Wetter")?.className).toContain("m-0!");
+  });
+
+  it("takes another shape when the Tile asks for one", () => {
+    render(
+      <AppTile title="Wetter" className="aspect-auto">
+        inhalt
+      </AppTile>,
+    );
+
+    expect(tileOf("Wetter")?.className).toContain("aspect-auto");
+    expect(tileOf("Wetter")?.className).not.toContain("aspect-4/3");
+  });
+
   it("fills the very same tile with a placeholder while loading", () => {
     const { rerender } = render(<AppTile title="Wetter">inhalt</AppTile>);
     const loaded = tileOf("Wetter")?.className;
