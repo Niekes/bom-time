@@ -9,7 +9,7 @@ import { recipes } from "@/lib/db/schema";
 const RECIPES: (typeof recipes.$inferInsert)[] = [
   {
     slug: "granola",
-    pictureAssetId: null,
+    pictureAssetId: "14061d53-8941-4b1e-9d50-bbfee8f72e8f",
     de: {
       title: "Granola",
       ingredients: [
