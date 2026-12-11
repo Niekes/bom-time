@@ -207,6 +207,7 @@ export const de = {
     ingredients: "Zutaten",
     preparation: "Zubereitung",
     fallback: "Nur auf Portugiesisch verfügbar.",
+    loading: "Wird geladen …",
   },
   errors: {
     title: "Etwas ist schiefgelaufen",

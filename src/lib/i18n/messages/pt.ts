@@ -205,6 +205,7 @@ export const pt: Messages = {
     ingredients: "Ingredientes",
     preparation: "Modo de preparo",
     fallback: "Disponível só em alemão.",
+    loading: "Carregando …",
   },
   errors: {
     title: "Algo deu errado",
