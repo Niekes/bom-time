@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 const { default: ShellLayout, metadata } = await import("@/app/(shell)/layout");
 
 describe("ShellLayout", () => {
-  it("renders the page with a tab bar to Start, Search, Library and Profile, hidden from search engines", () => {
+  it("renders the page with a tab bar to Start, Search, Library, Recipes and Profile, hidden from search engines", () => {
     render(<ShellLayout>page</ShellLayout>, { wrapper: IntlWrapper });
 
     const tabs = screen.getAllByRole("link");
@@ -18,9 +18,16 @@ describe("ShellLayout", () => {
       "/music",
       "/music/search",
       "/music/library",
+      "/dashboard/recipes",
       "/dashboard/profile",
     ]);
-    expect(tabs.map((link) => link.textContent)).toEqual(["Start", "Suchen", "Musik", "Profil"]);
+    expect(tabs.map((link) => link.textContent)).toEqual([
+      "Start",
+      "Suchen",
+      "Musik",
+      "Rezepte",
+      "Profil",
+    ]);
     expect(screen.getByRole("main").textContent).toBe("page");
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });

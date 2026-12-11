@@ -11,7 +11,7 @@ generated `BETTER_AUTH_SECRET`, Postgres, migrations), then `make start`;
 `make stop` stops Postgres and Invidious, and `make` lists every target. The `Makefile` only
 wraps the pnpm scripts and `docker compose`; without `make`, run those directly.
 
-Non-standard scripts: `pnpm db:generate|migrate|setup|studio`,
+Non-standard scripts: `pnpm db:generate|migrate|setup|studio|seed` (seed: the Recipes, ADR 0032),
 `pnpm fallow|fallow:check|fallow:full`, `pnpm gen`, `pnpm security`,
 `pnpm verify`, `pnpm arch:diagram`, `pnpm size:scan`. Wrappers: `lint` runs
 `vp check`, `typecheck` runs `tsc --noEmit`.

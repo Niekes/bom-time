@@ -12,8 +12,8 @@ const envSchema = z.object({
   SPONSORBLOCK_URL: z.url().default("https://sponsor.ajay.app"),
   TRUSTED_PROXIES: z.string().optional(),
   // Immich, both users' API keys, comma-separated, and the Photo Album's id, for the Photo of the
-  // Day (ADR 0030, 0032). Without all three, Home has no Photo of the Day; production's compose
-  // passes them empty when unset.
+  // Day (ADR 0030, 0034) and Recipe Pictures (ADR 0033). Without all three, Home has no Photo of
+  // the Day; production's compose passes them empty when unset.
   IMMICH_URL: z.url().or(z.literal("")).optional(),
   IMMICH_API_KEYS: z.string().optional(),
   IMMICH_ALBUM_ID: z.uuid().or(z.literal("")).optional(),

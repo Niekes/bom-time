@@ -1,4 +1,4 @@
-import { House, Search, SixteenthNotes, User } from "lucide-react";
+import { ChefHat, House, Search, SixteenthNotes, User } from "lucide-react";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -29,6 +29,12 @@ const TABS = [
     label: "nav.library",
     exact: false,
     icon: <SixteenthNotes />,
+  },
+  {
+    href: ROUTES.recipes,
+    label: "nav.recipes",
+    exact: false,
+    icon: <ChefHat />,
   },
   {
     href: ROUTES.profile,

@@ -137,7 +137,7 @@ let remembered: { day: string; photo: PhotoOfTheDay } | null = null;
 /** Whether Immich, at least one key and the Photo Album are set; without them Home has no Photo of the Day. */
 export const photoConfigured = () => immichKeys().length > 0;
 
-/** The Photo of the Day for the Lisbon day, today's unless told (docs/adr/0030, 0032). */
+/** The Photo of the Day for the Lisbon day, today's unless told (docs/adr/0030, 0034). */
 export const getPhotoOfTheDay = async (day = lisbonDay()): Promise<PhotoResult> => {
   const chosen = await pick(day);
   if (!chosen) return { ok: false };
