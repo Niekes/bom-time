@@ -19,8 +19,8 @@ export const AppToast = () => {
       component="output"
       // `!` wins over Konsta's bottom-left-right placement and its slide down out of view
       className={cn(
-        // 4rem in from each side clears the navbar's 44px buttons, so a long note never covers them
-        "top-safe right-safe-16! bottom-auto! left-safe-16!",
+        // 4.5rem in from each side clears the navbar's and the sheet header's buttons (up to 4rem)
+        "top-safe right-safe-18! bottom-auto! left-safe-18!",
         // Only the pill takes taps, so the navbar's buttons beside it still work
         opened
           ? "pointer-events-none *:pointer-events-auto"

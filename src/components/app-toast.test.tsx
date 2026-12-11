@@ -73,16 +73,19 @@ describe("AppToast", () => {
 });
 
 describe("AppToast placement", () => {
-  it("takes taps only on the pill, kept clear of the navbar's buttons at either side", () => {
+  // jsdom does no hit-testing: these pin the classes that do it, and that they reach the pill
+  it("lets taps through the strip but not the pill, inset 4.5rem from each side", () => {
     render(<AppToast />);
     act(() => {
       showToast("Gespeichert");
     });
 
-    const strip = screen.getByRole("status").className;
-    expect(strip).toMatch(/(^| )pointer-events-none( |$)/);
-    expect(strip).toContain("*:pointer-events-auto");
-    expect(strip).toContain("left-safe-16!");
-    expect(strip).toContain("right-safe-16!");
+    const strip = screen.getByRole("status");
+    expect(strip.className).toMatch(/(^| )pointer-events-none( |$)/);
+    expect(strip.className).toContain("*:pointer-events-auto");
+    // `*:` reaches only direct children, so the pill (Konsta's rounded-2xl) must be one
+    expect(strip.firstElementChild?.className).toContain("rounded-2xl");
+    expect(strip.className).toContain("left-safe-18!");
+    expect(strip.className).toContain("right-safe-18!");
   });
 });
