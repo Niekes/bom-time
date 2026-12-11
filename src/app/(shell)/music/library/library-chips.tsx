@@ -14,8 +14,10 @@ const SECTIONS = [
 export const LibraryChips = () => {
   const t = useTranslations();
   return (
-    // Swipes sideways when the chips don't fit
-    <nav aria-label={t("nav.librarySections")} className="flex gap-2 overflow-x-auto">
+    // Swipes sideways when the chips don't fit. Out to the screen's edge, over the room the pinned
+    // row keeps for the Search button, and passing under the button; the end padding lets the last
+    // chip clear it
+    <nav aria-label={t("nav.librarySections")} className="-mr-16 flex gap-2 overflow-x-auto pr-16">
       {SECTIONS.map(({ href, label }) => (
         <AppChipLink key={href} href={href}>
           {t(label)}
