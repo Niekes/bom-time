@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { MonitorDown, MonitorX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -151,30 +152,40 @@ type StatusProps = {
 };
 
 /**
- * Where the list's copies stand, above the row: how far a Kept List got, while copying or after it
- * stopped short (busy only counts a Kept List), why it stopped, and a second try.
+ * Where the list's copies stand, centred above the row: how far a Kept List got, pulsing while
+ * copying or after it stopped short (busy only counts a Kept List), why it stopped, and a second
+ * try. Nothing once all are there: the device button's icon says the list is kept.
  */
 const KeepStatus = ({ status, total, kept, done, retry }: StatusProps) => {
   const t = useTranslations();
   const count = { kept: status.kept, total };
-  const line = done
-    ? t("music.playlistKept")
-    : kept === true && t(status.busy ? "music.keepingPlaylist" : "music.keptCount", count);
+  const line =
+    !done && kept === true && t(status.busy ? "music.keepingPlaylist" : "music.keptCount", count);
   return (
-    <>
-      {line && <p className="text-sm text-muted-foreground">{line}</p>}
+    // contents: no empty row in the grid when nothing shows
+    <div className="contents text-center">
+      {line && (
+        <p
+          className={cn(
+            "text-sm text-muted-foreground",
+            status.busy && "motion-safe:animate-pulse",
+          )}
+        >
+          {line}
+        </p>
+      )}
       <KeepNotes status={status} />
       {/* Also after a reload forgot why it stopped */}
       {kept === true && !done && !status.busy && (
         <AppButton
           variant="ghost"
-          className="justify-self-start px-0 text-muted-foreground underline"
+          className="justify-self-center px-0 text-muted-foreground underline"
           onClick={retry}
         >
           {t("music.keepAgain")}
         </AppButton>
       )}
-    </>
+    </div>
   );
 };
 

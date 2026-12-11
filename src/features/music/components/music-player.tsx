@@ -190,7 +190,7 @@ const useRelease = () => {
 const FromDevice = ({ on }: { on: boolean }) => {
   const t = useTranslations();
   return on ? (
-    <p className="mt-1 text-xs text-muted-foreground">{t("music.playingFromDevice")}</p>
+    <p className="mt-1 text-center text-xs text-muted-foreground">{t("music.playingFromDevice")}</p>
   ) : null;
 };
 

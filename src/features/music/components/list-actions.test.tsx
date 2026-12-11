@@ -119,7 +119,7 @@ describe("ListActions", () => {
     });
   });
 
-  it("says above the row how far a Kept List got while it runs, and when all are there", () => {
+  it("says above the row how far a Kept List got while it runs, and nothing once all are there", () => {
     local.state = {
       copies: [kept("dQw4w9WgXcQ")],
       running: new Set(["oHg5SJYRHA0-audio"]),
@@ -132,7 +132,8 @@ describe("ListActions", () => {
 
     local.state = { ...local.state, copies: [kept("dQw4w9WgXcQ"), kept("oHg5SJYRHA0")] };
     rerender(<ListActions listId="PL1" videos={VIDEOS} />);
-    expect(isAboveDeviceButton("Auf dem Gerät")).toBe(true);
+    // The device button's icon says it is kept
+    expect(screen.queryByText("Auf dem Gerät")).toBeNull();
   });
 
   it("says how far a Kept List got once its copying stopped short, and copies again on a tap", () => {
@@ -251,7 +252,8 @@ describe("ListActions: done and stopped", () => {
     lists.kept = true;
     show();
 
-    expect(isAboveDeviceButton("Auf dem Gerät")).toBe(true);
+    expect(screen.queryByText(/von 2/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Noch einmal" })).toBeNull();
     expect(screen.getByText("1 Video ist nicht verfügbar und bleibt weg.")).toBeTruthy();
   });
 
