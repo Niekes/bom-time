@@ -20,10 +20,8 @@ export const de = {
   },
   nav: {
     cancel: "Abbrechen",
-    clear: "Leeren",
     back: "Zurück",
     main: "Hauptnavigation",
-    search: "Suchen",
     library: "Musik",
     libraryChips: "Bibliothek",
     youtube: "YouTube",
@@ -221,15 +219,6 @@ export const de = {
     bar: "Offline: Was auf dem Gerät ist, spielt weiter.",
     toLocalCopies: "Zu den Songs auf dem Gerät",
     backOnline: "Wieder online",
-  },
-  search: {
-    close: "Suche schließen",
-    placeholder: "Songs, Playlists, Rezepte …",
-    hint: "Finde deine Songs, Playlists, Rezepte und Einstellungen.",
-    none: "Nichts gefunden.",
-    results: "{count, plural, one {# Treffer} other {# Treffer}}",
-    onYouTube: "Auf YouTube suchen: „{query}“",
-    kinds: { song: "Song", playlist: "Playlist", recipe: "Rezept", setting: "Einstellung" },
   },
   update: { apply: "Aktualisieren" },
 };

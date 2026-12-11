@@ -22,7 +22,6 @@ const sheet = (open: boolean) => (
 afterEach(() => {
   cleanup();
   onClose.mockClear();
-  vi.unstubAllGlobals();
 });
 
 describe("AppSheet", () => {
@@ -59,36 +58,5 @@ describe("AppSheet", () => {
     expect(dialog?.open).toBe(false);
     expect(dialog?.hasAttribute("inert")).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
-  });
-});
-
-describe("AppSheet's header and size", () => {
-  it("puts what it is given in the header's middle in place of the label", () => {
-    render(
-      <AppSheet open onClose={onClose} label="Suchen" closeLabel="Schließen" middle={<input />}>
-        <p>Treffer</p>
-      </AppSheet>,
-    );
-
-    const dialog = screen.getByRole("dialog", { name: "Suchen" });
-    expect(screen.getByRole("textbox")).toBeTruthy();
-    expect(dialog.textContent).not.toContain("Suchen");
-  });
-
-  it("spans only the visible screen while open, above the keyboard", () => {
-    const visible = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
-    vi.stubGlobal("visualViewport", visible);
-    const { rerender } = render(sheet(true));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog.style.height).toBe("800px");
-
-    visible.height = 450;
-    visible.offsetTop = 30;
-    visible.dispatchEvent(new Event("resize"));
-    expect(dialog.style.height).toBe("450px");
-    expect(dialog.style.top).toBe("480px");
-
-    rerender(sheet(false));
-    expect(dialog.style.height).toBe("");
   });
 });

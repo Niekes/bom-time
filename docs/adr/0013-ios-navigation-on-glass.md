@@ -1,6 +1,6 @@
 # 0013 — iOS navigation: a tab bar, a back button and one glass style
 
-- Status: accepted; the Feed is gone ([ADR 0019](0019-favourites-and-whole-list-local-copies.md)): its tab is now Start, with what was played last and the Favourites (since 2026-12-10 only the **Weather**, see GLOSSARY: Home); its parts now come from Konsta UI (ADR 0014); the Search tab is gone too: the **Search** opens from a glass button at the top right of every page ([ADR 0034](0034-the-search-scores-in-the-client-with-lucid-search.md))
+- Status: accepted; the Feed is gone ([ADR 0019](0019-favourites-and-whole-list-local-copies.md)): its tab is now Start, with what was played last and the Favourites (since 2026-12-10 only the **Weather**, see GLOSSARY: Home); its parts now come from Konsta UI (ADR 0014); the Search tab is gone too: the **YouTube Search** is the last of the Library's chips (since 2026-12-11; the Search of [ADR 0034](0034-the-search-scores-in-the-client-with-lucid-search.md) came and went)
 - Date: 2026-12-07
 
 ## Context
@@ -19,9 +19,9 @@ through it.
 - At the top a main page shows only its large title. Chips such as the
   Library's sections look like filters: each one is still its own page, but
   switching chips replaces the history entry, so the chips are main pages too.
-  A last chip, "YouTube", leads out of the Library to the **YouTube Search**
-  and adds a history step, so back returns to the Library (amended 2026-12-11,
-  from the owner). The chips and the search box stay at the top on glass.
+  A last chip, "YouTube", opens the **YouTube Search**, which shows the chips
+  too, above its search box, and has no ‹ either (amended 2026-12-11, from the
+  owner). The chips and the search box stay at the top on glass.
 - **Every subpage has a ‹ at the top left**, in a glass bar with its title
   (`AppPage` with `back`). It goes back to where the user came from, or to a
   fixed main page when there is nothing to go back to (opened from the home

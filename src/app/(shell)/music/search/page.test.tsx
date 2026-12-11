@@ -13,6 +13,7 @@ const { mockRedirect } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   redirect: mockRedirect,
   useRouter: vi.fn<() => object>(),
+  usePathname: () => "/music/search",
 }));
 vi.mock("next-intl/server", () => ({ getTranslations: germanTranslations }));
 vi.mock("@/features/music/components/search-box", () => ({
@@ -45,9 +46,10 @@ describe("SearchPage", () => {
 
     expect(screen.getByRole("heading").textContent).toBe("Ergebnisse für „fado“");
     expect(screen.getByTestId("results").textContent).toBe("fado");
-    // The search box sits on the Search tab itself
+    // Under the Library's chips, the YouTube one current; no ‹, like the Library's sections
     expect(screen.getByTestId("search")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Zurück" })).toBeTruthy();
+    expect(screen.getByRole("link", { current: "page" }).textContent).toBe("YouTube");
+    expect(screen.queryByRole("button", { name: "Zurück" })).toBeNull();
   });
 
   it("passes a Playlist Search on, and ignores any other type", async () => {
