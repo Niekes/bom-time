@@ -6,7 +6,8 @@ import { AppNavbar } from "@/components/app-navbar";
 import { AppSkeleton } from "@/components/app-skeleton";
 
 /**
- * A page under its title (null: still loading). A main page shows the title large, with `pinned`
+ * A page under its title (null: still loading, or a main page that shows none, as sign-in). A
+ * main page shows the title large, with `pinned`
  * (chips, a search box) below it staying at the top on glass, under the navbar on a subpage. A subpage (`back`: where the ‹ leads
  * when there is nothing to go back to; with `up` always) shows it in Konsta's navbar (docs/adr/0013, 0014).
  * Scrolled content shows blurred behind the status bar: on a main page through a strip of glass,

@@ -3,6 +3,8 @@ export const de = {
   locales: { de: "Deutsch", "pt-BR": "Português" },
   signIn: {
     title: "Anmelden",
+    // The same words in both languages, like the name
+    motto: "Bom Time – para sempre",
     submit: "Mit Passkey anmelden",
     failed: "Anmeldung fehlgeschlagen. Bitte versuche es noch einmal.",
     toSignUp: "Neu hier? Registrieren",
