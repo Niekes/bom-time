@@ -7,7 +7,7 @@ export const ROUTES = {
   profile: "/dashboard/profile",
   // + /<slug> for one Recipe
   recipes: "/dashboard/recipes",
-  // + /<slug>/picture?size=<thumbnail|preview>: the Recipe Picture from Immich (ADR 0033)
+  // Every Recipe's title; + /<slug>/picture?size=<thumbnail|preview>: the Recipe Picture from Immich (ADR 0033)
   recipesApi: "/api/recipes",
   music: "/music",
   musicWatch: "/music/watch",
@@ -40,3 +40,6 @@ export const ROUTES = {
   // + ?day=<YYYY-MM-DD>: that day's Photo of the Day
   photoOfTheDayImageApi: "/api/photo-of-the-day/image",
 } as const;
+
+/** The Profile sections the Search jumps to, as `${ROUTES.profile}#<section>` */
+export const PROFILE_SECTIONS = { language: "language", theme: "theme" } as const;

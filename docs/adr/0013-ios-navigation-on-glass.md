@@ -1,6 +1,6 @@
 # 0013 — iOS navigation: a tab bar, a back button and one glass style
 
-- Status: accepted; the Feed is gone ([ADR 0019](0019-favourites-and-whole-list-local-copies.md)): its tab is now Start, with what was played last and the Favourites (since 2026-12-10 only the **Weather**, see GLOSSARY: Home); its parts now come from Konsta UI (ADR 0014)
+- Status: accepted; the Feed is gone ([ADR 0019](0019-favourites-and-whole-list-local-copies.md)): its tab is now Start, with what was played last and the Favourites (since 2026-12-10 only the **Weather**, see GLOSSARY: Home); its parts now come from Konsta UI (ADR 0014); the Search tab is gone too: the **Search** opens from a glass button at the top right of every page ([ADR 0034](0034-the-search-scores-in-the-client-with-lucid-search.md))
 - Date: 2026-12-07
 
 ## Context
