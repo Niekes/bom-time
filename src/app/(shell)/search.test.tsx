@@ -80,7 +80,7 @@ describe("Search", () => {
 });
 
 describe("Search results", () => {
-  it("finds a Recipe and a setting, and closes once one is picked", async () => {
+  it("finds a Recipe and a setting, and closes emptied once one is picked", async () => {
     open();
     type("feijoda");
     expect((await results().findByRole("link", { name: /Feijoada/ })).getAttribute("href")).toBe(
@@ -94,6 +94,9 @@ describe("Search results", () => {
     act(() => {
       setting?.click();
     });
+    expect(screen.queryByRole("navigation", { name: "Suchen" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Suchen" }));
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Suchen" }).value).toBe("");
     expect(screen.queryByRole("navigation", { name: "Suchen" })).toBeNull();
   });
 

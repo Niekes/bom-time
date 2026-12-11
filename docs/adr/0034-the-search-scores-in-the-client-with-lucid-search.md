@@ -17,7 +17,8 @@ Recipes) and the Library is on the phone already, Offline too.
 
 - The client ranks with lucid-search: `findRanges` (accents and case ignored,
   up to two typos; words under three letters only at a word start), `score` to
-  sort, `toSegments` to mark. Title and Channel both count. At most 20 hits.
+  sort, `toSegments` to mark. Title and Channel both count. At most 10 hits
+  (amended 2026-12-11, from the owner; 20 before).
 - It reads what the app already loads (the Library's queries) plus the Recipe
   titles from `GET /api/recipes`; there is no search endpoint and no index.
 - YouTube is not searched here: the last row hands the words to a

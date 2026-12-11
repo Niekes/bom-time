@@ -21,9 +21,16 @@ export const Search = () => {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // The field keeps what it holds itself: a new key gives an empty one after each pick (closing keeps it)
+  const [fieldKey, setFieldKey] = useState(0);
   const body = useRef<HTMLDivElement>(null);
   const close = () => {
     setOpen(false);
+  };
+  const pick = () => {
+    close();
+    setQuery("");
+    setFieldKey((count) => count + 1);
   };
   return (
     <>
@@ -50,6 +57,7 @@ export const Search = () => {
               keyboard scrolling the sheet up cannot take the field out of view */}
           <AppGlass className="sticky top-safe-14 z-10 -mx-4 px-4 py-2">
             <AppSearchbar
+              key={fieldKey}
               label={t("nav.search")}
               placeholder={t("search.placeholder")}
               defaultValue=""
@@ -58,7 +66,7 @@ export const Search = () => {
             />
           </AppGlass>
           {/* Loads the Library and the Recipes only once opened */}
-          {open && <SearchResults query={query} onPick={close} />}
+          {open && <SearchResults query={query} onPick={pick} />}
         </div>
       </AppSheet>
     </>
