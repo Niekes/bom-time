@@ -18,7 +18,7 @@ export const PlayButton = ({
   const { status, playing } = controller;
   if (status === "loading")
     return (
-      <AppAudioPlayerPlay aria-label={t("music.loading")} aria-busy className={className}>
+      <AppAudioPlayerPlay aria-label={t("loading")} aria-busy className={className}>
         <LoaderCircle className="size-5 animate-spin" />
       </AppAudioPlayerPlay>
     );

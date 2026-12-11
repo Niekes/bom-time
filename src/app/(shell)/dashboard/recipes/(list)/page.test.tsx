@@ -14,7 +14,7 @@ const { mockList } = vi.hoisted(() => ({
 }));
 vi.mock("@/features/recipes/server/recipes", () => ({ listRecipes: mockList }));
 
-const { default: RecipesPage } = await import("@/app/(shell)/dashboard/recipes/page");
+const { default: RecipesPage } = await import("@/app/(shell)/dashboard/recipes/(list)/page");
 
 describe("RecipesPage", () => {
   it("lists the Recipes in the reader's Language, each opening its recipe", async () => {
