@@ -11,7 +11,9 @@ export const listRecipes = async (locale: Locale) => {
   return rows
     .flatMap((row) => {
       const recipe = recipeIn(row, locale);
-      return recipe ? [{ slug: row.slug, title: recipe.title, picture: !!row.pictureAssetId }] : [];
+      return recipe
+        ? [{ slug: row.slug, title: recipe.title, pictureAssetId: row.pictureAssetId }]
+        : [];
     })
     .sort((a, b) => a.title.localeCompare(b.title, locale));
 };
@@ -20,7 +22,7 @@ export const listRecipes = async (locale: Locale) => {
 export const getRecipe = async (slug: string, locale: Locale) => {
   const [row] = await db.select().from(recipes).where(eq(recipes.slug, slug));
   const recipe = row && recipeIn(row, locale);
-  return recipe ? { ...recipe, picture: !!row.pictureAssetId } : null;
+  return recipe ? { ...recipe, pictureAssetId: row.pictureAssetId } : null;
 };
 
 /** The Immich asset of a Recipe's picture, or null without one or for an unknown slug. */

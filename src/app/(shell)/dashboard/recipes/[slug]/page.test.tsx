@@ -25,7 +25,7 @@ const GRANOLA = {
   title: "Granola",
   ingredients: ["300 g Haferflocken", "1 Prise Salz"],
   preparation: "Mischen und backen.",
-  picture: true,
+  pictureAssetId: "a1",
   fallback: false,
 };
 
@@ -46,7 +46,7 @@ describe("RecipePage", () => {
     expect(screen.getByText("Mischen und backen.")).toBeTruthy();
     expect(screen.queryByText("Nur auf Portugiesisch verfügbar.")).toBeNull();
     expect(document.querySelector("img")?.getAttribute("src")).toMatch(
-      /\/api\/recipes\/granola\/picture\?size=preview$/,
+      /\/api\/recipes\/granola\/picture\?size=preview&v=a1$/,
     );
   });
 

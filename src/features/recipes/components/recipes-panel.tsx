@@ -8,20 +8,20 @@ import { RecipePicture } from "@/features/recipes/components/recipe-picture";
 export const RecipesPanel = ({
   recipes,
 }: {
-  recipes: { slug: string; title: string; picture: boolean }[];
+  recipes: { slug: string; title: string; pictureAssetId: string | null }[];
 }) => {
   const t = useTranslations();
   if (recipes.length === 0) return <p className="text-muted-foreground">{t("recipes.empty")}</p>;
   return (
     <AppLinkList
       label={t("recipes.title")}
-      links={recipes.map(({ slug, title, picture }) => ({
+      links={recipes.map(({ slug, title, pictureAssetId }) => ({
         href: `${ROUTES.recipes}/${slug}`,
         title,
         media: (
           <RecipePicture
             slug={slug}
-            picture={picture}
+            pictureAssetId={pictureAssetId}
             size="thumbnail"
             className="size-14 rounded-lg"
           />

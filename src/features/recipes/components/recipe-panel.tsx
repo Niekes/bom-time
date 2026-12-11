@@ -9,14 +9,19 @@ export const RecipePanel = ({
   recipe,
 }: {
   slug: string;
-  recipe: { ingredients: string[]; preparation: string; picture: boolean; fallback: boolean };
+  recipe: {
+    ingredients: string[];
+    preparation: string;
+    pictureAssetId: string | null;
+    fallback: boolean;
+  };
 }) => {
   const t = useTranslations();
   return (
     <>
       <RecipePicture
         slug={slug}
-        picture={recipe.picture}
+        pictureAssetId={recipe.pictureAssetId}
         size="preview"
         className="aspect-4/3 w-full rounded-xl"
       />
