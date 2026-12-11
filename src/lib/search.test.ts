@@ -44,10 +44,10 @@ describe("rankSearch", () => {
     expect(hits.map((hit) => hit.entry.title)).toEqual(["Rio", "Girl from Rio"]);
   });
 
-  it("finds nothing for an empty query and at most 20 entries", () => {
+  it("finds nothing for an empty query and at most 10 entries", () => {
     const many = Array.from({ length: 30 }, (_, index) => entry(`Samba ${String(index)}`));
 
     expect(rankSearch(many, "  ")).toEqual([]);
-    expect(rankSearch(many, "samba")).toHaveLength(20);
+    expect(rankSearch(many, "samba")).toHaveLength(10);
   });
 });

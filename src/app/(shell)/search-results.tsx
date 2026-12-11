@@ -16,7 +16,7 @@ const Marked = ({ segments }: { segments: { text: string; match: boolean }[] }) 
   segments.map((segment, index) =>
     segment.match ? (
       // Pieces never reorder, so the index is a stable key
-      <mark key={index} className="rounded-sm bg-primary/20 text-foreground">
+      <mark key={index} className="bg-transparent text-current underline underline-offset-2">
         {segment.text}
       </mark>
     ) : (
@@ -62,7 +62,9 @@ export const SearchResults = ({ query, onPick }: { query: string; onPick: () => 
             ? t("search.results", { count: hits.length })
             : t("search.none")}
       </output>
-      {links.length > 0 && <AppLinkList label={t("nav.search")} links={links} onPick={onPick} />}
+      {links.length > 0 && (
+        <AppLinkList label={t("nav.search")} links={links} onPick={onPick} oneLine />
+      )}
     </>
   );
 };

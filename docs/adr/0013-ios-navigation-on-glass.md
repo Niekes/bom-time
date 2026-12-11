@@ -19,7 +19,9 @@ through it.
 - At the top a main page shows only its large title. Chips such as the
   Library's sections look like filters: each one is still its own page, but
   switching chips replaces the history entry, so the chips are main pages too.
-  The chips and the search box stay at the top on glass.
+  A last chip, "YouTube", leads out of the Library to the **YouTube Search**
+  and adds a history step, so back returns to the Library (amended 2026-12-11,
+  from the owner). The chips and the search box stay at the top on glass.
 - **Every subpage has a ‹ at the top left**, in a glass bar with its title
   (`AppPage` with `back`). It goes back to where the user came from, or to a
   fixed main page when there is nothing to go back to (opened from the home
