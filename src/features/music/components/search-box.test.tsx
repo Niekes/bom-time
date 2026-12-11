@@ -154,13 +154,15 @@ describe("SearchBox: hiding Search Suggestions", () => {
     expect(list()).not.toBeNull();
   });
 
-  it("hides them when the field is cleared or the search submitted", async () => {
+  it("hides them when the field is emptied or the search submitted", async () => {
     params.value = new URLSearchParams();
     render(<SearchBox />, { wrapper });
     type("fado");
     await screen.findByRole("navigation", { name: "Suchvorschläge" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Leeren" }));
+    // Konsta's round glass button beside the field: the only way to empty it
+    const [cancel] = screen.getAllByRole("button", { name: "Abbrechen" });
+    if (cancel) fireEvent.click(cancel);
     expect(list()).toBeNull();
 
     type("fado");

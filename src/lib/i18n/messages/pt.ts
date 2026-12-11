@@ -21,10 +21,8 @@ export const pt: Messages = {
   },
   nav: {
     cancel: "Cancelar",
-    clear: "Limpar",
     back: "Voltar",
     main: "Navegação principal",
-    search: "Pesquisar",
     library: "Música",
     libraryChips: "Biblioteca",
     youtube: "YouTube",
@@ -219,15 +217,6 @@ export const pt: Messages = {
     bar: "Offline: o que está no aparelho continua tocando.",
     toLocalCopies: "Ir para as músicas no aparelho",
     backOnline: "De volta online",
-  },
-  search: {
-    close: "Fechar pesquisa",
-    placeholder: "Músicas, playlists, receitas …",
-    hint: "Encontre suas músicas, playlists, receitas e configurações.",
-    none: "Nada encontrado.",
-    results: "{count, plural, one {# resultado} other {# resultados}}",
-    onYouTube: "Pesquisar no YouTube: “{query}”",
-    kinds: { song: "Música", playlist: "Playlist", recipe: "Receita", setting: "Configuração" },
   },
   update: { apply: "Atualizar" },
 };

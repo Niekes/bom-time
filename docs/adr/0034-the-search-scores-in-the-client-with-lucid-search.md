@@ -1,6 +1,6 @@
 # 0034 — The Search scores in the client with lucid-search
 
-- Status: accepted
+- Status: superseded on 2026-12-11: the owner removed the **Search**, with lucid-search; the **YouTube Search** is reached from the Library's chips ([ADR 0013](0013-ios-navigation-on-glass.md))
 - Date: 2026-12-11
 
 ## Context

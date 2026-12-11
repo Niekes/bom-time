@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { LibraryChips } from "@/app/(shell)/music/library/library-chips";
 import { AppPage } from "@/components/app-page";
 import { ROUTES } from "@/const/routes";
 import { SearchBox } from "@/features/music/components/search-box";
@@ -25,20 +26,17 @@ const SearchPage = async ({ searchParams }: Props) => {
   if (link) redirect(link);
 
   const t = await getTranslations();
-  // useSearchParams needs a Suspense boundary
+  // The Library's chips above, like on its sections; useSearchParams needs a Suspense boundary
   const box = (
-    <Suspense>
-      <SearchBox />
-    </Suspense>
+    <>
+      <LibraryChips />
+      <Suspense>
+        <SearchBox />
+      </Suspense>
+    </>
   );
   return query ? (
-    <AppPage
-      title={t("music.resultsFor", { query })}
-      // Up to the empty search, not through each earlier query
-      back={ROUTES.musicSearch}
-      up
-      pinned={box}
-    >
+    <AppPage title={t("music.resultsFor", { query })} pinned={box}>
       <SearchPanel key={`${type ?? "all"}:${query}`} query={query} type={type} />
     </AppPage>
   ) : (

@@ -269,9 +269,6 @@ importers:
       konsta:
         specifier: ^5.6.0
         version: 5.6.0
-      lucid-search:
-        specifier: ^2.4.0
-        version: 2.4.0
       lucide-react:
         specifier: ^1.88.0
         version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
@@ -4655,9 +4652,6 @@ packages:
 
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
-
-  lucid-search@2.4.0:
-    resolution: {integrity: sha512-/BrOKeGn5+mHhsDtqxt/BaazXgZUm7Ql7W/1R6qjR3fjVQZjVRS8nphbAQYp2cpqE9WQt6AJvV9nn9cOWWKU0A==}
 
   lucide-react@1.88.0:
     resolution: {integrity: sha512-kXYtoW6WrOopqyMdqOogyUb1LgTQp2RkXtvq3OyQz2owX895fkxaVwQO/eS63ToBCqrUa/BXyd4XM47dzLVs5Q==}
@@ -9447,8 +9441,6 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
-
-  lucid-search@2.4.0: {}
 
   lucide-react@1.88.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:

@@ -13,21 +13,19 @@ const SECTIONS = [
 
 /**
  * A chip per section of the Library (glossary), the Favourites first; none has a ‹. The last one
- * leads out of the Library, to the YouTube Search, with a history step so back returns here.
+ * opens the YouTube Search, which shows this row too.
  */
 export const LibraryChips = () => {
   const t = useTranslations();
   return (
-    // Swipes sideways when the chips don't fit. Out to the screen's edge, over the room the pinned
-    // row keeps for the Search button, and passing under the button; the end padding lets the last
-    // chip clear it
-    <nav aria-label={t("nav.libraryChips")} className="-mr-16 flex gap-2 overflow-x-auto pr-16">
+    // Swipes sideways when the chips don't fit
+    <nav aria-label={t("nav.libraryChips")} className="flex gap-2 overflow-x-auto">
       {SECTIONS.map(({ href, label }) => (
         <AppChipLink key={href} href={href}>
           {t(label)}
         </AppChipLink>
       ))}
-      <AppChipLink href={ROUTES.musicSearch} replace={false}>
+      <AppChipLink href={ROUTES.musicSearch}>
         <Search aria-hidden="true" className="me-1.5 size-4" />
         {t("nav.youtube")}
       </AppChipLink>

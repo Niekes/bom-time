@@ -110,17 +110,10 @@ A record's tracks as YouTube lists them. To Bom Time it is a **Playlist** like
 any other: opened, saved and kept as **Local Copies** the same way.
 _Avoid_: record, LP, release
 
-**Search**:
-One search over everything a user already has in Bom Time: the **Songs** and
-**Saved Playlists** in their **Library**, the **Recipes** and the settings on
-their profile. Each result shows by its icon which of these it is. It finds
-nothing new on YouTube; for that it hands the words on to a **YouTube Search**.
-_Avoid_: global search, command palette, Spotlight, finder
-
 **YouTube Search**:
 A search on YouTube for **Songs** and **Playlists** that are not in the
 **Library** yet. YouTube decides what matches and in which order.
-_Avoid_: search (alone, now the **Search**), music search, find
+_Avoid_: music search, find
 
 **Playlist Search**:
 A **YouTube Search** that returns only **Playlists**. YouTube matches them by name and

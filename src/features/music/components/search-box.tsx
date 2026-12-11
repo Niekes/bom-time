@@ -82,7 +82,7 @@ const SearchField = ({ query, type }: { query: string; type: Type }) => {
 };
 
 /**
- * The search box of the Search tab, pinned below its title, with All or Playlist Search as filter
+ * The YouTube Search's box, pinned below the Library's chips, with All or Playlist Search as filter
  * chips kept in the URL; a pasted YouTube link opens that video (see the search page).
  */
 export const SearchBox = () => {

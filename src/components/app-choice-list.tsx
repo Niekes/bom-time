@@ -6,8 +6,6 @@ import { useId } from "react";
 import { AppSectionTitle } from "@/components/app-section";
 
 type Props<T extends string> = {
-  /** Lets a link jump to the group */
-  id?: string;
   legend: string;
   /** `lang`: the label's own language, when it differs from the page's */
   options: readonly { value: T; label: string; lang?: string }[];
@@ -19,7 +17,6 @@ type Props<T extends string> = {
 
 /** Konsta's iOS list of radios or checkboxes, under a legend that names the group. */
 export const AppChoiceList = <T extends string>({
-  id,
   legend,
   options,
   checked,
@@ -29,8 +26,7 @@ export const AppChoiceList = <T extends string>({
   const name = useId();
   const Choice = multiple ? Checkbox : Radio;
   return (
-    // Jumped to, it stays clear of the status bar's glass
-    <fieldset id={id} className="scroll-mt-(--k-safe-area-top)">
+    <fieldset>
       <AppSectionTitle component="legend">{legend}</AppSectionTitle>
       {/* `!`: Konsta's inset ml-/mr-safe-4 would win over a plain m-0 */}
       <List strong inset className="m-0!">
