@@ -41,7 +41,7 @@ redundant.
 
 - On modern browsers nothing changes: they skip the `@supports not` blocks, the `vh` lines are
   overwritten by the next line, and the `--legacy-*` properties are never set.
-- The CSS grows by about 16 KB before compression (215 KB to 231 KB).
+- The CSS grows by about 17 KB before compression (220 KB to 236 KB).
 - What no build step can lower, and the frame does without:
   - `:has()`: the **Theme** (`dark:` variant, `color-scheme`) is ignored, and the frame follows
     `prefers-color-scheme` or shows light. The other uses are comfort only: focus outlines, icon
