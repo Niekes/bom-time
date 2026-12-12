@@ -19,6 +19,20 @@ only in that same element). Lint bans base-ui's drawer and dialogs, so every
 overlay goes through `AppSheet`, or `AppConfirm` (Konsta's Dialog) for a question
 before an action; both open a native modal `<dialog>` through `useModalDialog`.
 
+Every overlay stays rendered while closed, a block and `inert` (amended
+2026-12-12, from the owner: the alert and the action sheet appeared and
+vanished at once). A closed `<dialog>` is `display: none`, so Konsta's fade
+and slide had no state to start from. `useModalDialog` keeps the dialog modal
+until Konsta's transition has taken it out, so it stays in the top layer the
+whole time; only Escape and the back gesture, which the browser handles
+itself, close it at once. The alert and the action sheet dim through the
+dialog's own `::backdrop`, which fades in and out. Konsta's backdrop is off: it
+sits outside the top layer, so it cannot dim the Playing sheet, and a blurred
+or moved ancestor (the heart in the sheet's header) boxes it in. An overlay
+that Konsta hides with `translate` alone (the action sheet) is `invisible` too
+once closed: the photo frame's Chromium 90 has no `translate`
+([ADR 0036](0036-cascade-layers-flattened-for-the-chromium-90-photo-frame.md)).
+
 ## Considered Options
 
 - **base-ui's Drawer** (what Playing used): swipe to close, but not the iOS

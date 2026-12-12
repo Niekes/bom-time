@@ -57,29 +57,27 @@ const DeleteEverythingButton = () => {
       >
         {t("music.deleteEverything")}
       </AppButton>
-      {asking && (
-        <AppConfirm
-          open
-          onClose={() => {
-            setAsking(false);
-          }}
-          onConfirm={() => {
-            toastWhen(
-              // Reads the space again even when the list was empty before: hidden files freed it.
-              // The toast does not wait for that
-              deleteEverything().finally(() => {
-                void queryClient.invalidateQueries({ queryKey: queryKeys.music.storage._def });
-              }),
-              t("toast.deletedEverything"),
-              t("toast.failed"),
-            );
-          }}
-          title={t("music.deleteEverythingTitle")}
-          text={t("music.deleteEverythingText")}
-          confirmLabel={t("music.delete")}
-          cancelLabel={t("nav.cancel")}
-        />
-      )}
+      <AppConfirm
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onConfirm={() => {
+          toastWhen(
+            // Reads the space again even when the list was empty before: hidden files freed it.
+            // The toast does not wait for that
+            deleteEverything().finally(() => {
+              void queryClient.invalidateQueries({ queryKey: queryKeys.music.storage._def });
+            }),
+            t("toast.deletedEverything"),
+            t("toast.failed"),
+          );
+        }}
+        title={t("music.deleteEverythingTitle")}
+        text={t("music.deleteEverythingText")}
+        confirmLabel={t("music.delete")}
+        cancelLabel={t("nav.cancel")}
+      />
     </>
   );
 };
@@ -126,25 +124,19 @@ const DeleteButton = ({ video }: { video: OnDevice }) => {
       >
         <Trash2 aria-hidden="true" />
       </AppButton>
-      {asking && (
-        <AppConfirm
-          open
-          onClose={() => {
-            setAsking(false);
-          }}
-          onConfirm={() => {
-            toastWhen(
-              removeCopiesOf(video.videoId),
-              t("toast.removedFromDevice"),
-              t("toast.failed"),
-            );
-          }}
-          title={t("music.removeFromDeviceTitle", { title: video.title })}
-          text={t("music.removeFromDeviceText")}
-          confirmLabel={t("music.delete")}
-          cancelLabel={t("nav.cancel")}
-        />
-      )}
+      <AppConfirm
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onConfirm={() => {
+          toastWhen(removeCopiesOf(video.videoId), t("toast.removedFromDevice"), t("toast.failed"));
+        }}
+        title={t("music.removeFromDeviceTitle", { title: video.title })}
+        text={t("music.removeFromDeviceText")}
+        confirmLabel={t("music.delete")}
+        cancelLabel={t("nav.cancel")}
+      />
     </>
   );
 };

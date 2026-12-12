@@ -33,25 +33,23 @@ const RemoveButton = ({ entry }: { entry: HistoryEntry }) => {
       >
         <X aria-hidden="true" />
       </AppButton>
-      {asking && (
-        <AppConfirm
-          open
-          onClose={() => {
-            setAsking(false);
-          }}
-          onConfirm={() => {
-            toastWhen(
-              remove.mutateAsync(entry.videoId),
-              t("toast.removedFromHistory"),
-              t("toast.failed"),
-            );
-          }}
-          title={t("music.removeFromTitle", { title: entry.title })}
-          text={t("music.removeFromText")}
-          confirmLabel={t("music.remove")}
-          cancelLabel={t("nav.cancel")}
-        />
-      )}
+      <AppConfirm
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onConfirm={() => {
+          toastWhen(
+            remove.mutateAsync(entry.videoId),
+            t("toast.removedFromHistory"),
+            t("toast.failed"),
+          );
+        }}
+        title={t("music.removeFromTitle", { title: entry.title })}
+        text={t("music.removeFromText")}
+        confirmLabel={t("music.remove")}
+        cancelLabel={t("nav.cancel")}
+      />
     </>
   );
 };

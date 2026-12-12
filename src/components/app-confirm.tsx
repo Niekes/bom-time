@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { Dialog, DialogButton } from "konsta/react";
 import { useId } from "react";
 
@@ -34,20 +35,22 @@ export const AppConfirm = ({
 }: Props) => {
   const titleId = useId();
   const textId = useId();
-  const { ref, close } = useModalDialog(open, onClose);
+  const { ref, close, dim } = useModalDialog(open, onClose);
   return (
     <Dialog
       component="dialog"
       ref={ref}
       opened={open}
-      // The dialog's own ::backdrop dims the page; Konsta's would sit beneath the top layer
+      inert={!open}
+      // Konsta's backdrop would sit outside the top layer, boxed in by a blurred or moved ancestor
       backdrop={false}
       role="alertdialog"
       aria-labelledby={titleId}
       aria-describedby={textId}
       title={<h2 id={titleId}>{title}</h2>}
       content={<p id={textId}>{text}</p>}
-      className="m-0 border-0 p-0 text-foreground backdrop:bg-black/50"
+      // A block even while closed, like AppSheet: a hidden <dialog> would skip Konsta's fade
+      className={cn("m-0 block border-0 p-0 text-foreground", dim)}
       buttons={
         <>
           <DialogButton onClick={close}>{cancelLabel}</DialogButton>
@@ -55,7 +58,6 @@ export const AppConfirm = ({
             strong
             // DialogButton takes no colours; `!` wins over its bg-primary
             className={destructive ? "bg-destructive! active:opacity-85" : undefined}
-            // Closed first: while it is modal the rest of the page is inert
             onClick={() => {
               close();
               onConfirm();

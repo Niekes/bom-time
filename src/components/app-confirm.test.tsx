@@ -20,6 +20,8 @@ const confirm = (open: boolean) => (
   />
 );
 
+vi.useFakeTimers();
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -27,7 +29,7 @@ afterEach(() => {
 
 describe("AppConfirm", () => {
   it("asks in a named modal alert, and confirms", () => {
-    render(confirm(true));
+    const { rerender } = render(confirm(true));
     const dialog = screen.getByRole<HTMLDialogElement>("alertdialog", { name: "Löschen?" });
 
     expect(dialog.open).toBe(true);
@@ -36,7 +38,20 @@ describe("AppConfirm", () => {
 
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
+    rerender(confirm(false));
+    // Modal while it fades out, so the fade and the dimming stay above everything
+    expect(dialog.open).toBe(true);
+    vi.runAllTimers();
     expect(dialog.open).toBe(false);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("reports a close the browser makes itself (Escape, back gesture) at once", () => {
+    render(confirm(true));
+
+    screen.getByRole<HTMLDialogElement>("alertdialog").close();
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("cancels without confirming", () => {
@@ -51,8 +66,12 @@ describe("AppConfirm", () => {
   it("shuts when its caller closes it, and stays shut", () => {
     const { container, rerender } = render(confirm(true));
     rerender(confirm(false));
+    vi.runAllTimers();
 
-    expect(container.querySelector("dialog")?.open).toBe(false);
+    const dialog = container.querySelector("dialog");
+    expect(dialog?.open).toBe(false);
+    // Still rendered, so Konsta's fade can run, but out of reach
+    expect(dialog?.hasAttribute("inert")).toBe(true);
     expect(onConfirm).not.toHaveBeenCalled();
   });
 });

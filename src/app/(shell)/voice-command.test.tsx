@@ -183,13 +183,15 @@ describe("VoiceCommand's Choice", () => {
     expect(play).toHaveBeenCalledWith("v2", null);
   });
 
-  it("closes the Choice on Cancel, acting on nothing", () => {
+  it("closes the Choice on Cancel, acting on nothing, and keeps it on the sheet as it slides out", () => {
     render(<VoiceCommand />, { wrapper });
     say("spiel mais");
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
 
     expect(play).not.toHaveBeenCalled();
-    expect(screen.queryByText("Mais uma vez · Renato")).toBeNull();
+    expect(screen.getByText("Mais uma vez · Renato").closest("dialog")?.hasAttribute("inert")).toBe(
+      true,
+    );
   });
 
   it("says when nothing matches", () => {

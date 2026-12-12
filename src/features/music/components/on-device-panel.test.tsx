@@ -76,8 +76,10 @@ describe("OnDevicePanel", () => {
     });
 
     expect(await screen.findByText("1,5 GB belegt, 58,5 GB frei")).toBeTruthy();
-    // Spaces as read: the numbers' own are no-break spaces
-    const rows = screen.getAllByRole("listitem").map((row) => row.textContent.replace(/\s/gu, " "));
+    // Spaces as read: the numbers' own are no-break spaces. Each row's closed confirm is left out
+    const rows = screen
+      .getAllByRole("listitem")
+      .map((row) => row.textContent.replace(/„.*$/u, "").replace(/\s/gu, " "));
     expect(rows).toEqual(["SongRickVideo · 1,2 GB · Audio · 25 %3:32", "SongRickVideo · 0 %3:32"]);
     // A finished one plays from the list given (Offline: the phone's copies), one still coming alone
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
