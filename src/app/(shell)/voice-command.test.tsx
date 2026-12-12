@@ -24,6 +24,10 @@ class FakeRecognition {
   onresult = vi.fn<(event: { results: { transcript: string }[][] }) => void>();
   onerror = vi.fn<(event: { error: string }) => void>();
   onend = vi.fn<() => void>();
+  listeners = new Map<string, (event: { error?: string }) => void>();
+  addEventListener = (type: string, listener: (event: { error?: string }) => void) => {
+    this.listeners.set(type, listener);
+  };
   start = vi.fn<() => void>();
   // Never ends on its own, like a stuck one
   abort = vi.fn<() => void>();
@@ -171,6 +175,29 @@ describe("VoiceCommand's mic", () => {
     expect(screen.getByRole("button", { name: "Sprachbefehl" }).parentElement?.className).toContain(
       "4.5rem",
     );
+  });
+});
+
+describe("VoiceCommand's log", () => {
+  it("copies every tap, event and sentence heard", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<VoiceCommand />, { wrapper });
+    say("öffne Bossa");
+    act(() => {
+      last().listeners.get("error")?.({ error: "audio-capture" });
+      last().listeners.get("end")?.({});
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sprachprotokoll kopieren" }));
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith("Sprachprotokoll kopiert");
+    });
+    const text = writeText.mock.calls[0]?.[0] ?? "";
+    expect(text).toContain("tap");
+    expect(text).toContain("heard: öffne Bossa");
+    expect(text).toContain("error audio-capture");
+    expect(text).toMatch(/end $/m);
   });
 });
 
