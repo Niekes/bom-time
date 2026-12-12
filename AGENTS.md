@@ -3,7 +3,7 @@
 A private app for two people (the owner as admin, their wife as member), in
 German and Brazilian Portuguese. Built on Next.js 16 App Router with
 architecture, conventions and security rules enforced by tools, not by prose.
-Better Auth (passkeys, Email Sign-in by code, sign-up behind `SIGNUP_ENABLED`, admin plugin), Drizzle +
+Better Auth (passkeys only, sign-up behind `SIGNUP_ENABLED`, admin plugin), Drizzle +
 Postgres, next-intl, TanStack Query, shadcn on Tailwind 4.
 
 `pnpm` is the package manager. Run `make setup` (install, `.env` with a

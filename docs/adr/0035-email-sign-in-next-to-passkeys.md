@@ -1,6 +1,6 @@
 # 0035 — Email sign-in next to passkeys
 
-- Status: accepted
+- Status: superseded: removed on 2026-12-12, as the photo frame no longer signs in. Passkeys are again the only sign-in (ADR 0007).
 - Date: 2026-12-12
 - Partly supersedes: [0007](0007-passkey-only-auth.md) (passkeys as the only sign-in)
 

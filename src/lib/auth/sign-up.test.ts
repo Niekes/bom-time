@@ -7,7 +7,7 @@ const { signUpRegistration } = await import("./sign-up");
 
 // Google Password Manager's authenticator id
 const GOOGLE = "ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4";
-const ANNA = JSON.stringify({ name: " Anna ", email: "Anna@Niekes.com" });
+const ANNA = JSON.stringify({ name: " Anna ", email: "Anna@Example.com" });
 
 type Found = { id: string } | null;
 const fakeCtx = ({
@@ -43,7 +43,7 @@ const verify = (
   signUpRegistration.afterVerification({
     ctx: ctx as unknown as Ctx,
     context,
-    user: { id: "handle", name: "anna@niekes.com" },
+    user: { id: "handle", name: "anna@example.com" },
     verification: { registrationInfo: { aaguid } },
   } as Verified);
 const resolve = (ctx: ReturnType<typeof fakeCtx>, context: string | null = ANNA) =>
@@ -60,13 +60,8 @@ describe("starting a sign-up", () => {
     await expect(resolve(fakeCtx())).rejects.toMatchObject({ statusCode: 403 });
   });
 
-  it.each([
-    null,
-    "not json",
-    JSON.stringify({ name: "", email: "a@niekes.com" }),
-    JSON.stringify({ name: "Anna", email: "anna@example.com" }),
-  ])(
-    "is refused without a name and a valid email on the household's domain (%j)",
+  it.each([null, "not json", JSON.stringify({ name: "", email: "a@example.com" })])(
+    "is refused without a name and a valid email (%j)",
     async (context) => {
       await expect(resolve(fakeCtx(), context)).rejects.toMatchObject({ statusCode: 400 });
     },
@@ -79,7 +74,7 @@ describe("starting a sign-up", () => {
   it("names the passkey after the email, for the password manager", async () => {
     const user = await resolve(fakeCtx());
 
-    expect(user).toMatchObject({ name: "anna@niekes.com", displayName: "Anna" });
+    expect(user).toMatchObject({ name: "anna@example.com", displayName: "Anna" });
     expect(user.id).toHaveLength(36);
   });
 });
@@ -92,7 +87,7 @@ describe("finishing a sign-up once the passkey is verified", () => {
     expect(ctx.context.internalAdapter.createUser).toHaveBeenCalledWith(
       {
         name: "Anna",
-        email: "anna@niekes.com",
+        email: "anna@example.com",
         emailVerified: false,
         role: "admin",
         locale: "pt-BR",

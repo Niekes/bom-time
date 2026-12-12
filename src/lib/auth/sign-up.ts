@@ -2,7 +2,6 @@ import { getAuthenticatorName, type PasskeyOptions } from "@better-auth/passkey"
 import { APIError } from "better-auth/api";
 import { z } from "zod";
 
-import { isHouseholdEmail } from "@/lib/auth/household-email";
 import { env } from "@/lib/env";
 import { LOCALE_COOKIE, requestLocale } from "@/lib/i18n/config";
 
@@ -15,10 +14,7 @@ type Ctx = Parameters<Registration["resolveUser"]>[0]["ctx"];
 
 const signUpInput = z.object({
   name: z.string().trim().min(1),
-  email: z
-    .email()
-    .transform((email) => email.toLowerCase())
-    .refine(isHouseholdEmail),
+  email: z.email().transform((email) => email.toLowerCase()),
 });
 
 /** Whether visitors may sign up now; the pages hide sign-up while it is closed. */

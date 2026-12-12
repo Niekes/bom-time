@@ -5,20 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { IntlWrapper } from "@/lib/i18n/test-intl";
 
-type Result = Promise<{ error: { message?: string } | null }>;
-const { push, signIn, sendCode, signInWithCode } = vi.hoisted(() => ({
+const { push, signIn } = vi.hoisted(() => ({
   push: vi.fn<(path: string) => void>(),
-  signIn: vi.fn<() => Result>(),
-  sendCode: vi.fn<(input: { email: string; type: string }) => Result>(),
-  signInWithCode: vi.fn<(input: { email: string; otp: string }) => Result>(),
+  signIn: vi.fn<() => Promise<{ error: { message?: string } | null }>>(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/lib/auth-client", () => ({
-  authClient: {
-    signIn: { passkey: signIn, emailOtp: signInWithCode },
-    emailOtp: { sendVerificationOtp: sendCode },
-  },
-}));
+vi.mock("@/lib/auth-client", () => ({ authClient: { signIn: { passkey: signIn } } }));
 const signUp = vi.hoisted(() => ({ open: false }));
 vi.mock("@/lib/auth/sign-up", () => ({ isSignUpOpen: () => signUp.open }));
 
@@ -59,15 +51,12 @@ describe("SignInPage", () => {
     expect(queryClient.getQueryCache().getAll()).toEqual([]);
   });
 
-  it("asks for no email until Email Sign-in is chosen, and never for a password", () => {
+  it("asks for no email or password", () => {
     renderPage();
 
     expect(screen.getByRole("heading").textContent).toBe("Anmelden");
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      SUBMIT,
-      "Mit E-Mail anmelden",
-    ]);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
   it("shows the logo over the motto, naming the page for screen readers only", () => {
@@ -121,57 +110,5 @@ describe("SignInPage when the ceremony fails or is still running", () => {
       expect(push).toHaveBeenCalled();
     });
     expect(signIn).toHaveBeenCalledTimes(1);
-  });
-});
-
-const chooseEmail = (email: string) => {
-  fireEvent.click(screen.getByRole("button", { name: "Mit E-Mail anmelden" }));
-  fireEvent.change(screen.getByLabelText("E-Mail"), { target: { value: email } });
-  fireEvent.click(screen.getByRole("button", { name: "Code senden" }));
-};
-
-describe("SignInPage by email", () => {
-  it("sends a code to the address, then signs in with it and returns to the requested page", async () => {
-    sendCode.mockResolvedValue({ error: null });
-    signInWithCode.mockResolvedValue({ error: null });
-    renderPage();
-
-    chooseEmail("anna@niekes.com");
-    fireEvent.change(await screen.findByLabelText("Code aus der E-Mail"), {
-      target: { value: "123456" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Anmelden" }));
-
-    await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/dashboard/x");
-    });
-    expect(sendCode).toHaveBeenCalledWith({ email: "anna@niekes.com", type: "sign-in" });
-    expect(signInWithCode).toHaveBeenCalledWith({ email: "anna@niekes.com", otp: "123456" });
-  });
-
-  it("says so when the server refuses an address off the household's domain", async () => {
-    sendCode.mockResolvedValue({ error: { message: "Foreign email" } });
-    renderPage();
-
-    chooseEmail("anna@example.com");
-
-    expect((await screen.findByRole("alert")).textContent).toBe("Nur Adressen auf @niekes.com.");
-    expect(screen.queryByLabelText("Code aus der E-Mail")).toBeNull();
-  });
-
-  it("shows the translated error and keeps the code field when the code is wrong", async () => {
-    sendCode.mockResolvedValue({ error: null });
-    signInWithCode.mockResolvedValue({ error: { message: "Invalid OTP" } });
-    renderPage();
-
-    chooseEmail("anna@niekes.com");
-    fireEvent.change(await screen.findByLabelText("Code aus der E-Mail"), {
-      target: { value: "000000" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Anmelden" }));
-
-    expect((await screen.findByRole("alert")).textContent).toBe(FAILED);
-    expect(screen.getByLabelText("Code aus der E-Mail")).toBeTruthy();
-    expect(push).not.toHaveBeenCalled();
   });
 });
