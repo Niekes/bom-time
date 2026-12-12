@@ -6,18 +6,13 @@ import { IntlWrapper } from "@/lib/i18n/test-intl";
 
 const { pathname } = vi.hoisted(() => ({ pathname: { current: "/music" } }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
-// Tested on its own: it needs the Library, the Recipes and Playing
-vi.mock("@/app/(shell)/voice-command", () => ({
-  VoiceCommand: () => <button>Sprachbefehl</button>,
-}));
 
 const { default: ShellLayout, metadata } = await import("@/app/(shell)/layout");
 
 describe("ShellLayout", () => {
-  it("renders the page with a tab bar to Start, Library, Recipes and Profile and the Voice Command, hidden from search engines", () => {
+  it("renders the page with a tab bar to Start, Library, Recipes and Profile, hidden from search engines", () => {
     render(<ShellLayout>page</ShellLayout>, { wrapper: IntlWrapper });
 
-    expect(screen.getByRole("button", { name: "Sprachbefehl" })).toBeDefined();
     const tabs = screen.getAllByRole("link");
     expect(tabs.map((link) => link.getAttribute("href"))).toEqual([
       "/music",

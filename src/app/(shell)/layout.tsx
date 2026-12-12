@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { VoiceCommand } from "@/app/(shell)/voice-command";
 import { AppTabbar } from "@/components/app-tabbar";
 import { ROUTES } from "@/const/routes";
 import { LocalCopyResumer } from "@/features/music/components/local-copy-resumer";
@@ -48,7 +47,6 @@ const ShellLayout = ({ children }: { children: ReactNode }) => {
         label={t("nav.main")}
         tabs={TABS.map((tab) => ({ ...tab, label: t(tab.label) }))}
       />
-      <VoiceCommand />
       {/* The home-screen app opens here, so unfinished Local Copies resume on every signed-in page */}
       <LocalCopyResumer />
       {/* The build ID is read on the server, as in the root layout (docs/adr/0008) */}

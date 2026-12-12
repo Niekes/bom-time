@@ -1,6 +1,6 @@
 # 0035 — Voice Commands through the browser's speech recognition
 
-- Status: proposed (accepted once the iPhone prototype works in the installed app)
+- Status: superseded: removed on 2026-12-12. iOS Safari 27.2 hears nothing after the first listening of a page ([WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)); a fresh recognition per tap, hold-to-speak and a spoken cue first did not help. To try again: a native shell (Capacitor, SFSpeechRecognizer) or recording in the app with a self-hosted Whisper.
 - Date: 2026-12-11
 
 ## Context
