@@ -20,12 +20,6 @@ const envSchema = z.object({
   // OpenWeather's key for both users' Weather (ADR 0031). Without it, Home has no Weather;
   // production's compose passes it empty when unset.
   WEATHER_API_KEY: z.string().optional(),
-  // Email Sign-in's mail server, login and sender (ADR 0035), each as written, nothing encoded.
-  // Unchecked here: missing or wrong, only Email Sign-in is off, never the whole app.
-  SMTP_HOST: z.string().optional(),
-  SMTP_USER: z.string().optional(),
-  SMTP_PASSWORD: z.string().optional(),
-  MAIL_FROM: z.string().optional(),
   // Sign-up is closed unless this is "true" (ADR 0007)
   SIGNUP_ENABLED: z.stringbool().default(false),
 });

@@ -20,11 +20,6 @@ services:
       # Weather for both users (ADR 0031); unset, Home shows none
       WEATHER_API_KEY: ${WEATHER_API_KEY:-}
       SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
-      # Email Sign-in's mail server and sender (ADR 0035)
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-}
       # The app fetches stream bytes from YouTube itself, through the companion's proxy:
       # a stream is signed for the IP that fetched it (ADR 0024)
       YOUTUBE_PROXY: ${COMPANION_PROXY:-}

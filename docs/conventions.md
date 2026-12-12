@@ -2,11 +2,9 @@
 
 - **Path alias**: `@/*` → `./src/*`. Pages and routes import only through it.
 - **Auth**: Better Auth (`src/lib/auth.ts`, client in `src/lib/auth-client.ts`),
-  passkeys plus the admin plugin (roles `member` and `admin`). Sign-up
+  passkeys only plus the admin plugin (roles `member` and `admin`). Sign-up
   is a first passkey registration, open only with `SIGNUP_ENABLED=true`; its
   server hooks live in `src/lib/auth/sign-up.ts` ([ADR 0007](adr/0007-passkey-only-auth.md)).
-  Email Sign-in mails a code to `@niekes.com` addresses only, set up in
-  `src/lib/auth/email-sign-in.ts` ([ADR 0035](adr/0035-email-sign-in-next-to-passkeys.md)).
   `getUser()` from `src/lib/db/queries.ts` resolves the session on the server.
   Route handlers wrap themselves in `withUser` (signed in) or `withAdmin`
   (admins) from `src/lib/auth/middleware.ts`, or open with

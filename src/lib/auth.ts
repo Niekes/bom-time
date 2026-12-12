@@ -5,11 +5,6 @@ import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 
 import { SKIP_CATEGORIES } from "@/const/skip-categories";
-import {
-  emailSignIn,
-  emailSignInDisabledPaths,
-  refuseForeignEmail,
-} from "@/lib/auth/email-sign-in";
 import { signUpRegistration } from "@/lib/auth/sign-up";
 import { db } from "@/lib/db/drizzle";
 import { accounts, passkeys, rateLimits, sessions, users, verifications } from "@/lib/db/schema";
@@ -31,10 +26,9 @@ export const auth = betterAuth({
   }),
   // In memory, each replica would count separately; production only (Better Auth default)
   rateLimit: { storage: "database" },
-  // Passkeys, and Email Sign-in by code (ADR 0035); email and password stays off (ADR 0007).
-  // Deleting a passkey goes through /api/profile/passkeys/[id], which keeps the last one atomically
-  disabledPaths: ["/passkey/delete-passkey", ...emailSignInDisabledPaths],
-  hooks: { before: refuseForeignEmail },
+  // Passkeys are the only sign-in; email and password stays off (ADR 0007). Deleting a passkey
+  // goes through /api/profile/passkeys/[id], which keeps the last one atomically
+  disabledPaths: ["/passkey/delete-passkey"],
   // Set through PUT /api/profile/locale, /theme and /skip-categories, never by sign-up or update-user
   user: {
     additionalFields: {
@@ -51,7 +45,6 @@ export const auth = betterAuth({
       authenticatorSelection: { residentKey: "required", userVerification: "required" },
       registration: { requireSession: false, ...signUpRegistration },
     }),
-    emailSignIn,
     nextCookies(),
   ],
   // Rate limits key on the client IP from X-Forwarded-For. A header holding a chain of IPs
