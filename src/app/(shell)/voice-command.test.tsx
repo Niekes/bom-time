@@ -21,6 +21,8 @@ const { speech, play, push, state } = vi.hoisted(() => ({
 }));
 class FakeRecognition {
   lang = "";
+  continuous = false;
+  stop = vi.fn<() => void>();
   onresult = vi.fn<(event: { results: { transcript: string }[][] }) => void>();
   onerror = vi.fn<(event: { error: string }) => void>();
   onend = vi.fn<() => void>();
@@ -71,21 +73,12 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     </IntlWrapper>
   </QueryClientProvider>
 );
-const click = () => {
-  fireEvent.click(screen.getByRole("button", { name: /Sprachbefehl|Zuhören beenden/ }));
-};
-/** A tap, and the end of the recognition it frees the mic with */
+const mic = () => screen.getByRole("button", { name: /Sprachbefehl|Zuhören beenden/ });
 const tap = () => {
-  const before = speech.made.length;
-  click();
-  if (speech.made.length > before)
-    act(() => {
-      speech.made.at(-1)?.onend();
-    });
+  fireEvent.click(mic());
 };
-// The one listening: each tap makes it, then the one freeing the mic
 const last = () => {
-  const made = speech.made.at(-2);
+  const made = speech.made.at(-1);
   if (!made) throw new Error("no tap yet");
   return made;
 };
@@ -116,8 +109,7 @@ describe("VoiceCommand", () => {
     say("öffne Bossa");
     tap();
 
-    expect(speech.made).toHaveLength(4);
-    expect(speech.made[3]?.aborted).toHaveBeenCalled();
+    expect(speech.made).toHaveLength(2);
     expect(last().lang).toBe("de-DE");
     expect(last().start).toHaveBeenCalled();
   });
@@ -147,8 +139,8 @@ describe("VoiceCommand's mic", () => {
     render(<VoiceCommand />, { wrapper });
     tap();
     fireEvent.click(screen.getByRole("button", { name: "Zuhören beenden", pressed: true }));
-    expect(last().aborted).toHaveBeenCalled();
-    expect(speech.made).toHaveLength(2);
+    expect(last().stop).toHaveBeenCalled();
+    expect(speech.made).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Sprachbefehl", pressed: false })).toBeDefined();
 
     // A late end of the stopped one leaves the next listening
@@ -192,19 +184,56 @@ describe("VoiceCommand's mic", () => {
   });
 });
 
-describe("VoiceCommand's freeing of the mic", () => {
-  it("listens only once the mic is freed, and not at all when stopped before", () => {
+describe("VoiceCommand's hold", () => {
+  it("listens while held and ends it on release; a short press listens on", () => {
+    Element.prototype.setPointerCapture = vi.fn<(id: number) => void>();
+    const now = vi.spyOn(Date, "now").mockReturnValue(1000);
     render(<VoiceCommand />, { wrapper });
-    click();
-    expect(last().start).not.toHaveBeenCalled();
-    click();
-    act(() => {
-      speech.made[1]?.onend();
-    });
-    expect(last().start).not.toHaveBeenCalled();
+    // A cancel with nothing listening stops nothing
+    fireEvent.pointerCancel(mic());
+    expect(speech.made).toHaveLength(0);
 
+    fireEvent.pointerDown(mic());
+    now.mockReturnValue(1100);
+    fireEvent.pointerUp(mic());
+    // The click after a press toggles nothing more
+    fireEvent.click(mic(), { detail: 1 });
+    expect(speech.made).toHaveLength(1);
+    expect(last().stop).not.toHaveBeenCalled();
+    expect(last().continuous).toBe(true);
+    fireEvent.pointerDown(mic());
+    expect(last().stop).toHaveBeenCalled();
+
+    fireEvent.pointerDown(mic());
+    now.mockReturnValue(2000);
+    fireEvent.pointerUp(mic());
+    expect(last().stop).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Sprachbefehl", pressed: false })).toBeDefined();
+  });
+
+  it("aborts a stopped one that heard nothing, and before the next listening", () => {
+    vi.useFakeTimers();
+    render(<VoiceCommand />, { wrapper });
     tap();
-    expect(last().start).toHaveBeenCalled();
+    tap();
+    const stopped = last();
+    expect(stopped.aborted).not.toHaveBeenCalled();
+    tap();
+    expect(stopped.aborted).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(stopped.aborted).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("ends the listening itself on the first sentence, never leaving it to the browser", () => {
+    render(<VoiceCommand />, { wrapper });
+    tap();
+    act(() => {
+      last().onresult({ results: [[{ transcript: "öffne Bossa" }]] });
+    });
+    expect(last().aborted).toHaveBeenCalled();
   });
 });
 

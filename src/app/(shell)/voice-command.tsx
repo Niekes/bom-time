@@ -22,11 +22,13 @@ const SPEECH_LANGUAGE = { de: "de-DE", "pt-BR": "pt-BR" };
 // The browser's speech recognition, as far as it is used here (TypeScript's DOM types lack it)
 type Recognition = {
   lang: string;
+  continuous: boolean;
   // onresult always brings the first alternative of the first result
   onresult: (event: { results: { 0: { 0: { transcript: string } } } }) => void;
   onerror: (event: { error: string }) => void;
   onend: () => void;
   start: () => void;
+  stop: () => void;
   abort: () => void;
   addEventListener: (
     type: string,
@@ -69,31 +71,25 @@ const logged = (Recognition: new () => Recognition, prefix: string) => {
   return made;
 };
 
-// shortcut: iOS keeps the mic after a recognition ends with a result, so the next hears nothing until one is aborted while listening; a started-and-aborted one frees it first. Drop once WebKit fixes it.
-/** Starts `next` once a started-and-aborted recognition has freed the mic, unless `next` is aborted first. */
-const startOnceFreed = (Recognition: new () => Recognition, next: Recognition, prefix: string) => {
-  let stopped = false;
-  const abort = next.abort.bind(next);
-  next.abort = () => {
-    stopped = true;
-    abort();
-  };
-  const freeing = logged(Recognition, prefix);
-  freeing.onend = () => {
-    if (!stopped) next.start();
-  };
-  freeing.start();
-  freeing.abort();
+/** Stops it, so it still hands over what was said, then aborts it: ended by us even when nothing was said, never by iOS (an abort after its end does nothing). */
+const stopThenAbort = (recognition: Recognition) => {
+  recognition.stop();
+  setTimeout(() => {
+    recognition.abort();
+  }, 1500);
 };
 
 // Whether the browser has speech recognition never changes
 const subscribeNever = () => () => undefined;
 
-/** One listening per tap, handing the sentence heard to `onHeard`; `stop` aborts it. */
+/** One listening at a time, handing the first sentence heard to `onHeard`; `stop` ends it with what was said so far. */
 const useListening = (onHeard: (heard: string) => void) => {
   const t = useTranslations();
   const locale = useLocale();
-  const [recognition, setRecognition] = useState<Recognition | null>(null);
+  const [listening, setListening] = useState(false);
+  const live = useRef<Recognition | null>(null);
+  // A stopped one still handing over its sentence
+  const ending = useRef<Recognition | null>(null);
   // The latest, so a sentence meets the entries loaded by then
   const heard = useRef(onHeard);
   useEffect(() => {
@@ -101,17 +97,22 @@ const useListening = (onHeard: (heard: string) => void) => {
   });
   useEffect(
     () => () => {
-      recognition?.abort();
+      live.current?.abort();
     },
-    [recognition],
+    [],
   );
   const listen = (Recognition: new () => Recognition) => {
+    // Never two at once: an iOS mic dies easily
+    ending.current?.abort();
     const n = String(log.length);
     note(`#${n} tap`);
-    // A fresh one per tap: iOS Safari's installed app hears nothing from a reused one
+    // A fresh one each time: iOS Safari's installed app hears nothing from a reused one
     const next = logged(Recognition, `#${n} `);
     next.lang = SPEECH_LANGUAGE[locale];
+    // shortcut: iOS leaves a dead mic behind when it ends a listening itself, so it never may: we end it, on release or the first sentence. Drop once WebKit fixes it.
+    next.continuous = true;
     next.onresult = ({ results }) => {
+      next.abort();
       note(`heard: ${results[0][0].transcript}`);
       heard.current(results[0][0].transcript);
     };
@@ -121,31 +122,62 @@ const useListening = (onHeard: (heard: string) => void) => {
         showToast(t("voice.failed"));
     };
     next.onend = () => {
-      setRecognition((current) => (current === next ? null : current));
+      if (live.current !== next) return;
+      live.current = null;
+      setListening(false);
     };
-    startOnceFreed(Recognition, next, `#${n} free `);
-    setRecognition(next);
+    live.current = next;
+    next.start();
+    setListening(true);
   };
   const stop = () => {
-    recognition?.abort();
-    // Not waiting for its end, which a stuck recognition may never send
-    setRecognition(null);
+    // Still hands over what was said; not waiting for an end a stuck recognition may never send
+    if (live.current) stopThenAbort(live.current);
+    ending.current = live.current;
+    live.current = null;
+    setListening(false);
   };
-  return { listening: recognition !== null, listen, stop };
+  return { listening, listen, stop };
 };
 
-/** The floating glass mic: listens, or stops; above the Mini Bar while something plays. */
+// A press longer than this is a hold, ending on release; a shorter one is a tap, ending on the next
+const HOLD_MS = 400;
+
+/** Copies the temporary diagnosis log, with the browser it came from. */
+const CopyLogButton = () => {
+  const t = useTranslations();
+  const copy = useCopyToClipboard();
+  return (
+    <AppButton
+      variant="ghost"
+      size="icon"
+      className="rounded-full"
+      aria-label={t("voice.copyLog")}
+      onClick={() => {
+        void copy([navigator.userAgent, ...log].join("\n")).then(() => {
+          showToast(t("voice.logCopied"));
+        });
+      }}
+    >
+      <ClipboardCopy className="size-5" />
+    </AppButton>
+  );
+};
+
+/** The floating glass mic: listens while held, or from a tap to the next; above the Mini Bar while something plays. */
 const MicButton = ({
   listening,
   raised,
-  onClick,
+  onToggle,
+  onRelease,
 }: {
   listening: boolean;
   raised: boolean;
-  onClick: () => void;
+  onToggle: () => void;
+  onRelease: () => void;
 }) => {
   const t = useTranslations();
-  const copy = useCopyToClipboard();
+  const pressedAt = useRef(0);
   return (
     <AppGlass
       raised
@@ -159,26 +191,30 @@ const MicButton = ({
       <AppButton
         variant="ghost"
         size="icon"
-        className={cn("rounded-full", listening && "animate-pulse text-primary")}
+        className={cn(
+          "touch-none rounded-full select-none [-webkit-touch-callout:none]",
+          listening && "animate-pulse text-primary",
+        )}
         aria-label={t(listening ? "voice.stop" : "voice.listen")}
         aria-pressed={listening}
-        onClick={onClick}
+        onPointerDown={(event) => {
+          // The release reaches the mic even when the finger slides off
+          event.currentTarget.setPointerCapture(event.pointerId);
+          pressedAt.current = Date.now();
+          onToggle();
+        }}
+        onPointerUp={() => {
+          if (Date.now() - pressedAt.current > HOLD_MS) onRelease();
+        }}
+        onPointerCancel={onRelease}
+        // A keyboard's click; a pointer's already toggled on its press
+        onClick={(event) => {
+          if (event.detail === 0) onToggle();
+        }}
       >
         <Mic className="size-6" />
       </AppButton>
-      <AppButton
-        variant="ghost"
-        size="icon"
-        className="rounded-full"
-        aria-label={t("voice.copyLog")}
-        onClick={() => {
-          void copy([navigator.userAgent, ...log].join("\n")).then(() => {
-            showToast(t("voice.logCopied"));
-          });
-        }}
-      >
-        <ClipboardCopy className="size-5" />
-      </AppButton>
+      <CopyLogButton />
     </AppGlass>
   );
 };
@@ -252,10 +288,11 @@ export const VoiceCommand = () => {
       <MicButton
         listening={listening}
         raised={playing !== null}
-        onClick={() => {
+        onToggle={() => {
           if (listening) stop();
           else listen(Recognition);
         }}
+        onRelease={stop}
       />
       <VoiceChoice
         choice={choice}
