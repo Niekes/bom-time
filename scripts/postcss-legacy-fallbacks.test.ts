@@ -18,6 +18,17 @@ describe("postcss-legacy-fallbacks for viewport units and alignment", () => {
       ".a{justify-content:safe center}@supports not (translate: 0){.a{justify-content:center}}",
     );
   });
+
+  it("adds physical sides behind @supports for a logical shorthand", async () => {
+    const css = await run(
+      ".a{padding-inline:var(--s) 2px;margin-block:var(--s)!important}.b{inset:1px 2px}.c{border-inline-style:solid;border-inline:1px solid}",
+    );
+    expect(css).toContain("{.a{padding-left:var(--s);padding-right:2px}}");
+    expect(css).toContain("{.a{margin-top:var(--s)!important;margin-bottom:var(--s)!important}}");
+    expect(css).toContain("{.b{top:1px;right:2px;bottom:1px;left:2px}}");
+    expect(css).toContain("{.c{border-left-style:solid;border-right-style:solid}}");
+    expect(css).not.toContain("border-left:");
+  });
 });
 
 describe("postcss-legacy-fallbacks for translate, rotate and scale", () => {

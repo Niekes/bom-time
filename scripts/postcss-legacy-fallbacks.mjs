@@ -1,5 +1,6 @@
-// Fallbacks for what Lightning CSS cannot lower for the Chromium 90 photo frame (docs/adr/0037):
-// the translate/scale/rotate properties (Chrome 104), dvh/svh/lvh (Chrome 108) and safe alignment (Chrome 115).
+// Fallbacks for what Lightning CSS cannot lower for the photo frame (docs/adr/0037, 0038): the
+// translate/scale/rotate properties (Chrome 104), dvh/svh/lvh (Chrome 108), safe alignment (Chrome 115)
+// and logical shorthands with var() (Chrome 87; Lightning CSS lowers only those without var()).
 
 const individual = ["translate", "rotate", "scale"];
 const legacy = (prop) => `--legacy-${prop}`;
@@ -18,6 +19,24 @@ const parts = (value) => {
     } else out[out.length - 1] += ch;
   }
   return out;
+};
+
+const LOGICAL = /^(margin|padding|inset|border)-(inline|block)(-(?:style|width|color))?$/;
+/** `padding-inline: a b` → `{ "padding-left": a, "padding-right": b }`; the app is left to right only. */
+const physical = (prop, value) => {
+  const v = parts(value);
+  if (prop === "inset") {
+    const [top, right = top, bottom = top, left = right] = v;
+    return { top, right, bottom, left };
+  }
+  const m = LOGICAL.exec(prop);
+  // `border-inline` itself is one border for both sides, not two values
+  if (!m || (m[1] === "border") !== Boolean(m[3])) return undefined;
+  const [a, b = a] = v;
+  const name = (side) => (m[1] === "inset" ? side : `${m[1]}-${side}${m[3] ?? ""}`);
+  return m[2] === "inline"
+    ? { [name("left")]: a, [name("right")]: b }
+    : { [name("top")]: a, [name("bottom")]: b };
 };
 
 const identity = { translate: "translate(0)", rotate: "rotate(0)", scale: "scale(1)" };
@@ -72,27 +91,40 @@ const usesIndividual = (node) => {
   return found;
 };
 
+/** A copy of the rule with only `nodes`, behind @supports, as Lightning CSS merges a plain line
+ * written before the modern one away. */
+const fallback = (rule, nodes, postcss) =>
+  rule.after(
+    postcss.atRule({
+      name: "supports",
+      params: UNSUPPORTED,
+      nodes: [rule.clone({ nodes: [] }).append(nodes)],
+    }),
+  );
+
+/** The fallbacks one declaration needs: a vh twin, a plain alignment, physical sides. */
+const declFallbacks = (d, postcss) => {
+  // A vh twin before each dynamic viewport unit: an older browser drops the line it cannot read
+  if (/\d[dsl]v[hw]\b/.test(d.value))
+    d.cloneBefore({ value: d.value.replace(/(\d)[dsl]v([hw])\b/g, "$1v$2") });
+  if (d.parent.type !== "rule") return;
+  // `safe center` (Chrome 115) becomes a plain `center`, which differs only on overflow
+  if (/^(un)?safe\s/.test(d.value))
+    fallback(d.parent, [d.clone({ value: d.value.replace(/^(un)?safe\s+/, "") })], postcss);
+  const sides = physical(d.prop, d.value);
+  if (sides)
+    fallback(
+      d.parent,
+      Object.entries(sides).map(([prop, value]) => d.clone({ prop, value })),
+      postcss,
+    );
+};
+
 /** @type {import("postcss").PluginCreator<void>} */
 const plugin = () => ({
   postcssPlugin: "postcss-legacy-fallbacks",
   Once(root, { postcss }) {
-    root.walkDecls((d) => {
-      // A vh twin before each dynamic viewport unit: an older browser drops the line it cannot read
-      if (/\d[dsl]v[hw]\b/.test(d.value))
-        d.cloneBefore({ value: d.value.replace(/(\d)[dsl]v([hw])\b/g, "$1v$2") });
-      // `safe center` (Chrome 115) becomes a plain `center`, which differs only on overflow. Behind
-      // @supports, as Lightning CSS merges a plain line written before it away
-      if (/^(un)?safe\s/.test(d.value) && d.parent.type === "rule") {
-        const plain = d.clone({ value: d.value.replace(/^(un)?safe\s+/, "") });
-        d.parent.after(
-          postcss.atRule({
-            name: "supports",
-            params: UNSUPPORTED,
-            nodes: [d.parent.clone({ nodes: [plain] })],
-          }),
-        );
-      }
-    });
+    root.walkDecls((d) => declFallbacks(d, postcss));
     if (!usesIndividual(root)) return;
 
     const keyframes = [];

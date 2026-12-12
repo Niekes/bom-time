@@ -30,12 +30,15 @@ describe("RootLayout", () => {
     const html = (await RootLayout({ children: "page" })) as ReactElement<{
       lang: string;
       className: string;
-      children: Wrapper;
+      children: [Wrapper, Wrapper];
     }>;
 
     expect(html.props.lang).toBe("pt-BR");
     expect(html.props.className).toBe("geist-sans geist-mono");
-    const root = html.props.children.props.children as Wrapper;
+    const [head, body] = html.props.children;
+    // The photo frame has no globalThis, which every chunk reads as it loads (docs/adr/0038)
+    expect(JSON.stringify(head.props.children)).toContain("window.globalThis=window");
+    const root = body.props.children as Wrapper;
     expect(root.type).toBe(AppRoot);
     const intl = root.props.children as Wrapper;
     const [providers, updateBar] = intl.props.children as unknown as Wrapper[];

@@ -42,10 +42,17 @@ export const generateViewport = async (): Promise<Viewport> => ({
   viewportFit: "cover",
 });
 
+// Every chunk reads globalThis (Chrome 71) as it loads; the photo frame has none (docs/adr/0038)
+const GLOBAL_THIS = "window.globalThis||(window.globalThis=window)";
+
 // The build ID is read here, on the server: set by `pnpm build`, never a secret (docs/adr/0008).
 // The provider inherits the locale and messages from src/lib/i18n/request.ts
 const RootLayout = async ({ children }: { children: ReactNode }) => (
   <html lang={await getLocale()} className={`${geistSans.variable} ${geistMono.variable}`}>
+    <head>
+      {/* Inline in the head, so it runs before the async chunks arrive */}
+      <script>{GLOBAL_THIS}</script>
+    </head>
     {/* With viewport-fit=cover iOS draws the page under the status bar; Konsta keeps it clear */}
     <body className="flex min-h-dvh flex-col antialiased">
       <AppRoot>

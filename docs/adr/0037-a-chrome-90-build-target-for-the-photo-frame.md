@@ -1,6 +1,6 @@
 # 0037 — A Chrome 90 build target for the photo frame, not fixes per class
 
-- Status: accepted
+- Status: accepted, target lowered to Chrome 61 by [ADR 0038](0038-an-es2019-chrome-61-target-and-globalthis-for-the-photo-frame.md)
 - Date: 2026-12-12
 
 ## Context
