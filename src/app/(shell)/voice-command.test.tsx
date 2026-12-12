@@ -11,46 +11,26 @@ import { IntlWrapper } from "@/lib/i18n/test-intl";
 import { stubDialog } from "@/lib/test-dialog";
 import { showToast } from "@/lib/toast";
 
-// annyang as a fake: `say` hands a sentence to the "result" callbacks
-const { speech, play, push, state } = vi.hoisted(() => {
-  const callbacks = new Map<string, ((...args: unknown[]) => void)[]>();
-  return {
-    // The Library as loaded, or not yet, and what is Playing
-    state: { loaded: true },
-    play: vi.fn<(...args: unknown[]) => Promise<never>>(() => new Promise<never>(() => undefined)),
-    push: vi.fn<(href: string) => void>(),
-    speech: {
-      callbacks,
-      supported: true,
-      start: vi.fn<(options: object) => void>(),
-      abort: vi.fn<() => void>(),
-      fire: (type: string, ...args: unknown[]) => {
-        for (const callback of callbacks.get(type) ?? []) callback(...args);
-      },
-      setLanguage: vi.fn<(language: string) => void>(),
-      say: (sentence: string) => {
-        for (const callback of callbacks.get("result") ?? []) callback([sentence]);
-      },
-    },
-  };
-});
-vi.mock("annyang", () => ({
-  default: {
-    isSpeechRecognitionSupported: () => speech.supported,
-    setLanguage: speech.setLanguage,
-    start: speech.start,
-    abort: speech.abort,
-    addCallback: (type: string, callback: (...args: unknown[]) => void) => {
-      speech.callbacks.set(type, [...(speech.callbacks.get(type) ?? []), callback]);
-      return () => {
-        speech.callbacks.set(
-          type,
-          (speech.callbacks.get(type) ?? []).filter((other) => other !== callback),
-        );
-      };
-    },
-  },
+// The browser's speech recognition as a fake: each tap makes one, `say` hands it a sentence
+const { speech, play, push, state } = vi.hoisted(() => ({
+  // The Library as loaded, or not yet, and what is Playing
+  state: { loaded: true },
+  play: vi.fn<(...args: unknown[]) => Promise<never>>(() => new Promise<never>(() => undefined)),
+  push: vi.fn<(href: string) => void>(),
+  speech: { made: [] as FakeRecognition[] },
 }));
+class FakeRecognition {
+  lang = "";
+  onresult = vi.fn<(event: { results: { transcript: string }[][] }) => void>();
+  onerror = vi.fn<(event: { error: string }) => void>();
+  onend = vi.fn<() => void>();
+  start = vi.fn<() => void>();
+  // Never ends on its own, like a stuck one
+  abort = vi.fn<() => void>();
+  constructor() {
+    speech.made.push(this);
+  }
+}
 vi.mock("@/lib/toast", () => ({ showToast: vi.fn<(text: string) => void>() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 // The real Playing, without its player: a Song played asks for what it needs to play
@@ -84,9 +64,20 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     </IntlWrapper>
   </QueryClientProvider>
 );
+const tap = () => {
+  fireEvent.click(screen.getByRole("button", { name: /Sprachbefehl|Zuhören beenden/ }));
+};
+const last = () => {
+  const made = speech.made.at(-1);
+  if (!made) throw new Error("no tap yet");
+  return made;
+};
+/** A tap, a sentence heard, and the end, as the browser does it */
 const say = (sentence: string) => {
+  tap();
   act(() => {
-    speech.say(sentence);
+    last().onresult({ results: [[{ transcript: sentence }]] });
+    last().onend();
   });
 };
 
@@ -95,20 +86,22 @@ beforeEach(() => {
   fetchMock.mockImplementation(() =>
     Promise.resolve(Response.json([{ slug: "granola", title: "Granola" }])),
   );
-  speech.callbacks.clear();
-  speech.supported = true;
+  speech.made = [];
+  vi.stubGlobal("webkitSpeechRecognition", FakeRecognition);
   vi.clearAllMocks();
   stubDialog();
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
 });
 
 describe("VoiceCommand", () => {
-  it("listens in the user's Language on a tap", () => {
+  it("listens in the user's Language with a fresh recognition on every tap", () => {
     render(<VoiceCommand />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: "Sprachbefehl" }));
+    say("öffne Bossa");
+    tap();
 
-    expect(speech.setLanguage).toHaveBeenCalledWith("de-DE");
-    expect(speech.start).toHaveBeenCalled();
+    expect(speech.made).toHaveLength(2);
+    expect(last().lang).toBe("de-DE");
+    expect(last().start).toHaveBeenCalled();
   });
 
   it("opens a sure match despite a typo", async () => {
@@ -134,19 +127,27 @@ describe("VoiceCommand", () => {
 describe("VoiceCommand's mic", () => {
   it("shows it listens, stops on a second tap, and says when the mic fails", () => {
     render(<VoiceCommand />, { wrapper });
-    act(() => {
-      speech.fire("start");
-    });
+    tap();
     fireEvent.click(screen.getByRole("button", { name: "Zuhören beenden", pressed: true }));
-    expect(speech.abort).toHaveBeenCalled();
-    expect(speech.start).not.toHaveBeenCalled();
+    expect(last().abort).toHaveBeenCalled();
+    expect(speech.made).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Sprachbefehl", pressed: false })).toBeDefined();
+
+    // A late end of the stopped one leaves the next listening
+    const stopped = last();
+    tap();
+    act(() => {
+      stopped.onend();
+    });
+    expect(screen.getByRole("button", { name: "Zuhören beenden" })).toBeDefined();
 
     act(() => {
-      speech.fire("end");
-      speech.fire("error");
-      speech.fire("errorPermissionDenied");
+      last().onerror({ error: "no-speech" });
     });
-    expect(screen.getByRole("button", { name: "Sprachbefehl", pressed: false })).toBeDefined();
+    expect(showToast).not.toHaveBeenCalled();
+    act(() => {
+      last().onerror({ error: "not-allowed" });
+    });
     expect(showToast).toHaveBeenCalledWith("Das Mikrofon geht gerade nicht.");
   });
 
@@ -154,10 +155,11 @@ describe("VoiceCommand's mic", () => {
     state.loaded = false;
     const { unmount } = render(<VoiceCommand />, { wrapper });
     say("spiel Menos é Mais");
-
     expect(play).not.toHaveBeenCalled();
+
+    tap();
     unmount();
-    expect(speech.callbacks.get("result")).toEqual([]);
+    expect(last().abort).toHaveBeenCalled();
   });
 
   it("plays a Song", () => {
@@ -202,12 +204,12 @@ describe("VoiceCommand's Choice", () => {
   });
 
   it("is hidden where the browser cannot listen, and Offline", () => {
-    speech.supported = false;
+    vi.stubGlobal("webkitSpeechRecognition", undefined);
     const { unmount } = render(<VoiceCommand />, { wrapper });
     expect(screen.queryByRole("button", { name: "Sprachbefehl" })).toBeNull();
     unmount();
 
-    speech.supported = true;
+    vi.stubGlobal("webkitSpeechRecognition", FakeRecognition);
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     render(<VoiceCommand />, { wrapper });
     expect(screen.queryByRole("button", { name: "Sprachbefehl" })).toBeNull();

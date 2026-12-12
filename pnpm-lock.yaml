@@ -251,9 +251,6 @@ importers:
       ahooks:
         specifier: ^3.11.0
         version: 3.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      annyang:
-        specifier: ^3.1.1
-        version: 3.1.1
       better-auth:
         specifier: ^1.7.29
         version: 1.7.29(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.1.1))(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
@@ -3409,10 +3406,6 @@ packages:
 
   anafanafo@2.0.0:
     resolution: {integrity: sha512-Nlfq7NC4AOkTJerWRIZcOAiMNtIDVIGWGvQ98O7Jl6Kr2Dk0dX5u4MqN778kSRTy5KRqchpLdF2RtLFEz9FVkQ==}
-
-  annyang@3.1.1:
-    resolution: {integrity: sha512-+VQNA3ZHfWumHTJDYb2cu1Nl2SFPgs+wIXHNYnPsvJtAkdDsF4A0qpn6f5HJA1A7Vls+KDrQI5TmymHBT1gWWw==}
-    engines: {node: '>=18'}
 
   ansi-colors@4.1.3:
     resolution: {integrity: sha512-/6w/C21Pm1A7aZitlI5Ni/2J6FFQN8i1Cvz3kHABAAbw93v/NlvKdVOqz7CCWz/3iv/JplRSEEZ83XION15ovw==}
@@ -8350,8 +8343,6 @@ snapshots:
   anafanafo@2.0.0:
     dependencies:
       char-width-table-consumer: 1.0.0
-
-  annyang@3.1.1: {}
 
   ansi-colors@4.1.3: {}
 
