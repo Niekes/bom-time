@@ -233,6 +233,8 @@ export const pt: Messages = {
     none: "Nada encontrado para “{heard}”",
     choose: "“{heard}” – qual você quer?",
     failed: "O microfone não está funcionando agora.",
+    copyLog: "Copiar registro de voz",
+    logCopied: "Registro de voz copiado",
   },
   update: { apply: "Atualizar" },
 };

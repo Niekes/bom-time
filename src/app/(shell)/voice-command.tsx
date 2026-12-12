@@ -2,7 +2,7 @@
 
 import { useNetwork } from "ahooks";
 import { cn } from "cn";
-import { Mic } from "lucide-react";
+import { ClipboardCopy, Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -13,6 +13,7 @@ import { AppButton } from "@/components/app-button";
 import { AppGlass } from "@/components/app-glass";
 import { usePlaying } from "@/features/music/hooks/use-playing";
 import { usePlayingVideo } from "@/features/music/hooks/use-playing-video";
+import { useCopyToClipboard } from "@/lib/hooks/use-copy-to-clipboard";
 import { showToast } from "@/lib/toast";
 import { matchVoiceCommand, parseVoiceCommand } from "@/lib/voice-command";
 
@@ -27,6 +28,10 @@ type Recognition = {
   onend: () => void;
   start: () => void;
   abort: () => void;
+  addEventListener: (
+    type: string,
+    listener: (event: Partial<Event & { error: string }>) => void,
+  ) => void;
 };
 type Speech = {
   SpeechRecognition?: new () => Recognition;
@@ -34,6 +39,25 @@ type Speech = {
 };
 const speechRecognition = () =>
   (globalThis as Speech).SpeechRecognition ?? (globalThis as Speech).webkitSpeechRecognition;
+
+// shortcut: a temporary diagnosis log of every recognition event, copied from the app; remove once the iPhone hears more than once
+const log: string[] = [];
+const note = (line: string) => {
+  log.push(`${new Date().toISOString().slice(11, 23)} ${line}`);
+};
+const EVENTS = [
+  "start",
+  "audiostart",
+  "soundstart",
+  "speechstart",
+  "speechend",
+  "soundend",
+  "audioend",
+  "result",
+  "nomatch",
+  "error",
+  "end",
+];
 
 // Whether the browser has speech recognition never changes
 const subscribeNever = () => () => undefined;
@@ -57,8 +81,15 @@ const useListening = (onHeard: (heard: string) => void) => {
   const listen = (Recognition: new () => Recognition) => {
     // A fresh one per tap: iOS Safari's installed app hears nothing from a reused one
     const next = new Recognition();
+    const n = String(log.length);
+    note(`#${n} tap`);
+    for (const type of EVENTS)
+      next.addEventListener(type, (event) => {
+        note(`#${n} ${type} ${event.error ?? ""}`);
+      });
     next.lang = SPEECH_LANGUAGE[locale];
     next.onresult = ({ results }) => {
+      note(`heard: ${results[0][0].transcript}`);
       heard.current(results[0][0].transcript);
     };
     // Only what the user can act on: Stop's abort and silence end quietly
@@ -91,11 +122,12 @@ const MicButton = ({
   onClick: () => void;
 }) => {
   const t = useTranslations();
+  const copy = useCopyToClipboard();
   return (
     <AppGlass
       raised
       className={cn(
-        "fixed left-1/2 z-20 -translate-x-1/2 rounded-full",
+        "fixed left-1/2 z-20 flex -translate-x-1/2 rounded-full",
         raised
           ? "bottom-[calc(var(--tabbar-space)+4.5rem)]"
           : "bottom-[calc(var(--tabbar-space)+0.5rem)]",
@@ -110,6 +142,19 @@ const MicButton = ({
         onClick={onClick}
       >
         <Mic className="size-6" />
+      </AppButton>
+      <AppButton
+        variant="ghost"
+        size="icon"
+        className="rounded-full"
+        aria-label={t("voice.copyLog")}
+        onClick={() => {
+          void copy([navigator.userAgent, ...log].join("\n")).then(() => {
+            showToast(t("voice.logCopied"));
+          });
+        }}
+      >
+        <ClipboardCopy className="size-5" />
       </AppButton>
     </AppGlass>
   );

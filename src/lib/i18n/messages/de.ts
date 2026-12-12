@@ -235,6 +235,8 @@ export const de = {
     none: "Nichts gefunden für „{heard}“",
     choose: "„{heard}“ – was meinst du?",
     failed: "Das Mikrofon geht gerade nicht.",
+    copyLog: "Sprachprotokoll kopieren",
+    logCopied: "Sprachprotokoll kopiert",
   },
   update: { apply: "Aktualisieren" },
 };
