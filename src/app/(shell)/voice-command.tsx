@@ -59,6 +59,33 @@ const EVENTS = [
   "end",
 ];
 
+/** A recognition whose every event goes to the log, each line starting with `prefix` */
+const logged = (Recognition: new () => Recognition, prefix: string) => {
+  const made = new Recognition();
+  for (const type of EVENTS)
+    made.addEventListener(type, (event) => {
+      note(`${prefix}${type} ${event.error ?? ""}`);
+    });
+  return made;
+};
+
+// shortcut: iOS keeps the mic after a recognition ends with a result, so the next hears nothing until one is aborted while listening; a started-and-aborted one frees it first. Drop once WebKit fixes it.
+/** Starts `next` once a started-and-aborted recognition has freed the mic, unless `next` is aborted first. */
+const startOnceFreed = (Recognition: new () => Recognition, next: Recognition, prefix: string) => {
+  let stopped = false;
+  const abort = next.abort.bind(next);
+  next.abort = () => {
+    stopped = true;
+    abort();
+  };
+  const freeing = logged(Recognition, prefix);
+  freeing.onend = () => {
+    if (!stopped) next.start();
+  };
+  freeing.start();
+  freeing.abort();
+};
+
 // Whether the browser has speech recognition never changes
 const subscribeNever = () => () => undefined;
 
@@ -79,14 +106,10 @@ const useListening = (onHeard: (heard: string) => void) => {
     [recognition],
   );
   const listen = (Recognition: new () => Recognition) => {
-    // A fresh one per tap: iOS Safari's installed app hears nothing from a reused one
-    const next = new Recognition();
     const n = String(log.length);
     note(`#${n} tap`);
-    for (const type of EVENTS)
-      next.addEventListener(type, (event) => {
-        note(`#${n} ${type} ${event.error ?? ""}`);
-      });
+    // A fresh one per tap: iOS Safari's installed app hears nothing from a reused one
+    const next = logged(Recognition, `#${n} `);
     next.lang = SPEECH_LANGUAGE[locale];
     next.onresult = ({ results }) => {
       note(`heard: ${results[0][0].transcript}`);
@@ -100,7 +123,7 @@ const useListening = (onHeard: (heard: string) => void) => {
     next.onend = () => {
       setRecognition((current) => (current === next ? null : current));
     };
-    next.start();
+    startOnceFreed(Recognition, next, `#${n} free `);
     setRecognition(next);
   };
   const stop = () => {

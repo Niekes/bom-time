@@ -30,7 +30,10 @@ class FakeRecognition {
   };
   start = vi.fn<() => void>();
   // Never ends on its own, like a stuck one
-  abort = vi.fn<() => void>();
+  aborted = vi.fn<() => void>();
+  abort = () => {
+    this.aborted();
+  };
   constructor() {
     speech.made.push(this);
   }
@@ -68,11 +71,21 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     </IntlWrapper>
   </QueryClientProvider>
 );
-const tap = () => {
+const click = () => {
   fireEvent.click(screen.getByRole("button", { name: /Sprachbefehl|Zuhören beenden/ }));
 };
+/** A tap, and the end of the recognition it frees the mic with */
+const tap = () => {
+  const before = speech.made.length;
+  click();
+  if (speech.made.length > before)
+    act(() => {
+      speech.made.at(-1)?.onend();
+    });
+};
+// The one listening: each tap makes it, then the one freeing the mic
 const last = () => {
-  const made = speech.made.at(-1);
+  const made = speech.made.at(-2);
   if (!made) throw new Error("no tap yet");
   return made;
 };
@@ -103,7 +116,8 @@ describe("VoiceCommand", () => {
     say("öffne Bossa");
     tap();
 
-    expect(speech.made).toHaveLength(2);
+    expect(speech.made).toHaveLength(4);
+    expect(speech.made[3]?.aborted).toHaveBeenCalled();
     expect(last().lang).toBe("de-DE");
     expect(last().start).toHaveBeenCalled();
   });
@@ -133,8 +147,8 @@ describe("VoiceCommand's mic", () => {
     render(<VoiceCommand />, { wrapper });
     tap();
     fireEvent.click(screen.getByRole("button", { name: "Zuhören beenden", pressed: true }));
-    expect(last().abort).toHaveBeenCalled();
-    expect(speech.made).toHaveLength(1);
+    expect(last().aborted).toHaveBeenCalled();
+    expect(speech.made).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Sprachbefehl", pressed: false })).toBeDefined();
 
     // A late end of the stopped one leaves the next listening
@@ -163,7 +177,7 @@ describe("VoiceCommand's mic", () => {
 
     tap();
     unmount();
-    expect(last().abort).toHaveBeenCalled();
+    expect(last().aborted).toHaveBeenCalled();
   });
 
   it("plays a Song", () => {
@@ -175,6 +189,22 @@ describe("VoiceCommand's mic", () => {
     expect(screen.getByRole("button", { name: "Sprachbefehl" }).parentElement?.className).toContain(
       "4.5rem",
     );
+  });
+});
+
+describe("VoiceCommand's freeing of the mic", () => {
+  it("listens only once the mic is freed, and not at all when stopped before", () => {
+    render(<VoiceCommand />, { wrapper });
+    click();
+    expect(last().start).not.toHaveBeenCalled();
+    click();
+    act(() => {
+      speech.made[1]?.onend();
+    });
+    expect(last().start).not.toHaveBeenCalled();
+
+    tap();
+    expect(last().start).toHaveBeenCalled();
   });
 });
 
