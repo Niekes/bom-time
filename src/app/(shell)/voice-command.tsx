@@ -1,12 +1,11 @@
 "use client";
 
 import { useNetwork } from "ahooks";
-import annyang from "annyang";
 import { cn } from "cn";
 import { Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { type Entry, useVoiceEntries } from "@/app/(shell)/voice-entries";
 import { AppActions } from "@/components/app-actions";
@@ -19,45 +18,79 @@ import { matchVoiceCommand, parseVoiceCommand } from "@/lib/voice-command";
 
 const SPEECH_LANGUAGE = { de: "de-DE", "pt-BR": "pt-BR" };
 
+// The browser's speech recognition, as far as it is used here (TypeScript's DOM types lack it)
+type Recognition = {
+  lang: string;
+  // onresult always brings the first alternative of the first result
+  onresult: (event: { results: { 0: { 0: { transcript: string } } } }) => void;
+  onerror: (event: { error: string }) => void;
+  onend: () => void;
+  start: () => void;
+  abort: () => void;
+};
+type Speech = {
+  SpeechRecognition?: new () => Recognition;
+  webkitSpeechRecognition?: new () => Recognition;
+};
+const speechRecognition = () =>
+  (globalThis as Speech).SpeechRecognition ?? (globalThis as Speech).webkitSpeechRecognition;
+
 // Whether the browser has speech recognition never changes
 const subscribeNever = () => () => undefined;
 
-/** Whether annyang listens, handing each sentence it hears to `onHeard`, one per tap. */
+/** One listening per tap, handing the sentence heard to `onHeard`; `stop` aborts it. */
 const useListening = (onHeard: (heard: string) => void) => {
   const t = useTranslations();
-  const [listening, setListening] = useState(false);
-  // Re-subscribed each render, so a sentence meets the entries loaded by then
+  const locale = useLocale();
+  const [recognition, setRecognition] = useState<Recognition | null>(null);
+  // The latest, so a sentence meets the entries loaded by then
+  const heard = useRef(onHeard);
   useEffect(() => {
-    const offs = [
-      annyang.addCallback("start", () => {
-        setListening(true);
-      }),
-      annyang.addCallback("end", () => {
-        setListening(false);
-      }),
-      // Only what the user can act on: Stop's abort and silence end quietly
-      ...(["errorNetwork", "errorPermissionBlocked", "errorPermissionDenied"] as const).map(
-        (type) =>
-          annyang.addCallback(type, () => {
-            showToast(t("voice.failed"));
-          }),
-      ),
-      annyang.addCallback("result", ([heard = ""]) => {
-        annyang.abort();
-        onHeard(heard);
-      }),
-    ];
-    return () => {
-      for (const off of offs) off();
-    };
+    heard.current = onHeard;
   });
-  return listening;
+  useEffect(
+    () => () => {
+      recognition?.abort();
+    },
+    [recognition],
+  );
+  const listen = (Recognition: new () => Recognition) => {
+    // A fresh one per tap: iOS Safari's installed app hears nothing from a reused one
+    const next = new Recognition();
+    next.lang = SPEECH_LANGUAGE[locale];
+    next.onresult = ({ results }) => {
+      heard.current(results[0][0].transcript);
+    };
+    // Only what the user can act on: Stop's abort and silence end quietly
+    next.onerror = ({ error }) => {
+      if (["network", "not-allowed", "service-not-allowed"].includes(error))
+        showToast(t("voice.failed"));
+    };
+    next.onend = () => {
+      setRecognition((current) => (current === next ? null : current));
+    };
+    next.start();
+    setRecognition(next);
+  };
+  const stop = () => {
+    recognition?.abort();
+    // Not waiting for its end, which a stuck recognition may never send
+    setRecognition(null);
+  };
+  return { listening: recognition !== null, listen, stop };
 };
 
-/** The floating glass mic: listens in the user's Language, or stops; above the Mini Bar while something plays. */
-const MicButton = ({ listening, raised }: { listening: boolean; raised: boolean }) => {
+/** The floating glass mic: listens, or stops; above the Mini Bar while something plays. */
+const MicButton = ({
+  listening,
+  raised,
+  onClick,
+}: {
+  listening: boolean;
+  raised: boolean;
+  onClick: () => void;
+}) => {
   const t = useTranslations();
-  const locale = useLocale();
   return (
     <AppGlass
       raised
@@ -74,14 +107,7 @@ const MicButton = ({ listening, raised }: { listening: boolean; raised: boolean 
         className={cn("rounded-full", listening && "animate-pulse text-primary")}
         aria-label={t(listening ? "voice.stop" : "voice.listen")}
         aria-pressed={listening}
-        onClick={() => {
-          if (listening) {
-            annyang.abort();
-            return;
-          }
-          annyang.setLanguage(SPEECH_LANGUAGE[locale]);
-          annyang.start({ autoRestart: false, continuous: false });
-        }}
+        onClick={onClick}
       >
         <Mic className="size-6" />
       </AppButton>
@@ -138,7 +164,7 @@ export const VoiceCommand = () => {
     if (entry.videoId) play(entry.videoId, null);
     else router.push(entry.href);
   };
-  const listening = useListening((heard) => {
+  const { listening, listen, stop } = useListening((heard) => {
     // shortcut: "play" and "open" act alike (a Song plays, the rest opens); a Saved Playlist only opens, play it from its page until a Voice Command can start one
     const { words } = parseVoiceCommand(heard, locale);
     const { hits, sure } = matchVoiceCommand(entries, words);
@@ -147,16 +173,19 @@ export const VoiceCommand = () => {
     else if (sure) act(first);
     else setChoice({ heard, hits });
   });
-  const supported = useSyncExternalStore(
-    subscribeNever,
-    annyang.isSpeechRecognitionSupported,
-    () => false,
-  );
+  const Recognition = useSyncExternalStore(subscribeNever, speechRecognition, () => undefined);
 
-  if (!supported || !online) return null;
+  if (!Recognition || !online) return null;
   return (
     <>
-      <MicButton listening={listening} raised={playing !== null} />
+      <MicButton
+        listening={listening}
+        raised={playing !== null}
+        onClick={() => {
+          if (listening) stop();
+          else listen(Recognition);
+        }}
+      />
       <VoiceChoice
         choice={choice}
         onClose={() => {

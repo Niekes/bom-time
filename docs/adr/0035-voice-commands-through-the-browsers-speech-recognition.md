@@ -1,4 +1,4 @@
-# 0035 — Voice Commands through the browser's speech recognition, with annyang
+# 0035 — Voice Commands through the browser's speech recognition
 
 - Status: proposed (accepted once the iPhone prototype works in the installed app)
 - Date: 2026-12-11
@@ -17,9 +17,12 @@ lucid-search were removed shortly before ([0034](0034-the-search-scores-in-the-c
 
 ## Decision
 
-- Speech becomes text through the browser's own speech recognition, driven by
-  annyang, in the user's **Language** (de-DE or pt-BR).
-- annyang's phrase patterns decide the action, one small list per
+- Speech becomes text through the browser's own speech recognition
+  (`webkitSpeechRecognition`), in the user's **Language** (de-DE or pt-BR),
+  with a fresh recognition on every tap: the installed app on the iPhone heard
+  nothing from a reused one after the first Voice Command. annyang, the first
+  driver, reuses one and was dropped for that.
+- Phrase patterns decide the action, one small list per
   **Language**: open (öffne, zeig, geh zu / abre, abrir, mostra) or play
   (spiel / bota, toca, coloca). A sentence that fits no pattern counts as open,
   with the whole sentence as the term.
@@ -35,8 +38,6 @@ lucid-search were removed shortly before ([0034](0034-the-search-scores-in-the-c
 
 - No download, key or cost, but the audio goes to Apple's (or Google's)
   speech service, and nothing works **Offline**.
-- annyang has had no release in years; it is a thin wrapper and can be
-  replaced by `webkitSpeechRecognition` directly if it breaks.
 - Loose phrasing ("mach was Entspanntes an") is not understood; only the
   listed verbs and a title.
 
