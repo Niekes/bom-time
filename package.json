@@ -79,6 +79,12 @@
     "typescript-api": "catalog:",
     "vite-plus": "catalog:"
   },
+  "browserslist": [
+    "chrome >= 90",
+    "edge >= 111",
+    "firefox >= 111",
+    "safari >= 16.4"
+  ],
   "engines": {
     "node": ">=26"
   },
