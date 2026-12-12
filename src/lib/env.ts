@@ -20,6 +20,10 @@ const envSchema = z.object({
   // OpenWeather's key for both users' Weather (ADR 0031). Without it, Home has no Weather;
   // production's compose passes it empty when unset.
   WEATHER_API_KEY: z.string().optional(),
+  // Email Sign-in's mail server as one URL (smtps://user:password@host:465) and its sender
+  // (ADR 0035). Without it, development prints the code in the terminal; production fails to send.
+  SMTP_URL: z.url().or(z.literal("")).optional(),
+  MAIL_FROM: z.string().optional(),
   // Sign-up is closed unless this is "true" (ADR 0007)
   SIGNUP_ENABLED: z.stringbool().default(false),
 });

@@ -13,15 +13,22 @@ the admin, every later one is a member.
 _Avoid_: account (that is a sign-in method of a user), customer, member (for users in general)
 
 **Sign-up**:
-Becoming a **User** by giving a name and an email and creating a first
-**Passkey**. Only possible while the owner has opened sign-up; closed by default.
+Becoming a **User** by giving a name and an email on the household's own
+domain and creating a first **Passkey**. Only possible while the owner has
+opened sign-up; closed by default.
 _Avoid_: registration, invite, onboarding
 
 **Passkey**:
-The only way a **User** proves who they are. A **User** can hold several (one
-per device or password manager) and always keeps at least one; losing all of
-them locks the **User** out.
+The usual way a **User** proves who they are. A **User** can hold several (one
+per device or password manager) and always keeps at least one. A device that
+cannot hold one, or a **User** who lost all of them, uses **Email Sign-in**.
 _Avoid_: password, credential, login
+
+**Email Sign-in**:
+The second way a **User** proves who they are: a one-time code, valid for a few
+minutes, sent to their email on the household's own domain. It only signs in
+an existing **User**, never makes a new one.
+_Avoid_: magic link, OTP, password, login code
 
 **Language**:
 The language a user sees the app in: German or Brazilian Portuguese. Each user
