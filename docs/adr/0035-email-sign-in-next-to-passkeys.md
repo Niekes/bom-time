@@ -46,6 +46,10 @@ passkey locked out, with no way back in.
 
 - Whoever reads a user's mailbox can sign in as that user: the mailbox is now
   as strong as the passkeys.
+- A user's first Email Sign-in proves their address: Better Auth then ends all
+  their other sessions, once, and marks the email verified (sign-up never
+  verifies it). Passkeys stay; the frame's first sign-in signs the member out
+  on her phone, and her passkey signs her back in.
 - A user who lost every passkey signs in by email and adds a new one; the
   admin reset from 0007 is no longer needed.
 - The frame's Firefox gets no more security updates; it opens Bom Time only.
