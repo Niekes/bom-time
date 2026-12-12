@@ -31,18 +31,27 @@ export const refuseForeignEmail = createAuthMiddleware((ctx) => {
   return Promise.resolve();
 });
 
-const mailer = env.SMTP_URL ? createTransport(env.SMTP_URL) : null;
+const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASSWORD: pass, MAIL_FROM: from } = env;
+// Port 465, encrypted from the first byte, as Hostinger offers it
+const mailer =
+  host && user && pass && from
+    ? createTransport({ host, port: 465, secure: true, auth: { user, pass } })
+    : null;
+// A missing mail setting turns off Email Sign-in only, never the whole app
+if (!mailer && process.env.NODE_ENV === "production") {
+  console.warn("Email Sign-in is off: set SMTP_HOST, SMTP_USER, SMTP_PASSWORD and MAIL_FROM");
+}
 
 /** One mail in both languages: the code arrives before anyone is signed in. */
 export const sendSignInCode = async ({ email, otp }: { email: string; otp: string }) => {
   if (!mailer) {
-    if (process.env.NODE_ENV === "production") throw new Error("SMTP_URL is not set");
+    if (process.env.NODE_ENV === "production") throw new Error("Email Sign-in has no mail server");
     // Development without a mail server: the code shows in the terminal
     console.info(`Sign-in code for ${email}: ${otp}`);
     return;
   }
   await mailer.sendMail({
-    from: env.MAIL_FROM,
+    from,
     to: email,
     subject: `${de.signIn.mailSubject} · ${pt.signIn.mailSubject}`,
     text: `${de.signIn.mailText} ${otp}\n\n${pt.signIn.mailText} ${otp}\n`,

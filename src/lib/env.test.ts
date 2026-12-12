@@ -40,12 +40,6 @@ describe("env", () => {
     ).rejects.toThrow("BETTER_AUTH_SECRET");
   });
 
-  it("refuses to start production with a mail server but no sender", async () => {
-    await expect(
-      loadEnv({ ...VALID, SMTP_URL: "smtps://u:p@smtp.example.com:465", NODE_ENV: "production" }),
-    ).rejects.toThrow("MAIL_FROM");
-  });
-
   it("falls back to the raw environment, silently, during next build", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const env = await loadEnv({
