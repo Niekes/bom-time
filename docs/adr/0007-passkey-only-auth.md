@@ -1,6 +1,6 @@
 # 0007 — Passkey-only auth, sign-up behind a switch
 
-- Status: accepted
+- Status: accepted, partly superseded by [0035](0035-email-sign-in-next-to-passkeys.md) (passkeys as the only sign-in)
 - Date: 2026-12-05
 
 ## Context
