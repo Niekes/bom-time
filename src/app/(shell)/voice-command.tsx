@@ -22,13 +22,11 @@ const SPEECH_LANGUAGE = { de: "de-DE", "pt-BR": "pt-BR" };
 // The browser's speech recognition, as far as it is used here (TypeScript's DOM types lack it)
 type Recognition = {
   lang: string;
-  continuous: boolean;
   // onresult always brings the first alternative of the first result
   onresult: (event: { results: { 0: { 0: { transcript: string } } } }) => void;
   onerror: (event: { error: string }) => void;
   onend: () => void;
   start: () => void;
-  stop: () => void;
   abort: () => void;
   addEventListener: (
     type: string,
@@ -71,25 +69,15 @@ const logged = (Recognition: new () => Recognition, prefix: string) => {
   return made;
 };
 
-/** Stops it, so it still hands over what was said, then aborts it: ended by us even when nothing was said, never by iOS (an abort after its end does nothing). */
-const stopThenAbort = (recognition: Recognition) => {
-  recognition.stop();
-  setTimeout(() => {
-    recognition.abort();
-  }, 1500);
-};
-
 // Whether the browser has speech recognition never changes
 const subscribeNever = () => () => undefined;
 
-/** One listening at a time, handing the first sentence heard to `onHeard`; `stop` ends it with what was said so far. */
+/** One listening per tap, handing the sentence heard to `onHeard`; `stop` aborts it. */
 const useListening = (onHeard: (heard: string) => void) => {
   const t = useTranslations();
   const locale = useLocale();
   const [listening, setListening] = useState(false);
   const live = useRef<Recognition | null>(null);
-  // A stopped one still handing over its sentence
-  const ending = useRef<Recognition | null>(null);
   // The latest, so a sentence meets the entries loaded by then
   const heard = useRef(onHeard);
   useEffect(() => {
@@ -102,17 +90,13 @@ const useListening = (onHeard: (heard: string) => void) => {
     [],
   );
   const listen = (Recognition: new () => Recognition) => {
-    // Never two at once: an iOS mic dies easily
-    ending.current?.abort();
     const n = String(log.length);
     note(`#${n} tap`);
-    // A fresh one each time: iOS Safari's installed app hears nothing from a reused one
+    // A fresh one each time: iOS Safari hears nothing from a reused one
     const next = logged(Recognition, `#${n} `);
     next.lang = SPEECH_LANGUAGE[locale];
-    // shortcut: iOS leaves a dead mic behind when it ends a listening itself, so it never may: we end it, on release or the first sentence. Drop once WebKit fixes it.
-    next.continuous = true;
+    // The browser ends it after one sentence; never cut by us but on Stop (WebKit bug 321436)
     next.onresult = ({ results }) => {
-      next.abort();
       note(`heard: ${results[0][0].transcript}`);
       heard.current(results[0][0].transcript);
     };
@@ -127,21 +111,24 @@ const useListening = (onHeard: (heard: string) => void) => {
       setListening(false);
     };
     live.current = next;
-    next.start();
     setListening(true);
+    // shortcut: iOS Safari hears nothing after the first listening of a page (WebKit bug 321436); a spoken cue first, listening once it ends, wakes the mic. Drop once WebKit fixes it.
+    const cue = new SpeechSynthesisUtterance(t("voice.cue"));
+    cue.lang = SPEECH_LANGUAGE[locale];
+    cue.onend = cue.onerror = () => {
+      note(`#${n} cue end`);
+      if (live.current === next) next.start();
+    };
+    speechSynthesis.speak(cue);
   };
   const stop = () => {
-    // Still hands over what was said; not waiting for an end a stuck recognition may never send
-    if (live.current) stopThenAbort(live.current);
-    ending.current = live.current;
+    live.current?.abort();
+    // Not waiting for its end, which a stuck recognition may never send
     live.current = null;
     setListening(false);
   };
   return { listening, listen, stop };
 };
-
-// A press longer than this is a hold, ending on release; a shorter one is a tap, ending on the next
-const HOLD_MS = 400;
 
 /** Copies the temporary diagnosis log, with the browser it came from. */
 const CopyLogButton = () => {
@@ -164,20 +151,17 @@ const CopyLogButton = () => {
   );
 };
 
-/** The floating glass mic: listens while held, or from a tap to the next; above the Mini Bar while something plays. */
+/** The floating glass mic: listens, or stops; above the Mini Bar while something plays. */
 const MicButton = ({
   listening,
   raised,
-  onToggle,
-  onRelease,
+  onClick,
 }: {
   listening: boolean;
   raised: boolean;
-  onToggle: () => void;
-  onRelease: () => void;
+  onClick: () => void;
 }) => {
   const t = useTranslations();
-  const pressedAt = useRef(0);
   return (
     <AppGlass
       raised
@@ -191,26 +175,10 @@ const MicButton = ({
       <AppButton
         variant="ghost"
         size="icon"
-        className={cn(
-          "touch-none rounded-full select-none [-webkit-touch-callout:none]",
-          listening && "animate-pulse text-primary",
-        )}
+        className={cn("rounded-full", listening && "animate-pulse text-primary")}
         aria-label={t(listening ? "voice.stop" : "voice.listen")}
         aria-pressed={listening}
-        onPointerDown={(event) => {
-          // The release reaches the mic even when the finger slides off
-          event.currentTarget.setPointerCapture(event.pointerId);
-          pressedAt.current = Date.now();
-          onToggle();
-        }}
-        onPointerUp={() => {
-          if (Date.now() - pressedAt.current > HOLD_MS) onRelease();
-        }}
-        onPointerCancel={onRelease}
-        // A keyboard's click; a pointer's already toggled on its press
-        onClick={(event) => {
-          if (event.detail === 0) onToggle();
-        }}
+        onClick={onClick}
       >
         <Mic className="size-6" />
       </AppButton>
@@ -288,11 +256,10 @@ export const VoiceCommand = () => {
       <MicButton
         listening={listening}
         raised={playing !== null}
-        onToggle={() => {
+        onClick={() => {
           if (listening) stop();
           else listen(Recognition);
         }}
-        onRelease={stop}
       />
       <VoiceChoice
         choice={choice}

@@ -229,6 +229,7 @@ export const pt: Messages = {
   },
   voice: {
     listen: "Comando de voz",
+    cue: "Sim?",
     stop: "Parar de ouvir",
     none: "Nada encontrado para “{heard}”",
     choose: "“{heard}” – qual você quer?",

@@ -231,6 +231,7 @@ export const de = {
   },
   voice: {
     listen: "Sprachbefehl",
+    cue: "Ja?",
     stop: "Zuhören beenden",
     none: "Nichts gefunden für „{heard}“",
     choose: "„{heard}“ – was meinst du?",

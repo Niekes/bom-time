@@ -21,8 +21,6 @@ const { speech, play, push, state } = vi.hoisted(() => ({
 }));
 class FakeRecognition {
   lang = "";
-  continuous = false;
-  stop = vi.fn<() => void>();
   onresult = vi.fn<(event: { results: { transcript: string }[][] }) => void>();
   onerror = vi.fn<(event: { error: string }) => void>();
   onend = vi.fn<() => void>();
@@ -91,6 +89,19 @@ const say = (sentence: string) => {
   });
 };
 
+// The spoken cue before each listening; ends at once unless a test holds it
+const speak = vi.fn<(cue: SpeechSynthesisUtterance) => void>();
+vi.stubGlobal("speechSynthesis", { speak });
+vi.stubGlobal(
+  "SpeechSynthesisUtterance",
+  class {
+    lang = "";
+    onend: SpeechSynthesisUtterance["onend"] = null;
+    onerror: SpeechSynthesisUtterance["onerror"] = null;
+    constructor(readonly text: string) {}
+  },
+);
+
 beforeEach(() => {
   state.loaded = true;
   fetchMock.mockImplementation(() =>
@@ -99,6 +110,9 @@ beforeEach(() => {
   speech.made = [];
   vi.stubGlobal("webkitSpeechRecognition", FakeRecognition);
   vi.clearAllMocks();
+  speak.mockImplementation((cue) => {
+    cue.onend?.call(cue, new Event("end") as SpeechSynthesisEvent);
+  });
   stubDialog();
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
 });
@@ -139,7 +153,7 @@ describe("VoiceCommand's mic", () => {
     render(<VoiceCommand />, { wrapper });
     tap();
     fireEvent.click(screen.getByRole("button", { name: "Zuhören beenden", pressed: true }));
-    expect(last().stop).toHaveBeenCalled();
+    expect(last().aborted).toHaveBeenCalled();
     expect(speech.made).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Sprachbefehl", pressed: false })).toBeDefined();
 
@@ -184,56 +198,30 @@ describe("VoiceCommand's mic", () => {
   });
 });
 
-describe("VoiceCommand's hold", () => {
-  it("listens while held and ends it on release; a short press listens on", () => {
-    Element.prototype.setPointerCapture = vi.fn<(id: number) => void>();
-    const now = vi.spyOn(Date, "now").mockReturnValue(1000);
-    render(<VoiceCommand />, { wrapper });
-    // A cancel with nothing listening stops nothing
-    fireEvent.pointerCancel(mic());
-    expect(speech.made).toHaveLength(0);
-
-    fireEvent.pointerDown(mic());
-    now.mockReturnValue(1100);
-    fireEvent.pointerUp(mic());
-    // The click after a press toggles nothing more
-    fireEvent.click(mic(), { detail: 1 });
-    expect(speech.made).toHaveLength(1);
-    expect(last().stop).not.toHaveBeenCalled();
-    expect(last().continuous).toBe(true);
-    fireEvent.pointerDown(mic());
-    expect(last().stop).toHaveBeenCalled();
-
-    fireEvent.pointerDown(mic());
-    now.mockReturnValue(2000);
-    fireEvent.pointerUp(mic());
-    expect(last().stop).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Sprachbefehl", pressed: false })).toBeDefined();
-  });
-
-  it("aborts a stopped one that heard nothing, and before the next listening", () => {
-    vi.useFakeTimers();
-    render(<VoiceCommand />, { wrapper });
-    tap();
-    tap();
-    const stopped = last();
-    expect(stopped.aborted).not.toHaveBeenCalled();
-    tap();
-    expect(stopped.aborted).toHaveBeenCalledTimes(1);
-    act(() => {
-      vi.advanceTimersByTime(1500);
+describe("VoiceCommand's cue", () => {
+  it("listens once the cue is spoken, and not at all when stopped during it", () => {
+    let spoken: SpeechSynthesisUtterance[] = [];
+    speak.mockImplementation((cue) => {
+      spoken = [...spoken, cue];
     });
-    expect(stopped.aborted).toHaveBeenCalledTimes(2);
-    vi.useRealTimers();
-  });
-
-  it("ends the listening itself on the first sentence, never leaving it to the browser", () => {
     render(<VoiceCommand />, { wrapper });
+    tap();
+    expect(spoken[0]?.text).toBe("Ja?");
+    expect(last().start).not.toHaveBeenCalled();
+    act(() => {
+      spoken[0]?.onend?.call(spoken[0], new Event("end") as SpeechSynthesisEvent);
+    });
+    expect(last().start).toHaveBeenCalled();
+
+    act(() => {
+      last().onend();
+    });
+    tap();
     tap();
     act(() => {
-      last().onresult({ results: [[{ transcript: "öffne Bossa" }]] });
+      spoken[1]?.onerror?.call(spoken[1], new Event("error") as SpeechSynthesisErrorEvent);
     });
-    expect(last().aborted).toHaveBeenCalled();
+    expect(last().start).not.toHaveBeenCalled();
   });
 });
 
