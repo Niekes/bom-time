@@ -12,8 +12,6 @@ export const queryKeys = createQueryKeyStore({
     // The phone's storage estimate, read again whenever the number of Local Copies changes
     storage: (localCopies: number) => [localCopies],
   },
-  // Every Recipe's title in a Language, for the Voice Command
-  recipes: { list: (locale: string) => [locale] },
   // The server's Build, shown on Profile
   profile: { version: null },
   // The Weather where the phone is; keyed by the phone's saved reading, which the query reads

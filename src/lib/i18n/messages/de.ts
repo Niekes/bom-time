@@ -229,16 +229,6 @@ export const de = {
     toLocalCopies: "Zu den Songs auf dem Gerät",
     backOnline: "Wieder online",
   },
-  voice: {
-    listen: "Sprachbefehl",
-    cue: "Ja?",
-    stop: "Zuhören beenden",
-    none: "Nichts gefunden für „{heard}“",
-    choose: "„{heard}“ – was meinst du?",
-    failed: "Das Mikrofon geht gerade nicht.",
-    copyLog: "Sprachprotokoll kopieren",
-    logCopied: "Sprachprotokoll kopiert",
-  },
   update: { apply: "Aktualisieren" },
 };
 

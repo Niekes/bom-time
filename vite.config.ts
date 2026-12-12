@@ -226,16 +226,6 @@ export default defineConfig({
         },
       },
       {
-        // The house clipboard hook, the one place allowed to reach the clipboard
-        files: ["src/lib/hooks/use-copy-to-clipboard.ts"],
-        rules: {
-          "no-restricted-properties": [
-            "error",
-            ...HOOK_PROPERTY_BANS.filter(({ property }) => property !== "clipboard"),
-          ],
-        },
-      },
-      {
         files: ["**/*.{ts,tsx,mts,cts}"],
         rules: {
           "constructor-super": "off",

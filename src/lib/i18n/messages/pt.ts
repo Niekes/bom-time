@@ -227,15 +227,5 @@ export const pt: Messages = {
     toLocalCopies: "Ir para as músicas no aparelho",
     backOnline: "De volta online",
   },
-  voice: {
-    listen: "Comando de voz",
-    cue: "Sim?",
-    stop: "Parar de ouvir",
-    none: "Nada encontrado para “{heard}”",
-    choose: "“{heard}” – qual você quer?",
-    failed: "O microfone não está funcionando agora.",
-    copyLog: "Copiar registro de voz",
-    logCopied: "Registro de voz copiado",
-  },
   update: { apply: "Atualizar" },
 };

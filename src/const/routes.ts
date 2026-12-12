@@ -7,7 +7,7 @@ export const ROUTES = {
   profile: "/dashboard/profile",
   // + /<slug> for one Recipe
   recipes: "/dashboard/recipes",
-  // Every Recipe's title; + /<slug>/picture?size=<thumbnail|preview>: the Recipe Picture from Immich (ADR 0033)
+  // + /<slug>/picture?size=<thumbnail|preview>: the Recipe Picture from Immich (ADR 0033)
   recipesApi: "/api/recipes",
   music: "/music",
   musicWatch: "/music/watch",

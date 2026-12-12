@@ -117,18 +117,6 @@ A record's tracks as YouTube lists them. To Bom Time it is a **Playlist** like
 any other: opened, saved and kept as **Local Copies** the same way.
 _Avoid_: record, LP, release
 
-**Voice Command**:
-One spoken sentence that opens or plays something in Bom Time: a **Song**, a
-**Saved Playlist**, a **Recipe**, a setting or a page. It is spoken in the
-user's **Language** and works only while not **Offline**. When it matches
-nothing it says so; when it matches several, a **Choice** asks.
-_Avoid_: decision model, assistant, Siri, speech command
-
-**Choice**:
-The sheet that asks which one was meant when a **Voice Command** matches
-several things, showing what was heard, at most four of them and a way out.
-_Avoid_: overlay, popup, dialog
-
 **YouTube Search**:
 A search on YouTube for **Songs** and **Playlists** that are not in the
 **Library** yet. YouTube decides what matches and in which order.
