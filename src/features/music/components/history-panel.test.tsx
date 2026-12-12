@@ -59,7 +59,7 @@ describe("HistoryPanel", () => {
     expect(screen.queryByText(/% gehört/)).toBeNull();
     expect(screen.getAllByText(/^Rick Astley · gehört/)).toHaveLength(2);
     expect(screen.getAllByRole("listitem")[0]?.textContent).toMatch(
-      /^Never Gonna Give You Up.*3:32$/,
+      /^Never Gonna Give You Up.*3:32/,
     );
   });
 

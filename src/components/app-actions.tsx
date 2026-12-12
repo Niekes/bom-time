@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { Actions, ActionsButton, ActionsGroup, ActionsLabel } from "konsta/react";
 import type { ReactNode } from "react";
 
@@ -18,16 +19,24 @@ type Props = {
  * one button per option and Cancel in its own group. A tap beside it cancels too.
  */
 export const AppActions = ({ open, onClose, label, options, cancelLabel }: Props) => {
-  const { ref, close } = useModalDialog(open, onClose);
+  const { ref, close, dim } = useModalDialog(open, onClose);
   return (
     <Actions
       component="dialog"
       ref={ref}
       opened={open}
-      // The dialog's own ::backdrop dims the page; Konsta's would sit beneath the top layer
+      inert={!open}
+      // Konsta's backdrop would sit outside the top layer: the dialog's own ::backdrop dims
       backdrop={false}
       aria-label={label}
-      className="m-0 mt-auto max-h-none max-w-none border-0 bg-transparent p-0 text-foreground backdrop:bg-black/50"
+      // A block even while closed: a hidden <dialog> would skip Konsta's slide. Konsta hides it
+      // with translate alone, which the photo frame's Chromium 90 lacks (docs/adr/0036): invisible
+      // too, once slid out; `!` beats Konsta's transition-transform
+      className={cn(
+        "m-0 mt-auto block max-h-none max-w-none border-0 bg-transparent p-0 text-foreground transition-[translate,visibility]!",
+        !open && "invisible",
+        dim,
+      )}
       // A tap on the ::backdrop lands on the dialog itself
       onClick={(event: { target: unknown; currentTarget: unknown }) => {
         if (event.target === event.currentTarget) close();
@@ -39,7 +48,6 @@ export const AppActions = ({ open, onClose, label, options, cancelLabel }: Props
           <ActionsButton
             key={option.key}
             onClick={() => {
-              // Closed first: while it is modal the rest of the page is inert
               close();
               option.onPick();
             }}

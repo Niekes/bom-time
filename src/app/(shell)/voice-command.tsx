@@ -102,12 +102,15 @@ const VoiceChoice = ({
   act: (entry: Entry) => void;
 }) => {
   const t = useTranslations();
+  // The last Choice stays on the sheet while it slides out
+  const [shown, setShown] = useState(choice);
+  if (choice && choice !== shown) setShown(choice);
   return (
     <AppActions
       open={choice !== null}
       onClose={onClose}
-      label={t("voice.choose", { heard: choice?.heard ?? "" })}
-      options={(choice?.hits ?? []).map((hit) => ({
+      label={t("voice.choose", { heard: shown?.heard ?? "" })}
+      options={(shown?.hits ?? []).map((hit) => ({
         key: hit.key,
         label: [hit.title, hit.subtitle].filter(Boolean).join(" · "),
         onPick: () => {

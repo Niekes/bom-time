@@ -14,10 +14,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const renderActions = () =>
+const renderActions = (open = true) =>
   render(
     <AppActions
-      open
+      open={open}
       onClose={onClose}
       label="Welches?"
       options={[{ key: "a", label: "Granola", onPick }]}
@@ -52,5 +52,14 @@ describe("AppActions", () => {
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it("stays rendered while closed, inert and invisible where translate does not run", () => {
+    const { container } = renderActions(false);
+    const dialog = container.querySelector("dialog");
+
+    expect(dialog?.open).toBe(false);
+    expect(dialog?.hasAttribute("inert")).toBe(true);
+    expect(dialog?.classList.contains("invisible")).toBe(true);
   });
 });

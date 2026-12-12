@@ -19,6 +19,8 @@ const sheet = (open: boolean) => (
   </AppSheet>
 );
 
+vi.useFakeTimers();
+
 afterEach(() => {
   cleanup();
   onClose.mockClear();
@@ -53,6 +55,9 @@ describe("AppSheet", () => {
   it("stays in the page while closed, but out of reach", () => {
     const { rerender, container } = render(sheet(true));
     rerender(sheet(false));
+    // Modal until it has slid out of view
+    expect(container.querySelector("dialog")?.open).toBe(true);
+    vi.runAllTimers();
 
     const dialog = container.querySelector("dialog");
     expect(dialog?.open).toBe(false);
