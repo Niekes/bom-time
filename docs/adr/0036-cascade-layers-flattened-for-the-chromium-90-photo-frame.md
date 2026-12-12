@@ -1,6 +1,6 @@
 # 0036 — Cascade layers flattened at build time for the Chromium 90 photo frame
 
-- Status: accepted
+- Status: accepted; its open gaps are closed by [ADR 0037](0037-a-chrome-90-build-target-for-the-photo-frame.md)
 - Date: 2026-12-11
 
 ## Context
